@@ -150,7 +150,7 @@ La lluvia sola no explica todo. El IDEAM publica en datos.gov.co **temperatura**
 El mosquito necesita agua para reproducirse, pero no de un día para otro.
 
 **¿Con cuántas semanas de rezago se relacionan la lluvia y los casos? ¿Es igual en Cali
-que en Barranquilla?** Es el puente con el taller de ML.
+que en Barranquilla?** Es una pregunta clave antes de construir cualquier modelo predictivo.
 
 > Hazlo con los datos **reales** de SIVIGILA: con la muestra sintética cualquier
 > relación es ruido.

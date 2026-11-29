@@ -84,7 +84,7 @@ def download_ideam(paths: Paths, *, start_date: date = PILOT_START_DATE, end_dat
 
 
 def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
-    """Export gold as Parquet for ML and CSV for spreadsheet applications."""
+    """Export gold as Parquet for analytics/modeling and CSV for spreadsheet applications."""
     directory.mkdir(parents=True, exist_ok=True)
     outputs = []
     for extension, file_format in (("parquet", "PARQUET"), ("csv", "CSV, HEADER")):

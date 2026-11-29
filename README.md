@@ -111,7 +111,7 @@ flowchart LR
   R["📚 DIVIPOLA + referencias"] --> B
   B -- "tipos, códigos DANE,<br/>nombres normalizados" --> P[("🥈 silver")]
   P -- "entidad territorial ×<br/>semana epidemiológica" --> O[("🥇 gold")]
-  O --> X["data/gold/*.parquet → taller de ML"]
+  O --> X["data/gold/*.parquet"]
 ```
 
 * **Bronce:** los datos tal como llegan (los CSV se leen *todo como texto*).

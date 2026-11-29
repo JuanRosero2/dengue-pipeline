@@ -1,5 +1,5 @@
 -- Gold: one row per territorial entity and epidemiological week.
--- Consumed by the ML workshop; see docs/diccionario_de_datos.md.
+-- Exported to data/gold/ for downstream analysis; see docs/diccionario_de_datos.md.
 
 CREATE OR REPLACE TABLE gold.weekly_dengue_signal AS
 WITH bounds AS (

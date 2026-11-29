@@ -196,7 +196,7 @@ def _():
 
     Trabajen en **parejas**. Solo necesitan editar las celdas de los **TODOs 1 y 2**;
     el código de apoyo se puede desplegar para consultarlo. Cada ejercicio tiene una
-    pista y una **solución para continuar** si se atascan. La tabla oficial para ML
+    pista y una **solución para continuar** si se atascan. La tabla oro oficial
     está disponible desde el comienzo, aunque no terminen los ejercicios.
     """)
     return
@@ -275,7 +275,7 @@ def _():
 
     **Vista previa del resultado oficial.** Esta tabla ya viene preparada por el
     pipeline del repositorio: **una fila por entidad territorial y semana
-    epidemiológica**, con casos de dengue y lluvia. Es la entrada del taller de ML.
+    epidemiológica**, con casos de dengue y lluvia, lista para análisis o modelado.
 
     Durante el recorrido construiremos nuestra propia tabla, `gold.signal`.
     Descargar o explorar esta vista previa no completa los pasos del ejercicio.
@@ -285,19 +285,19 @@ def _():
 
 @app.cell(hide_code=True)
 def _(path):
-    # The official table for the ML workshop: the exact bytes exported by the pipeline.
-    ml_export = path("gold").read_bytes()
-    final_gold = pl.read_parquet(io.BytesIO(ml_export))
+    # The official gold table: the exact bytes exported by the pipeline.
+    gold_export = path("gold").read_bytes()
+    final_gold = pl.read_parquet(io.BytesIO(gold_export))
     selected_entity = mo.ui.dropdown(
         sorted(final_gold["territorial_entity"].unique().to_list()),
         value="Santiago de Cali",
         label="Entidad territorial",
     )
-    return final_gold, ml_export, selected_entity
+    return final_gold, gold_export, selected_entity
 
 
 @app.cell(hide_code=True)
-def _(selected_entity, final_gold, ml_export):
+def _(selected_entity, final_gold, gold_export):
     mo.vstack(
         [
             selected_entity,
@@ -309,9 +309,9 @@ def _(selected_entity, final_gold, ml_export):
             ),
             final_gold.head(8),
             mo.download(
-                data=ml_export,
+                data=gold_export,
                 filename="weekly_dengue_signal.parquet",
-                label="⬇️ Descargar tabla oficial para ML",
+                label="⬇️ Descargar tabla oro oficial",
             ),
         ]
     )
@@ -2096,20 +2096,20 @@ def _(
 
 
 @app.cell(hide_code=True)
-def _(final_gold, ml_export):
+def _(final_gold, gold_export):
     mo.vstack(
         [
             mo.md(
-                "**Para el taller de ML, usa la tabla oficial** (es la misma del botón de "
-                "la sección 1). La lluvia de la tabla del ejercicio depende de tu "
-                f"solución al TODO 2. La oficial conserva las {final_gold.width} columnas del "
-                "diccionario de datos y suma la lluvia semanal por estación "
-                "antes de promediar estaciones."
+                "**Si quieres llevarte la versión de referencia del pipeline, usa la tabla oro "
+                "oficial** (es la misma del botón de la sección 1). La lluvia de la tabla del "
+                f"ejercicio depende de tu solución al TODO 2. La oficial conserva las "
+                f"{final_gold.width} columnas del diccionario de datos y suma la lluvia semanal "
+                "por estación antes de promediar estaciones."
             ),
             mo.download(
-                data=ml_export,
+                data=gold_export,
                 filename="weekly_dengue_signal.parquet",
-                label="⬇️ Descargar tabla oficial para ML",
+                label="⬇️ Descargar tabla oro oficial",
             ),
         ]
     )
@@ -2268,7 +2268,8 @@ def _(checkpoint_3, gold, lag, missing_municipalities):
                 "### 🕵️ Incógnita 4: ¿lluvia de cuándo?\nEl mosquito necesita agua para "
                 "reproducirse, pero no de un día para otro. Mueve el rezago: ¿con cuántas "
                 f"semanas de diferencia se parecen más la lluvia y los casos? *(Rezago = "
-                f"{lag.value} semanas.)* Esta pregunta es el puente al taller de ML."
+                f"{lag.value} semanas.)* Esta pregunta es clave para explorar modelos "
+                "predictivos en la hackathon."
             ),
             *_notes,
             lag,

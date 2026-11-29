@@ -8,8 +8,8 @@ Guidance for AI coding agents (Codex, Claude Code, …) working in this reposito
 A didactic data-engineering workshop for the Loka × WIE ICESI 2026 hackathon (50 min, Dec 4).
 A pilot pipeline takes three sources (INS weekly bulletin PDF, SIVIGILA microdata, IDEAM
 rainfall via the Socrata API) plus DIVIPOLA references through DuckDB bronze → silver → gold,
-producing `gold.weekly_dengue_signal` (one row per territorial entity × epidemiological week).
-The gold table is the input of the ML workshop that follows.
+producing `gold.weekly_dengue_signal` (one row per territorial entity × epidemiological week),
+exported to Parquet/CSV for downstream analysis and modeling (independent of other workshops).
 
 ## Ground rules (read first)
 

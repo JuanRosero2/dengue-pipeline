@@ -1,7 +1,6 @@
 # Guía para quien dicta el taller
 
-**Formato:** 50 minutos de taller + 10 de preguntas · viernes 4 de diciembre, en la mañana,
-**antes** del taller de ML.
+**Formato:** 50 minutos de taller + 10 de preguntas · viernes 4 de diciembre, en la mañana.
 **Idea central:** mostrar cada técnica **una vez**, en un caso pequeño, y dejar las
 preguntas difíciles abiertas para la hackathon (`RETOS.md`).
 
@@ -15,7 +14,7 @@ plegado; cada ejercicio incluye una pista y una solución desplegable para conti
 
 **Estado de preparación — revisión del 15 de noviembre de 2026:** el pipeline y los
 ejercicios ya se pueden ensayar localmente. Los checks técnicos no reemplazan el ensayo
-con participantes, la prueba en Windows ni la coordinación con ML y la organización.
+con participantes, la prueba en Windows ni la coordinación logística con la organización.
 
 **Acceso para pruebas:** el responsable del taller confirmó el 15 de noviembre de 2026
 que el repositorio se mantiene **público** para probar y revisar el material. La prueba
@@ -68,7 +67,7 @@ hay que repetir la aceptación visual y el ensayo con participantes sobre esta v
       el selector al cambiar de semana y volver. Las pruebas revisan el `#page=` del visor,
       también con un PDF donde la tabla queda en la página 4. Sin verificar: Safari,
       Firefox y molab.
-- [x] Separar la descarga del ejercicio de la **tabla oficial para ML**. El botón oficial
+- [x] Separar la descarga del ejercicio de la **tabla oro oficial**. El botón oficial
       está en la sección 1 y al final de la sección 6, sin depender de los TODOs. Con un
       servidor marimo local, ambos botones entregan exactamente los **10 415 bytes** del
       parquet oficial (mismo SHA-256), también en la versión del estudiante sin resolver.
@@ -88,8 +87,6 @@ hay que repetir la aceptación visual y el ensayo con participantes sobre esta v
       ejecutar la secuencia de abajo y completar los dos TODOs en el navegador.
 - [ ] Completar el **recorrido visual de aceptación** descrito abajo, en ambos notebooks;
       comprobar los controles, la descarga desde el navegador y el plan B sin wifi.
-- [ ] **Coordinar con el taller de ML:** que use `data/gold/weekly_dengue_signal.parquet`
-      como entrada; acordar columnas (`docs/diccionario_de_datos.md`).
 - [ ] **Pedir a la organización:** wifi para ~40 portátiles, proyector, que las
       participantes traigan portátil cargado y cuenta de GitHub o Google (para molab),
       y 1-2 personas de apoyo en sala.
@@ -208,20 +205,20 @@ marcados como sospechosos. No bloquea el taller y no se debe "arreglar" filtrán
 esa decisión pertenece al reto. La prueba de reproducibilidad de la muestra sintética
 se omite porque `ORIGEN.txt` ya dice `INS`.
 
-### Entrega al taller de ML
+### Tabla oro oficial y tabla del ejercicio
 
-La entrada acordada debe ser **`weekly_dengue_signal.parquet`**, exportada por el pipeline
-y disponible en el botón **Descargar tabla oficial para ML**. El botón está en la
+La tabla de referencia del repositorio es **`weekly_dengue_signal.parquet`**, exportada por el
+pipeline y disponible en el botón **Descargar tabla oro oficial**. El botón está en la
 sección 1 y se repite al final de la sección 6; no depende de los TODOs ni de los
-checkpoints, así que quien no termine el ejercicio también se lleva la tabla. Entrega
-los mismos bytes de `data/gold/weekly_dengue_signal.parquet`.
+checkpoints, así que quien no termine el ejercicio también se lleva la tabla generada por el
+piloto. Entrega los mismos bytes de `data/gold/weekly_dengue_signal.parquet` (documentados en
+el [diccionario](diccionario_de_datos.md)).
 
 `mi_weekly_dengue_signal.parquet` es el resultado **del ejercicio**: tiene las mismas 13
 columnas que la oficial, pero su cálculo de lluvia depende de la solución al TODO 2 y del
 interruptor de alias (activado por defecto). El comparativo comprueba **casos, estaciones
 y lluvia en cada entidad y semana**, no la igualdad de las 13 columnas. Una llave que
-falte en cualquiera de las tablas cuenta como diferencia. No usar el archivo del ejercicio
-como sustituto del contrato de ML.
+falte en cualquiera de las tablas cuenta como diferencia.
 
 **Dos verificaciones distintas:** `checkpoint_3` comprueba la estructura y las semanas;
 `aggregation_ok` comprueba los valores de lluvia y estaciones. El resumen de la sección 8
@@ -230,10 +227,9 @@ Una suma de estaciones incorrecta puede tener llaves únicas y debe seguir apare
 pendiente. Si los alias están desactivados, el aviso del TODO 2 pide activarlos antes de
 revisar el cálculo, y el detalle muestra las semanas que difieren de la tabla oficial.
 
-Confirmar con quien dicta ML el [diccionario](diccionario_de_datos.md), la llave
-`territorial_entity` + `epi_year` + `epi_week`, los casos semanales frente a los acumulados
-y el tratamiento de valores ausentes. Dejar su nombre y confirmación al completar ese
-check; preparar el archivo no equivale a haber coordinado la entrega.
+**Alcance frente a otros talleres:** presenta `weekly_dengue_signal.parquet` como la salida
+reproducible de este piloto y punto de partida para la hackathon, sin asumir que otros
+talleres del evento vayan a usar este archivo como entrada.
 
 ---
 
@@ -306,7 +302,7 @@ El boletín entra directamente a oro en el notebook; el paquete tiene además
 Las muestras, los conteos y los estados se calculan durante la ejecución. Al cambiar
 una entrada, se retiran de las fichas las muestras de sus dependientes
 hasta que vuelvan a ejecutarse, aunque sus tablas anteriores sigan en memoria.
-La tabla oficial del inicio permanece disponible como referencia y entrega para ML.
+La tabla oro oficial del inicio permanece disponible como referencia del pipeline.
 
 **Verificación local del 16 de noviembre:** formato y lint aprobados, 144 pruebas
 rápidas aprobadas (una omitida por usar datos INS) y 34 pruebas del notebook sin red
@@ -318,7 +314,7 @@ entradas identificadas de oro y la apertura de fichas desde sus nodos.
 
 | Min | Sección del notebook | Qué haces | Qué hacen ellas |
 |---|---|---|---|
-| 0–8 | **1 · Empieza por el final** + **2 · El mapa** | Muestra una fila de la tabla, la gráfica y el botón oficial para ML. Presenta las tres fuentes y bronce → plata → oro | Identifican qué representa una fila; ya tienen abierto el notebook |
+| 0–8 | **1 · Empieza por el final** + **2 · El mapa** | Muestra una fila de la tabla, la gráfica y el botón de descarga de la tabla oro oficial. Presenta las tres fuentes y bronce → plata → oro | Identifican qué representa una fila; ya tienen abierto el notebook |
 | 8–18 | **3 · PDF**, demostración | Explica las conversiones numéricas ya escritas. Compara `crop` y `within_bbox` en ambas semanas y valida contra el Total; vuelve a la semana 26 | Predicen qué recorte conservar y explican por qué 733 casos perdidos son una alerta; no editan código |
 | 18–26 | **4 · TODO 1: fechas** | Dedica 2 min a leer `2/12/2024`, 4 min al trabajo en parejas y 2 min al resultado. La extracción del texto, el tipo y la alternativa ISO vienen resueltos | Cambian solo el formato, comprueban las fechas válidas y explican los `NULL` |
 | 26–31 | **5 · IDEAM y alias**, demostración | Muestra la consulta agregada y la copia guardada. La API en vivo es opcional. Desactiva y reactiva los alias para mostrar `CALI` vs `SANTIAGO DE CALI` | Observan qué estaciones pierden municipio; dejan los alias activados |

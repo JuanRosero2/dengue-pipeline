@@ -34,7 +34,7 @@ pytestmark = pytest.mark.slow
 CHECKPOINTS = ("numbers_ok", "checkpoint_1", "checkpoint_2", "checkpoint_3", "aggregation_ok")
 GOLD = ROOT / "data" / "gold" / "weekly_dengue_signal.parquet"
 REPO_URL_LINE = 'REPO_URL = "https://raw.githubusercontent.com/davidvanegas2/dengue-pipeline/main"'
-OFFICIAL_DOWNLOAD = "Descargar tabla oficial para ML"
+OFFICIAL_DOWNLOAD = "Descargar tabla oro oficial"
 DATE_EXPRESSION = """coalesce(
                     CAST(try_strptime(split_part(trim(fec_not), ' ', 1), ?) AS DATE),
                     try_cast(split_part(trim(fec_not), ' ', 1) AS DATE)
@@ -115,8 +115,8 @@ def flow_markup(definitions: dict[str, Any], focus: str | None = None) -> FlowMa
     return FlowMarkup(definitions["flow_diagram"](reports, cards, focus).text)
 
 
-def assert_ml_contract(export: bytes) -> None:
-    """The official ML table is the committed gold snapshot: 750 rows x 13 columns."""
+def assert_gold_contract(export: bytes) -> None:
+    """The official gold table is the committed snapshot: 750 rows x 13 columns."""
     table = pl.read_parquet(io.BytesIO(export))
     assert table.shape == (750, 13)
     assert table.select("territorial_entity", "epi_year", "epi_week").n_unique() == 750
@@ -164,7 +164,7 @@ def test_facilitator_passes_all_checkpoints(monkeypatch: pytest.MonkeyPatch) -> 
     assert status(definitions) == dict.fromkeys(CHECKPOINTS, True)
     assert definitions["gold"].height == 750
     assert definitions["cases_match"] is True
-    assert_ml_contract(definitions["ml_export"])
+    assert_gold_contract(definitions["gold_export"])
     assert definitions["gold"].schema == definitions["final_gold"].schema
     assert definitions["missing_municipalities"].is_empty()
     assert definitions["gold_matches_repo"] is True
@@ -287,9 +287,9 @@ def test_initial_student_notebook_waits_for_todos(
     assert definitions["checkpoint_1"] is True
     assert definitions["checkpoint_2"] is False
     assert "checkpoint_3" not in definitions
-    # The official ML table must not depend on the exercises: section 1 and the end of
+    # The official gold table must not depend on the exercises: section 1 and the end of
     # section 6 offer it even when no TODO is solved.
-    assert_ml_contract(definitions["ml_export"])
+    assert_gold_contract(definitions["gold_export"])
     buttons = html_outputs(outputs, OFFICIAL_DOWNLOAD)
     assert len(buttons) == 2
     # Headless runs embed download data as base64: both buttons must carry the gold bytes.
@@ -520,7 +520,7 @@ def test_notebook_outside_the_repository_refreshes_its_downloads(
     cache = home / ".cache" / "dengue-workshop"
     cached_gold = cache / GOLD.relative_to(ROOT)
     if online:
-        # A copy left by an earlier session must be replaced, not served as the ML table.
+        # A copy left by an earlier session must be replaced, not served as the gold table.
         cached_gold.parent.mkdir(parents=True)
         cached_gold.write_bytes(b"stale")
         source = ROOT
@@ -545,7 +545,7 @@ def test_notebook_outside_the_repository_refreshes_its_downloads(
     empty_root.mkdir()
     definitions = run_notebook(notebook, monkeypatch, data_root=empty_root)
     assert status(definitions) == dict.fromkeys(CHECKPOINTS, True)
-    assert definitions["ml_export"] == GOLD.read_bytes()
+    assert definitions["gold_export"] == GOLD.read_bytes()
     assert cached_gold.read_bytes() == GOLD.read_bytes()
     assert not list(cache.rglob("*.part"))
     # Each of the 9 workshop files is requested once per session, although the notebook
