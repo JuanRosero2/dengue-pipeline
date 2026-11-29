@@ -108,9 +108,10 @@ Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
          para crear la copia editable (**Fork** o **Duplicate**) y para ejecutar en
          **Server**; corrige el README si cambiaron.
       2. Anota cuánto tarda en ejecutarse todo y si molab pide instalar paquetes.
-      3. Al final del notebook abre **🔧 Diagnóstico técnico** y copia la tabla de
-         versiones. Va en `MOLAB_OBSERVED`, en `tests/test_molab_standin.py` (hay un
-         ejemplo comentado), para que el ensayo automático pruebe exactamente ese entorno.
+      3. Al final del notebook abre **🔧 Diagnóstico técnico** y revisa la tabla de
+         versiones. Si cambió respecto a `MOLAB_OBSERVED` en `tests/test_molab_standin.py`
+         (registrado el 28 de noviembre), actualízala para que el ensayo automático pruebe
+         exactamente ese entorno.
       4. En la sección 3, comprueba que la página del PDF se ve como imagen en la página de
          la tabla (3 de 6 en la semana 26, 3 de 7 en la 27), que el selector recorre las
          demás páginas y que el botón descarga el PDF.

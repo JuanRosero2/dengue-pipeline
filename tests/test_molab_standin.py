@@ -41,12 +41,23 @@ class Environment(NamedTuple):
     pins: tuple[str, ...] = ()
 
 
-# After a molab rehearsal, copy the versions from the notebook's "Diagnóstico técnico" panel
-# here so this test runs exactly molab's environment, for example:
-# MOLAB_OBSERVED = Environment(
-#     "molab", "highest", "3.12", ("marimo==0.26.0", "duckdb==2.0.1", "polars==2.2.0")
-# )
-MOLAB_OBSERVED: Environment | None = None
+# Versions observed in the notebook's "Diagnóstico técnico" panel on molab (2026-11-28),
+# so this test runs molab's exact environment alongside the header's oldest/newest bounds.
+MOLAB_OBSERVED: Environment | None = Environment(
+    "molab-observed",
+    "highest",
+    "3.13.11",
+    (
+        "marimo==0.25.2",
+        "duckdb==1.5.6",
+        "polars==2.0.0",
+        "pdfplumber==0.11.11",
+        "pypdfium2==5.15.2",
+        "pillow==13.0.0",
+        "pyarrow==26.0.0",
+        "altair==6.3.0",
+    ),
+)
 # molab does not document its versions: test the oldest the header allows and the newest.
 ENVIRONMENTS = [
     Environment("lowest-direct-py3.12", "lowest-direct", "3.12"),
