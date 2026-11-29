@@ -307,6 +307,8 @@ Detente brevemente en estos cambios:
 - **Integración:** el calendario de oro añade combinaciones sin observaciones.
   Más filas no significa más casos; un vacío no equivale automáticamente a cero.
 
+La celda **De dónde vienen los datos** calcula sus cifras de los archivos (casos, filas, estaciones, periodos, páginas) y lee `ORIGEN.txt`: si dijera `SINTETICO`, llamaría sintéticos a los casos de SIVIGILA. Actualiza su texto fijo si cambia la forma de conseguir una fuente.
+
 El mapa reúne las **13 tablas y todas sus dependencias** en una sola vista, con columnas
 de **bronce → plata → oro**. Dentro de plata, las flechas distinguen los pasos de tipado,
 ubicación y agregación. Las tres fuentes y las tres referencias (DIVIPOLA, alias y
@@ -356,7 +358,7 @@ entradas identificadas de oro y la apertura de fichas desde sus nodos.
 
 | Min | Sección del notebook | Qué haces | Qué hacen ellas |
 |---|---|---|---|
-| 0–8 | **1 · Empieza por el final** + **2 · El mapa** | Muestra una fila de la tabla, la gráfica y el botón de descarga de la tabla oro oficial. Presenta las tres fuentes y bronce → plata → oro | Identifican qué representa una fila; ya tienen abierto el notebook |
+| 0–8 | **1 · Empieza por el final** + **2 · El mapa** | Muestra una fila de la tabla, la gráfica y el botón de descarga de la tabla oro oficial. Lee la celda **De dónde vienen los datos** (al final de la sección 1): qué es cada fuente, si es real, cómo llegó al repo y cuánto del original se usa. Después presenta bronce → plata → oro | Identifican qué representa una fila; ya tienen abierto el notebook |
 | 8–18 | **3 · PDF**, demostración | Muestra la página del boletín (la imagen abre en la tabla; la zona resaltada es lo que conserva `within_bbox`). Explica las conversiones numéricas ya escritas. Compara `crop` y `within_bbox` en ambas semanas y valida contra el Total; vuelve a la semana 26 | Predicen qué recorte conservar y explican por qué 733 casos perdidos son una alerta; no editan código |
 | 18–26 | **4 · TODO 1: fechas** | Dedica 2 min a leer `2/12/2024`, 4 min al trabajo en parejas y 2 min al resultado. La extracción del texto, el tipo y la alternativa ISO vienen resueltos | Cambian solo el formato, comprueban las fechas válidas y explican los `NULL` |
 | 26–31 | **5 · IDEAM y alias**, demostración | Muestra la consulta agregada y la copia guardada. La API en vivo es opcional. Desactiva y reactiva los alias para mostrar `CALI` vs `SANTIAGO DE CALI` | Observan qué estaciones pierden municipio; dejan los alias activados |

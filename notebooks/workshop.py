@@ -358,6 +358,101 @@ def _(selected_entity, final_gold, gold_export):
 
 
 @app.cell(hide_code=True)
+def _(SIVIGILA_ORIGIN, path):
+    # Counts come from the files themselves, so this explanation stays true when data changes.
+    def _count(number: int) -> str:
+        return f"{number:,}".replace(",", " ")
+
+    _pages = []
+    for _key in ("bulletin_26", "bulletin_27"):
+        with pdfplumber.open(path(_key)) as _pdf:
+            _pages.append(len(_pdf.pages))
+    _cases = (
+        pl.scan_csv(path("sivigila"), infer_schema=False)
+        .select(
+            pl.len().alias("rows"),
+            pl.col("ano").min().alias("first_year"),
+            pl.col("ano").max().alias("last_year"),
+        )
+        .collect()
+        .row(0, named=True)
+    )
+    _rain = (
+        pl.read_parquet(path("ideam"))
+        .select(
+            pl.len().alias("rows"),
+            pl.col("codigoestacion").n_unique().alias("stations"),
+            pl.col("fecha").min().alias("first_day"),
+            pl.col("fecha").max().alias("last_day"),
+        )
+        .row(0, named=True)
+    )
+
+    def _link(url: str, text: str) -> str:
+        # Open in a new tab so participants keep their place in the notebook.
+        return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'
+
+    _bulletin_link = _link(
+        "https://www.ins.gov.co/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx",
+        "Boletín Epidemiológico Semanal (INS)",
+    )
+    _cases_link = _link(
+        "https://portalsivigila.ins.gov.co/", "Portal SIVIGILA → Buscador de microdatos"
+    )
+    _rain_link = _link("https://www.datos.gov.co/d/s54a-sgyg", "Precipitación (datos.gov.co)")
+    _divipola_link = _link("https://www.datos.gov.co/d/gdxc-w37w", "DIVIPOLA en datos.gov.co")
+
+    # ORIGEN.txt decides what we may claim about SIVIGILA: never call synthetic data real.
+    if SIVIGILA_ORIGIN == "INS":
+        _cases_real = "**Reales**: microdatos oficiales del INS"
+        _cases_how = (
+            "Descarga **manual** del portal SIVIGILA: 4 archivos nacionales (dengue y "
+            "dengue grave, 2024 y 2025), filtrados a Valle del Cauca y Atlántico"
+        )
+    elif SIVIGILA_ORIGIN == "SINTETICO":
+        _cases_real = "**Sintéticos**: números inventados con el formato de los reales"
+        _cases_how = "Generados con un script del repositorio (`generate_sivigila_sample.py`)"
+    else:
+        _cases_real = f"Origen sin confirmar (`{SIVIGILA_ORIGIN}`)"
+        _cases_how = "Revisa `ORIGEN.txt`"
+
+    mo.md(f"""
+    ### 🧭 De dónde vienen los datos
+
+    Antes de construir nada, conviene saber **qué es cada fuente, cómo llegó a este
+    repositorio y qué tanto de ella usamos**. Son **recortes pequeños** de fuentes
+    mucho más grandes, preparados para que el taller quepa en 50 minutos.
+
+    | | 📄 Boletín (INS) | 🗂️ SIVIGILA (INS) | 🌧️ Lluvia (IDEAM) |
+    |---|---|---|---|
+    | **¿Qué es?** | El reporte semanal del Instituto Nacional de Salud, en PDF | Un registro por cada caso de dengue notificado (microdatos) | Lecturas de lluvia de estaciones automáticas, una cada 10 minutos |
+    | **¿Son reales?** | **Reales** | {_cases_real} | **Reales**, sin validar (el IDEAM lo advierte) |
+    | **¿Cómo llegó aquí?** | Descargado del sitio del INS y **recortado** a las páginas de dengue | {_cases_how} | **Consulta automática** a la API de datos.gov.co, pidiendo la suma de lluvia por día y estación |
+    | **🔗 Dónde descargarlo** | {_bulletin_link} | {_cases_link} | {_rain_link} |
+    | **Tamaño original** | El boletín completo | Archivos nacionales, uno por evento y año | Más de **165 millones** de lecturas |
+    | **Lo que hay en el repo** | 2 extractos de {_pages[0]} y {_pages[1]} páginas | **{_count(_cases["rows"])}** casos | **{_count(_rain["rows"])}** filas de día × estación ({_rain["stations"]} estaciones) |
+    | **Periodo** | Semanas 26 y 27 de 2026 | Años {_cases["first_year"]} a {_cases["last_year"]} | {_rain["first_day"][:10]} a {_rain["last_day"][:10]} |
+    | **Qué aporta a la tabla oro** | Acumulado publicado de casos (`bulletin_cumulative_cases`) | Casos por semana (`sivigila_cases`) | Lluvia semanal (`mean_precipitation_mm`) |
+
+    Dos tablas pequeñas ayudan a cruzarlas: **DIVIPOLA** (códigos oficiales del DANE para
+    los municipios del piloto; {_divipola_link}) y unos **alias** propios (el IDEAM escribe `CALI`; el DANE,
+    `SANTIAGO DE CALI`).
+
+    **Lo que conviene recordar:**
+
+    * **Los enlaces llevan a las fuentes oficiales.** Puedes entrar y ver de dónde salen
+      los datos. Los sitios del INS pueden cambiar de diseño: si un paso no coincide,
+      busca el mismo nombre en el portal.
+    * **Es un piloto:** solo Valle del Cauca y Atlántico, 2 boletines y solo lluvia.
+    * **Cada fuente llega de otra forma:** un PDF recortado, una descarga manual y una API
+      que agrega por nosotros. Por eso cada una exige una técnica distinta.
+    * **Cubren periodos distintos.** Las semanas sin dato quedan visibles en la tabla oro
+      en vez de rellenarse.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
 def _():
     mo.md(r"""
     ## 2 · El mapa
