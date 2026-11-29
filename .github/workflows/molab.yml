@@ -1,0 +1,47 @@
+name: molab stand-in
+
+# Participants run notebooks/workshop.py on molab, which ignores uv.lock, picks its own
+# library versions and downloads the data from GitHub. This workflow runs the student
+# notebook the same way, with the oldest and the newest versions its header allows, so
+# a library release that breaks the workshop fails here before the event.
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  schedule:
+    # Every day at 06:00 in Colombia (11:00 UTC). GitHub runs schedules from main only.
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  student-notebook:
+    name: Student notebook as molab runs it
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install test dependencies
+        run: uv sync --locked
+
+      - name: Run the student notebook with fresh libraries and data from GitHub
+        env:
+          # Empty outside pull requests.
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # A pull request tests the data of its own commit. Pushes and the daily run use
+          # REPO_URL from the notebook, which is what participants download.
+          if [ -n "$HEAD_SHA" ]; then
+            export WORKSHOP_REPO_URL="https://raw.githubusercontent.com/$HEAD_REPOSITORY/$HEAD_SHA"
+          fi
+          uv run pytest -m molab -v -rA -s

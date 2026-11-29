@@ -35,9 +35,15 @@ uv manages Python (version in `.python-version`). `make` wraps everything; on Wi
 - `make test`: pytest with coverage; `make test-fast` skips `network` and `slow` markers
 - `make student-notebook`: regenerate `notebooks/workshop.py`
 - Single test: `uv run pytest tests/test_pipeline.py::test_name -q`
+- `uv run pytest -m molab`: the molab stand-in. Runs `notebooks/workshop.py` alone in an empty
+  folder, in fresh uv environments built from its PEP 723 header (lowest and highest allowed
+  versions), downloading data from `REPO_URL`. Needs uv and internet; set `WORKSHOP_REPO_URL`
+  to the raw URL of the commit under test, otherwise data comes from `main`. After a molab
+  rehearsal, put the versions from the notebook's diagnostics panel in `MOLAB_OBSERVED`.
 
 Before finishing a change: `make format && make lint && make test-fast`. CI runs `make lint`,
-pytest without network tests (slow ones included), and `dengue-pipeline run`.
+pytest without network tests (slow ones included), and `dengue-pipeline run`;
+`.github/workflows/molab.yml` runs the molab stand-in on pull requests, on `main` and daily.
 
 ## Architecture
 
@@ -77,6 +83,14 @@ pytest without network tests (slow ones included), and `dengue-pipeline run`.
   may block automated access; SIVIGILA files are downloaded by hand.
 - **sqlfluff:** it misparses `CREATE MACRO` (`macros.sql` disables CP03/CP05), and a SQL
   comment starting with the word "sqlfluff" is read as inline config.
+- **molab (where participants run the workshop):** it ignores `uv.lock` and picks its own
+  library versions, and it refuses to display a PDF inside a frame. Never use `mo.pdf` or an
+  `<iframe>`: the notebook renders pages as inline PNGs (`pdf_page_png`, `png_html`).
+  Downloads (`mo.download`) work there. The "Diagnóstico técnico" panel shows a session's
+  versions.
+- **DuckDB 2.0.1 rounds halfway doubles differently** (`round(24.805, 2)` is 24.8; 2.0.0 gave
+  24.81). The notebook compares exercise rainfall with the official table within 0.01; keep
+  cases and stations exact.
 
 ## Notebooks (important)
 

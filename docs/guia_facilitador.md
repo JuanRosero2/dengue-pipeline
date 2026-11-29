@@ -25,6 +25,28 @@ las descargas de `REPO_URL`.
 verificaciones fechadas del 15 de noviembre corresponden a la versión anterior;
 hay que repetir la aceptación visual y el ensayo con participantes sobre esta versión.
 
+**Decisión del 28 de noviembre: el taller se hace en molab.** Las participantes abren el
+notebook en el navegador y el código corre en los servidores de marimo, así que no
+importa si usan Windows, macOS o Linux. La instalación local queda como plan B y para la
+hackathon. El primer ensayo en molab mostró la primera de estas fallas; la segunda apareció
+al ejecutar el notebook como lo hace molab, con las librerías más nuevas. Ninguna ocurría en
+local y las dos ya están corregidas:
+
+* **El visor del PDF no cargaba** (Chrome mostraba un documento con cara triste): molab no
+  muestra un PDF dentro de un marco. Ahora cada página se muestra como imagen. Abre en la
+  página de la tabla, resalta la columna que conserva `within_bbox`, tiene un selector para
+  recorrer las demás páginas y un botón para descargar el PDF original.
+* **Un TODO 2 correcto podía quedar pendiente:** molab no usa `uv.lock` y puede tener
+  DuckDB 2.0.1, que redondea distinto los valores intermedios (24,805 → 24,8 en vez de
+  24,81). La comprobación acepta ahora una diferencia de 0,01 mm; las respuestas con
+  `sum` o `count` siguen fallando.
+
+Un ensayo automático (`.github/workflows/molab.yml`) ejecuta el notebook del estudiante
+como lo hace molab: solo el archivo, con las versiones más antiguas y más nuevas de las
+librerías que permite su encabezado, y con los datos descargados de GitHub. Corre en cada
+pull request, en `main` y todos los días a las 6:00; si falla, GitHub avisa por correo.
+Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
+
 ### Preparación técnica
 
 - [x] **Reemplazar la muestra sintética de SIVIGILA** por datos reales
@@ -66,7 +88,8 @@ hay que repetir la aceptación visual y el ensayo con participantes sobre esta v
       semana 26 abre en la página 3 de 6, semana 27 en la página 3 de 7, y el visor sigue
       el selector al cambiar de semana y volver. Las pruebas revisan el `#page=` del visor,
       también con un PDF donde la tabla queda en la página 4. Sin verificar: Safari,
-      Firefox y molab.
+      Firefox y molab. **Reemplazado el 28 de noviembre:** en molab el visor no cargaba;
+      ahora las páginas se muestran como imágenes (ver arriba).
 - [x] Separar la descarga del ejercicio de la **tabla oro oficial**. El botón oficial
       está en la sección 1 y al final de la sección 6, sin depender de los TODOs. Con un
       servidor marimo local, ambos botones entregan exactamente los **10 415 bytes** del
@@ -79,12 +102,24 @@ hay que repetir la aceptación visual y el ensayo con participantes sobre esta v
       responsable del taller el 15 de noviembre de 2026.
 - [ ] Incorporar estos cambios a la versión que se entregará y repetir la verificación
       de los enlaces y datos sobre esa versión.
-- [ ] Probar el notebook en **molab con una cuenta nueva**:
-      abrir el badge, crear una copia editable (**Fork**), usar un servidor Python
-      (**Server**), ejecutar las celdas, resolver los TODOs y descargar el parquet oficial.
+- [ ] **Ensayo en molab con una cuenta nueva**, después de incorporar los cambios a `main`
+      (molab y los datos salen de esa rama). En una ventana privada de Chrome o Edge:
+      1. Abre el badge del README, inicia sesión y anota los nombres exactos de los botones
+         para crear la copia editable (**Fork** o **Duplicate**) y para ejecutar en
+         **Server**; corrige el README si cambiaron.
+      2. Anota cuánto tarda en ejecutarse todo y si molab pide instalar paquetes.
+      3. Al final del notebook abre **🔧 Diagnóstico técnico** y copia la tabla de
+         versiones. Va en `MOLAB_OBSERVED`, en `tests/test_molab_standin.py` (hay un
+         ejemplo comentado), para que el ensayo automático pruebe exactamente ese entorno.
+      4. En la sección 3, comprueba que la página del PDF se ve como imagen en la página de
+         la tabla (3 de 6 en la semana 26, 3 de 7 en la 27), que el selector recorre las
+         demás páginas y que el botón descarga el PDF.
+      5. Resuelve los dos TODOs (deben quedar ✅ en el resumen) y descarga la tabla oficial
+         y la del ejercicio.
+      6. Repite con 2 o 3 personas a la vez y una vez en Safari si habrá Mac en la sala.
       Una vista previa estática no basta; WebAssembly no está validado para este taller.
-- [ ] Probar en un **computador Windows limpio**, sin `make`: instalar Git y uv, clonar,
-      ejecutar la secuencia de abajo y completar los dos TODOs en el navegador.
+- [ ] Opcional (plan B): probar en un **computador Windows limpio**, sin `make`: instalar
+      Git y uv, clonar, ejecutar la secuencia de abajo y completar los dos TODOs.
 - [ ] Completar el **recorrido visual de aceptación** descrito abajo, en ambos notebooks;
       comprobar los controles, la descarga desde el navegador y el plan B sin wifi.
 - [ ] **Pedir a la organización:** wifi para ~40 portátiles, proyector, que las
@@ -164,9 +199,11 @@ abierta puede conservar código anterior. La regeneración actualiza
    En **Seguir conexiones de**, elige `silver.municipality_entity`: deben verse sus
    dos entradas en azul y sus dos salidas en verde, con las otras líneas atenuadas.
    Vuelve a **Todas las tablas**; las 13 tablas siempre deben permanecer visibles.
-2. Cambia el boletín 26 → 27 y comprueba el PDF y la comparación de recortes. Vuelve a
-   la semana 26: `crop` pierde 733 casos y `within_bbox` conserva el total. La carga
-   utiliza el método correcto sin exigir una edición.
+2. Cambia el boletín 26 → 27 y comprueba el PDF y la comparación de recortes. La imagen
+   debe abrir en la página de la tabla (3 de 6 y 3 de 7) con la columna resaltada; mueve
+   el selector a otra página y vuelve. Vuelve a la semana 26: `crop` pierde 733 casos y
+   `within_bbox` conserva el total. La carga utiliza el método correcto sin exigir una
+   edición.
 3. En el TODO 1, cambia solo `notification_date_format` a `"%d/%m/%Y"`. Comprueba que
    todas las fechas se convierten y que el siguiente bloque se habilita. Prueba también
    `"%d/%M/%Y"` (`%M` son minutos: todas las fechas caen en enero) y `"%D/%m/%Y"` (código
@@ -194,6 +231,10 @@ abierta puede conservar código anterior. La regeneración actualiza
 El notebook no necesita ejecutar antes `dengue-pipeline run`: ya recibe los insumos y
 la tabla oficial. Ese comando reconstruye la bodega del paquete y sirve para preparar
 el taller o extender el piloto durante la hackathon.
+
+**Ensayo como molab:** con internet, `uv run pytest -m molab -v`. Ejecuta el notebook del
+estudiante solo, con librerías recién instaladas y datos descargados de GitHub (`main`),
+igual que el flujo automático diario. Tarda unos minutos.
 
 **API opcional:** con internet, `uv run pytest -m network -v`. Puede tardar varios minutos.
 La prueba del botón puede pasar aunque falle la API, porque el taller permite continuar;
@@ -315,7 +356,7 @@ entradas identificadas de oro y la apertura de fichas desde sus nodos.
 | Min | Sección del notebook | Qué haces | Qué hacen ellas |
 |---|---|---|---|
 | 0–8 | **1 · Empieza por el final** + **2 · El mapa** | Muestra una fila de la tabla, la gráfica y el botón de descarga de la tabla oro oficial. Presenta las tres fuentes y bronce → plata → oro | Identifican qué representa una fila; ya tienen abierto el notebook |
-| 8–18 | **3 · PDF**, demostración | Explica las conversiones numéricas ya escritas. Compara `crop` y `within_bbox` en ambas semanas y valida contra el Total; vuelve a la semana 26 | Predicen qué recorte conservar y explican por qué 733 casos perdidos son una alerta; no editan código |
+| 8–18 | **3 · PDF**, demostración | Muestra la página del boletín (la imagen abre en la tabla; la zona resaltada es lo que conserva `within_bbox`). Explica las conversiones numéricas ya escritas. Compara `crop` y `within_bbox` en ambas semanas y valida contra el Total; vuelve a la semana 26 | Predicen qué recorte conservar y explican por qué 733 casos perdidos son una alerta; no editan código |
 | 18–26 | **4 · TODO 1: fechas** | Dedica 2 min a leer `2/12/2024`, 4 min al trabajo en parejas y 2 min al resultado. La extracción del texto, el tipo y la alternativa ISO vienen resueltos | Cambian solo el formato, comprueban las fechas válidas y explican los `NULL` |
 | 26–31 | **5 · IDEAM y alias**, demostración | Muestra la consulta agregada y la copia guardada. La API en vivo es opcional. Desactiva y reactiva los alias para mostrar `CALI` vs `SANTIAGO DE CALI` | Observan qué estaciones pierden municipio; dejan los alias activados |
 | 31–43 | **6 · TODO 2: agregación y cruce** | Usa 3 min para predecir y revelar el cruce, 2 min para el ejemplo 30/60 mm, 5 min para editar y 2 min para comprobar. Menciona domingo–sábado; deja la tabla ISO plegada | Cambian solo la agregación final; explican la fila por estación y la fila por entidad. Distinguen estructura correcta de cálculo correcto |
@@ -367,14 +408,16 @@ El checkpoint compara los conteos exactos; los porcentajes se redondean solo par
 | Problema | Solución |
 |---|---|
 | molab no carga los datos | Revisa `REPO_URL`, la versión publicada y que las URLs de los datos respondan sin iniciar sesión. Como alternativa, usa el clon local |
-| molab muestra solo una vista previa | Crea una copia editable (**Fork**) y ejecútala en **Server**; luego pulsa ▶ |
+| molab muestra solo una vista previa | Crea una copia editable (**Fork** o **Duplicate**) y ejecútala en **Server**; luego pulsa ▶ |
+| molab dejó de responder tras una pausa larga | molab apaga los notebooks inactivos por más de 90 minutos: pulsa ▶ para ejecutarlo de nuevo |
+| Algo falla solo en el portátil de una participante en molab | Pídele abrir **🔧 Diagnóstico técnico** al final del notebook y compara sus versiones con las del ensayo |
 | marimo muestra celdas sin resultados al abrir | Pulsa ▶ para ejecutar todas; los checkpoints pendientes del estudiante son intencionales |
 | `uv` no está instalado | <https://docs.astral.sh/uv/getting-started/installation/> (un comando) |
 | La API del IDEAM no responde | Es esperado a veces; el notebook sigue con la copia guardada |
 | Alguien se atasca en un TODO | Abre la pista; si no basta, despliega «Solución para continuar» y aplica la línea indicada. Comprueba y explica el resultado |
 | Estructura correcta, pero TODO 2 pendiente | Revisa `avg(mm)` en el SELECT final y conserva la suma por estación; si hay municipios sin emparejar, reactiva los alias |
 | Una celda no se actualiza | En marimo casi nunca pasa; si pasa, menú → *Restart kernel* |
-| El visor PDF abre en la página 1 | Algún navegador puede ignorar la página inicial. El texto bajo el selector dice en qué página está la tabla: ve a ella a mano |
+| La página del PDF tarda en aparecer | La primera imagen tarda unos segundos mientras carga el motor de PDF; las siguientes son inmediatas |
 | Aparece "no se pudo actualizar …; uso la copia guardada" | Fuera del repositorio (molab), el notebook vuelve a descargar los datos en cada sesión. Si GitHub no responde, usa la última copia completa; revisa la conexión y `REPO_URL` |
 
 ---

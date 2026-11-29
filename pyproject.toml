@@ -107,6 +107,7 @@ addopts = "-ra --strict-markers"
 markers = [
     "network: requires internet access (datos.gov.co); skip with -m 'not network'.",
     "slow: takes more than a few seconds (notebooks or full pipeline).",
+    "molab: runs the student notebook like molab (fresh libraries, data from GitHub); needs uv.",
 ]
 
 [tool.coverage.run]

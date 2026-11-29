@@ -31,26 +31,35 @@ se muestran como demostraciones guiadas. Los detalles adicionales quedan para de
 
 ## ⚡ Inicio rápido
 
-Elige **una** de estas tres opciones.
+**Para el taller usa la opción A (molab):** el código corre en los servidores de marimo,
+así que funciona igual en Windows, macOS, Linux o un Chromebook, sin instalar nada. Las
+opciones B y C sirven como plan B y para la hackathon.
 
-### Opción A · En el navegador, sin instalar nada (molab)
+### Opción A · En el navegador, sin instalar nada (molab) · la del taller
 
 [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/davidvanegas2/dengue-pipeline/blob/main/notebooks/workshop.py)
 
-1. Abre el badge e inicia sesión cuando molab lo solicite.
-2. Crea una copia editable en tu cuenta (**Fork**) y ejecútala en un servidor Python
-   (**Server**). La vista previa por sí sola no permite resolver los TODOs; la opción
-   WebAssembly no está validada para las dependencias de este taller.
-3. Ejecuta todas las celdas con ▶. Los datos se descargan solos (ver `REPO_URL` al inicio).
-   El PDF ya está resuelto; el TODO 1 de fechas aparece pendiente. Las dos celdas de ejercicio
-   están visibles y el código de apoyo está plegado. Cada TODO tiene una pista y una solución
-   desplegable para continuar.
+Necesitas Chrome o Edge actualizados y una cuenta de GitHub o Google. Inicia sesión antes
+de que empiece el taller.
 
-**Preparación del evento:** este acceso sigue pendiente de un ensayo con cuenta nueva.
-El repositorio se mantiene público para facilitar las pruebas. Consulta el
+1. Abre el badge e inicia sesión cuando molab lo solicite.
+2. Crea una copia editable en tu cuenta (**Fork** o **Duplicate**, según lo que muestre
+   molab) y ejecútala en un servidor Python (**Server**). La vista previa por sí sola no
+   permite resolver los TODOs; la opción WebAssembly no está validada para las
+   dependencias de este taller.
+3. Ejecuta todas las celdas con ▶. Los datos se descargan solos (ver `REPO_URL` al inicio).
+   El PDF ya está resuelto y sus páginas se ven como imágenes; el TODO 1 de fechas aparece
+   pendiente. Las dos celdas de ejercicio están visibles y el código de apoyo está plegado.
+   Cada TODO tiene una pista y una solución desplegable para continuar.
+4. Si dejas el notebook quieto más de 90 minutos, molab lo apaga: vuelve a pulsar ▶.
+   Si algo falla, abre **🔧 Diagnóstico técnico** al final del notebook y compártelo.
+
+**Preparación del evento:** un flujo automático diario ejecuta el notebook como lo hace
+molab (`.github/workflows/molab.yml`); falta el ensayo con una cuenta nueva. El
+repositorio se mantiene público para facilitar las pruebas. Consulta el
 [checklist del facilitador](docs/guia_facilitador.md).
 
-### Opción B · En tu computador (recomendada para la hackathon)
+### Opción B · En tu computador (plan B y hackathon)
 
 Necesitas [uv](https://docs.astral.sh/uv/getting-started/installation/) (instala Python
 por ti) y Git.
@@ -178,7 +187,7 @@ puedas usar como base en la hackathon:
 | `marimo check` | Linter de notebooks |
 | [pytest](https://pytest.org/) | 125+ pruebas: unidades, pipeline completo y notebooks |
 | [pre-commit](https://pre-commit.com/) | Corre ruff, sqlfluff, `marimo check` y la sincronización del notebook antes de cada commit |
-| GitHub Actions | El mismo `make lint` + pruebas en cada push |
+| GitHub Actions | El mismo `make lint` + pruebas en cada push, y un ensayo diario del notebook como lo ejecuta molab |
 
 El código, sus comentarios y los comandos están en inglés. La documentación y las
 explicaciones del taller están en español. Los campos y valores originales de las

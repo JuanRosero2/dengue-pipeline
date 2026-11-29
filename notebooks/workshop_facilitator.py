@@ -16,6 +16,7 @@ __generated_with = "0.25.2"
 app = marimo.App(width="medium", app_title="Taller · Del PDF a la tabla oro")
 
 with app.setup(hide_code=True):
+    import base64
     import html
     import io
     import json
@@ -37,6 +38,18 @@ with app.setup(hide_code=True):
     # When this notebook runs outside the repository (for example, in molab),
     # download data from GitHub. Update this URL if you use a fork or another branch.
     REPO_URL = "https://raw.githubusercontent.com/davidvanegas2/dengue-pipeline/main"
+    # Workshop files, relative to data_root() locally or to REPO_URL when downloaded.
+    FILES = {
+        "bulletin_26": "data/raw/boletines/extracto_bes_2026_s26.pdf",
+        "bulletin_27": "data/raw/boletines/extracto_bes_2026_s27.pdf",
+        "sivigila": "data/raw/sivigila/sivigila_dengue_piloto.csv",
+        "sivigila_origin": "data/raw/sivigila/ORIGEN.txt",
+        "ideam": "data/raw/ideam/precipitacion_diaria_piloto.parquet",
+        "divipola": "data/reference/divipola_piloto.csv",
+        "entities": "data/reference/entidades_territoriales_piloto.csv",
+        "alias": "data/reference/alias_municipios_ideam.csv",
+        "gold": "data/gold/weekly_dengue_signal.parquet",
+    }
 
     class TableGuide(NamedTuple):
         step: int
@@ -172,6 +185,44 @@ def plot_signal(data: pl.DataFrame, cases: str, rainfall: str, title: str) -> al
     )
 
 
+@app.function(hide_code=True)
+def data_root() -> Path:
+    """Folder that holds data/ locally: DENGUE_REPO_ROOT, else the notebook's parent."""
+    _directory = mo.notebook_dir()
+    return Path(
+        os.environ.get("DENGUE_REPO_ROOT")
+        or (_directory.parent if _directory is not None else Path.cwd())
+    )
+
+
+@app.function(hide_code=True)
+def pdf_page_png(
+    pdf_bytes: bytes,
+    page_number: int,
+    highlight: tuple[float, float, float, float] | None = None,
+) -> bytes:
+    """Render one PDF page (numbered from 1) as PNG, optionally highlighting a box."""
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as _pdf:
+        _image = _pdf.pages[page_number - 1].to_image(resolution=110)
+        if highlight is not None:
+            _image.draw_rect(
+                highlight, fill=(255, 193, 7, 50), stroke=(230, 120, 0), stroke_width=3
+            )
+        _buffer = io.BytesIO()
+        _image.save(_buffer, format="PNG")
+    return _buffer.getvalue()
+
+
+@app.function(hide_code=True)
+def png_html(png: bytes, alt: str) -> mo.Html:
+    """Embed a PNG in the page itself, so showing it never depends on a served file."""
+    _source = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    return mo.Html(
+        f'<img src="{_source}" alt="{html.escape(alt)}" '
+        'style="width: 100%; height: auto; border: 1px solid #d0d7de; border-radius: 4px">'
+    )
+
+
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
@@ -204,23 +255,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _():
-    FILES = {
-        "bulletin_26": "data/raw/boletines/extracto_bes_2026_s26.pdf",
-        "bulletin_27": "data/raw/boletines/extracto_bes_2026_s27.pdf",
-        "sivigila": "data/raw/sivigila/sivigila_dengue_piloto.csv",
-        "sivigila_origin": "data/raw/sivigila/ORIGEN.txt",
-        "ideam": "data/raw/ideam/precipitacion_diaria_piloto.parquet",
-        "divipola": "data/reference/divipola_piloto.csv",
-        "entities": "data/reference/entidades_territoriales_piloto.csv",
-        "alias": "data/reference/alias_municipios_ideam.csv",
-        "gold": "data/gold/weekly_dengue_signal.parquet",
-    }
-    # DENGUE_REPO_ROOT overrides the notebook's parent directory.
-    _directory = mo.notebook_dir()
-    _root = Path(
-        os.environ.get("DENGUE_REPO_ROOT")
-        or (_directory.parent if _directory is not None else Path.cwd())
-    )
+    _root = data_root()
     _cache = Path.home() / ".cache" / "dengue-workshop"
     _refreshed: set[str] = set()
 
@@ -469,21 +504,6 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _(path, bulletin_week, bulletin_page):
-    # mo.pdf only opens on initial_page when src is a URL string. Serve the file through
-    # marimo first (what mo.pdf does with a Path) and pass that URL instead.
-    _pdf_path = path(bulletin_week.value)
-    try:
-        from marimo._output.data.data import pdf as _serve_pdf
-
-        _src = _serve_pdf(_pdf_path.read_bytes()).url
-    except Exception:  # private marimo API that may change: fall back to page 1
-        _src = _pdf_path
-    mo.pdf(src=_src, initial_page=bulletin_page, height="55vh")
-    return
-
-
-@app.cell(hide_code=True)
 def _():
     bulletin_week = mo.ui.dropdown(
         {
@@ -495,6 +515,72 @@ def _():
     )
     bulletin_week
     return (bulletin_week,)
+
+
+@app.cell(hide_code=True)
+def _(bulletin_page, bulletin_week, path):
+    # The picker opens on the page where find_table found the table, for each bulletin.
+    bulletin_pdf = path(bulletin_week.value).read_bytes()
+    with pdfplumber.open(io.BytesIO(bulletin_pdf)) as _pdf:
+        _pages = len(_pdf.pages)
+    pdf_page_picker = mo.ui.slider(
+        start=1,
+        stop=_pages,
+        value=bulletin_page,
+        label="Página del PDF",
+        show_value=True,
+    )
+    return bulletin_pdf, pdf_page_picker
+
+
+@app.cell(hide_code=True)
+def _(
+    bulletin_page,
+    bulletin_pdf,
+    bulletin_week,
+    page,
+    path,
+    pdf_page_picker,
+    table_bbox,
+    title,
+):
+    # molab refuses to show a PDF inside a frame (what mo.pdf uses), so every page is
+    # rendered as an image. The table page highlights the column that within_bbox keeps.
+    _number = pdf_page_picker.value
+    _on_table_page = _number == bulletin_page
+    _filename = path(bulletin_week.value).name
+    _note = (
+        "la zona resaltada es la columna que conserva `within_bbox`"
+        if _on_table_page
+        else f"la tabla está en la página {bulletin_page}"
+    )
+    mo.vstack(
+        [
+            mo.hstack(
+                [
+                    pdf_page_picker,
+                    mo.download(
+                        data=bulletin_pdf,
+                        filename=_filename,
+                        mimetype="application/pdf",
+                        label="⬇️ Descargar el PDF original",
+                    ),
+                ],
+                justify="space-between",
+                align="center",
+            ),
+            png_html(
+                pdf_page_png(
+                    bulletin_pdf,
+                    _number,
+                    table_bbox(page, title) if _on_table_page else None,
+                ),
+                alt=f"Página {_number} de {_filename}",
+            ),
+            mo.md(f"Página {_number} de {pdf_page_picker.stop} · {_note}"),
+        ]
+    )
+    return
 
 
 @app.cell(hide_code=True)
@@ -1934,10 +2020,18 @@ def _(checkpoint_3, con, final_gold, gold, missing_municipalities, set_flow):
     _present = _weekly["student_present"].fill_null(False) & _weekly["repo_present"].fill_null(
         False
     )
-    _differs = {
-        _name: ~(_present & _weekly[_column].eq_missing(_weekly[f"{_column}_repo"]))
-        for _name, _column in _pairs.items()
-    }
+
+    def _same(column: str) -> pl.Series:
+        _student, _repo = _weekly[column], _weekly[f"{column}_repo"]
+        if column != "mean_precipitation_mm":
+            return _student.eq_missing(_repo)
+        # Rainfall is rounded to two decimals, and DuckDB versions round halfway values
+        # differently (2.0.1 gives 24.8 for 24.805; 2.0.0, which built the official table,
+        # gave 24.81). molab may run either, so accept one hundredth.
+        _close = ((_student - _repo).abs() <= 0.01 + 1e-9).fill_null(False)
+        return _close | (_student.is_null() & _repo.is_null())
+
+    _differs = {_name: ~(_present & _same(_column)) for _name, _column in _pairs.items()}
     gold_mismatches = [_name for _name, _rows in _differs.items() if _rows.any()]
     gold_matches_repo = not gold_mismatches
     cases_match = "cases" not in gold_mismatches
@@ -2308,6 +2402,34 @@ def _(checkpoint_2):
 def _(aggregation_ok, checkpoint_2, checkpoint_3):
     progress_summary(todo1_ok=checkpoint_2, todo2_ok=checkpoint_3 and aggregation_ok)
     return
+
+
+@app.cell(hide_code=True)
+def _():
+    # molab picks its own library versions; this panel shows which ones a session runs.
+    # It does not wait for the data cells, so it still appears when a download fails.
+    import platform as _platform
+    from importlib import metadata as _metadata
+
+    environment_report = {"python": _platform.python_version()}
+    _libraries = ("marimo", "duckdb", "polars", "pdfplumber", "pypdfium2", "pillow", "pyarrow")
+    for _name in (*_libraries, "altair"):
+        environment_report[_name] = _metadata.version(_name)
+    # On molab only this .py file exists, so every file comes from REPO_URL.
+    _local = all((data_root() / _file).is_file() for _file in FILES.values())
+    environment_report["datos"] = "locales" if _local else f"descargados de {REPO_URL}"
+    mo.accordion(
+        {
+            "🔧 Diagnóstico técnico (para quien facilita)": mo.md(
+                "Si algo falla en molab, comparte esta tabla con quien facilita el taller.\n\n"
+                "| Componente | Versión u origen |\n|---|---|\n"
+                + "\n".join(
+                    f"| {_key} | `{_value}` |" for _key, _value in environment_report.items()
+                )
+            )
+        }
+    )
+    return (environment_report,)
 
 
 @app.function(hide_code=True)
