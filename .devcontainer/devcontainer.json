@@ -1,19 +1,32 @@
 {
   "name": "Dengue data engineering workshop",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
-  "postCreateCommand": "pip install --user uv && uv sync && uv run dengue-pipeline run",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+  },
+  "onCreateCommand": "pip install --user --no-cache-dir uv",
+  "updateContentCommand": "export PATH=\"$HOME/.local/bin:$PATH\" && uv sync --locked",
+  "waitFor": "updateContentCommand",
+  "postStartCommand": "bash .devcontainer/start-workshop.sh",
   "forwardPorts": [2718],
   "portsAttributes": {
-    "2718": { "label": "marimo", "onAutoForward": "openBrowser" }
+    "2718": {
+      "label": "marimo",
+      "onAutoForward": "openBrowser"
+    }
   },
   "customizations": {
     "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
+      },
       "extensions": [
         "charliermarsh.ruff",
-        "marimo-team.vscode-marimo",
-        "ms-python.python",
-        "sqlfluff.vscode-sqlfluff",
-        "editorconfig.editorconfig"
+        "ms-python.python"
       ]
     }
   }

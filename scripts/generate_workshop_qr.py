@@ -15,6 +15,7 @@ LINKS = {
         "https://molab.marimo.io/github/davidvanegas2/dengue-pipeline"
         "/blob/main/notebooks/workshop.py"
     ),
+    "codespaces": "https://codespaces.new/davidvanegas2/dengue-pipeline?quickstart=1",
 }
 
 

@@ -46,7 +46,7 @@ workshop-check: ## Check workshop readiness offline, including notebook exercise
 	uv run pytest -m "not network" --cov --cov-report=term-missing
 	$(MAKE) pipeline
 
-workshop-qr: ## Generate local QR images for the repository and molab links
+workshop-qr: ## Generate local QR images for the repository, molab and Codespaces links
 	uv run scripts/generate_workshop_qr.py
 
 student-notebook: ## Regenerate workshop.py from the facilitator notebook

@@ -47,6 +47,23 @@ librerías que permite su encabezado, y con los datos descargados de GitHub. Cor
 pull request, en `main` y todos los días a las 6:00; si falla, GitHub avisa por correo.
 Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
 
+**Hallazgo del 2 de diciembre — molab con registros en lista de espera y respaldo en
+GitHub Codespaces:** al probar molab con cuentas nuevas (ventana privada y prueba con
+otras personas), molab mostró *"Sign-ups are currently unavailable. Join the waitlist"*.
+Quien ya tiene cuenta puede entrar, pero las participantes nuevas quedan bloqueadas.
+El viernes por la mañana se hará una última comprobación de molab; **si sigue en lista de
+espera, todas pasan directamente a la Opción C (GitHub Codespaces)**:
+
+* `.devcontainer/devcontainer.json` instala `uv`, sincroniza `uv.lock` (`uv sync --locked`)
+  en `updateContentCommand` (compatible con **Codespaces Prebuilds**) y arranca marimo
+  automáticamente en el puerto **2718** mediante `.devcontainer/start-workshop.sh`
+  (`--host 0.0.0.0 --headless --no-token --no-sandbox` + `--allow-origins` del Codespace).
+* Enlace directo de 1 clic:
+  `https://codespaces.new/davidvanegas2/dengue-pipeline?quickstart=1`.
+* Cada cuenta gratuita de GitHub incluye **120 horas-núcleo al mes** (60 horas en una
+  máquina de 2 núcleos), suficientes para el taller y la hackathon. Como trabajan en parejas,
+  basta una cuenta de GitHub por pareja.
+
 ### Preparación técnica
 
 - [x] **Reemplazar la muestra sintética de SIVIGILA** por datos reales
@@ -63,10 +80,10 @@ Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
 - [x] Agregar al README el badge de molab con el formato del
       [generador oficial](https://molab.marimo.io/github). Preparar el enlace no valida
       todavía la ejecución en molab.
-- [x] Generar localmente **QR del notebook y del repositorio**: [molab](assets/qr_molab.svg)
-      y [GitHub](assets/qr_repository.svg), también disponibles como PNG en `docs/assets/`.
-      Los dos PNG se decodificaron y sus URLs coinciden. Regenerar con `make workshop-qr`
-      si cambian los enlaces.
+- [x] Generar localmente **QR de los accesos del taller**: [molab](assets/qr_molab.svg),
+      [Codespaces](assets/qr_codespaces.svg) y [GitHub](assets/qr_repository.svg), también
+      disponibles como PNG en `docs/assets/`. Regenerar con `make workshop-qr` si cambian
+      los enlaces.
 - [x] Instalar las **76 dependencias de `uv.lock` en un entorno virtual nuevo en macOS**
       (Python 3.12.11). Esto comprueba la instalación, no equivale a un computador limpio.
 - [x] Ejecutar `make format`, `make lint` y `make test-fast`: **144 aprobadas, 1 omitida**
@@ -102,8 +119,21 @@ Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
       responsable del taller el 15 de noviembre de 2026.
 - [ ] Incorporar estos cambios a la versión que se entregará y repetir la verificación
       de los enlaces y datos sobre esa versión.
-- [ ] **Ensayo en molab con una cuenta nueva**, después de incorporar los cambios a `main`
-      (molab y los datos salen de esa rama). En una ventana privada de Chrome o Edge:
+- [ ] **Ensayo en GitHub Codespaces (respaldo inmediato en el navegador)**, después de subir
+      los cambios de `.devcontainer/` a `main`:
+      1. Activa **Codespaces Prebuilds** en el repositorio (*Settings → Codespaces → Set up
+         prebuild* en la rama `main`) para que el contenedor arranque en segundos en vez de
+         1–2 minutos.
+      2. Abre `https://codespaces.new/davidvanegas2/dengue-pipeline?quickstart=1` con otra
+         cuenta de GitHub (por ejemplo, una persona de apoyo) y verifica que el puerto
+         **2718 (marimo)** se abra en el navegador sin pedir token ni mostrar error de origen
+         o WebSocket.
+      3. Resuelve los dos TODOs y comprueba que las páginas del PDF y las descargas de los
+         dos `.parquet` funcionan correctamente.
+- [ ] **Última verificación en molab antes de empezar el viernes:** en una ventana privada,
+      comprueba si molab reabrió los registros. Si sigue mostrando *"Sign-ups are currently
+      unavailable"*, indica desde el minuto 0 ir directo a la **Opción C (GitHub Codespaces)**
+      y proyecta el QR de Codespaces (o del repositorio). Si molab reabrió:
       1. Abre el badge del README, inicia sesión y anota los nombres exactos de los botones
          para crear la copia editable (**Fork** o **Duplicate**) y para ejecutar en
          **Server**; corrige el README si cambiaron.
@@ -124,8 +154,8 @@ Si falla una sola vez por la red, vuelve a ejecutarlo antes de investigar.
 - [ ] Completar el **recorrido visual de aceptación** descrito abajo, en ambos notebooks;
       comprobar los controles, la descarga desde el navegador y el plan B sin wifi.
 - [ ] **Pedir a la organización:** wifi para ~40 portátiles, proyector, que las
-      participantes traigan portátil cargado y cuenta de GitHub o Google (para molab),
-      y 1-2 personas de apoyo en sala.
+      participantes traigan portátil cargado y **cuenta gratuita de GitHub** (sirve tanto
+      para molab como para GitHub Codespaces), y 1-2 personas de apoyo en sala.
 - [ ] **Escanear ambos QR desde un teléfono**, probarlos proyectados desde el fondo de la
       sala y verificar que el acceso de las participantes funciona.
 - [ ] Enviar las instrucciones de acceso antes del evento y reservar la instalación o
@@ -410,7 +440,10 @@ El checkpoint compara los conteos exactos; los porcentajes se redondean solo par
 
 | Problema | Solución |
 |---|---|
-| molab no carga los datos | Revisa `REPO_URL`, la versión publicada y que las URLs de los datos respondan sin iniciar sesión. Como alternativa, usa el clon local |
+| molab dice *"Sign-ups are currently unavailable"* / lista de espera | molab pausó registros nuevos: pasa directamente a la **Opción C (GitHub Codespaces)** desde el badge del README o `https://codespaces.new/davidvanegas2/dengue-pipeline?quickstart=1` |
+| Codespaces no abrió la pestaña del navegador automáticamente | El navegador bloqueó el popup: abre la pestaña **Ports** abajo → puerto **2718 (marimo)** → icono de globo 🌐 (*Open in Browser*) |
+| En Codespaces el puerto 2718 no aparece o marimo se cerró | Abre la terminal de Codespaces y ejecuta `bash .devcontainer/start-workshop.sh` (los logs quedan en `/tmp/marimo.log`) |
+| molab no carga los datos | Revisa `REPO_URL`, la versión publicada y que las URLs de los datos respondan sin iniciar sesión. Como alternativa, usa Codespaces o el clon local |
 | molab muestra solo una vista previa | Crea una copia editable (**Fork** o **Duplicate**) y ejecútala en **Server**; luego pulsa ▶ |
 | molab dejó de responder tras una pausa larga | molab apaga los notebooks inactivos por más de 90 minutos: pulsa ▶ para ejecutarlo de nuevo |
 | Algo falla solo en el portátil de una participante en molab | Pídele abrir **🔧 Diagnóstico técnico** al final del notebook y compara sus versiones con las del ensayo |

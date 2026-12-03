@@ -31,9 +31,12 @@ se muestran como demostraciones guiadas. Los detalles adicionales quedan para de
 
 ## ⚡ Inicio rápido
 
-**Para el taller usa la opción A (molab):** el código corre en los servidores de marimo,
-así que funciona igual en Windows, macOS, Linux o un Chromebook, sin instalar nada. Las
-opciones B y C sirven como plan B y para la hackathon.
+**Para el taller intenta primero la opción A (molab):** el código corre en los servidores
+de marimo, así que funciona igual en Windows, macOS, Linux o un Chromebook, sin instalar
+nada. **Si molab muestra lista de espera (*"Sign-ups are currently unavailable"*), pasa de
+inmediato a la [opción C (GitHub Codespaces)](#opción-c--github-codespaces):** también corre
+en el navegador sin instalar nada y abre el taller automáticamente. La opción B sirve como
+plan B sin internet y para la hackathon.
 
 ### Opción A · En el navegador, sin instalar nada (molab) · la del taller
 
@@ -41,6 +44,10 @@ opciones B y C sirven como plan B y para la hackathon.
 
 Necesitas Chrome o Edge actualizados y una cuenta de GitHub o Google. Inicia sesión antes
 de que empiece el taller.
+
+> **¿Ves el aviso *"Sign-ups are currently unavailable. Join the waitlist"*?** molab cerró
+> temporalmente los registros de cuentas nuevas. Si ya tenías cuenta en molab puedes iniciar
+> sesión normalmente; si no, usa la **[Opción C · GitHub Codespaces](#opción-c--github-codespaces)**.
 
 1. Abre el badge e inicia sesión cuando molab lo solicite.
 2. Crea una copia editable en tu cuenta (**Fork** o **Duplicate**, según lo que muestre
@@ -55,8 +62,10 @@ de que empiece el taller.
    Si algo falla, abre **🔧 Diagnóstico técnico** al final del notebook y compártelo.
 
 **Preparación del evento:** un flujo automático diario ejecuta el notebook como lo hace
-molab (`.github/workflows/molab.yml`); falta el ensayo con una cuenta nueva. El
-repositorio se mantiene público para facilitar las pruebas. Consulta el
+molab (`.github/workflows/molab.yml`). El ensayo con una cuenta nueva (2 de diciembre)
+mostró que molab tiene los registros en lista de espera, por lo que **GitHub Codespaces
+(opción C)** está configurado como respaldo inmediato en el navegador. El repositorio se
+mantiene público para facilitar las pruebas. Consulta el
 [checklist del facilitador](docs/guia_facilitador.md).
 
 ### Opción B · En tu computador (plan B y hackathon)
@@ -78,8 +87,30 @@ ejecuta el paquete de `src/dengue_pipeline/` y los archivos de `sql/`.
 
 ### Opción C · GitHub Codespaces
 
-Botón **Code → Codespaces → Create codespace**. El contenedor instala todo y corre el
-pipeline. Luego: `uv run marimo edit notebooks/workshop.py`.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/davidvanegas2/dengue-pipeline?quickstart=1)
+
+**Respaldo recomendado en el navegador si molab está en lista de espera.** Funciona igual
+en Windows, macOS, Linux o Chromebook sin instalar nada. Solo necesitas una **cuenta gratuita
+de GitHub** (incluye 120 horas-núcleo al mes, suficientes para el taller y la hackathon).
+
+1. Pulsa el badge **Open in GitHub Codespaces** de arriba (o **Code → Codespaces → Create
+   codespace on main**) e inicia sesión con tu cuenta de GitHub.
+2. Espera mientras el contenedor prepara el entorno con las versiones exactas de `uv.lock`
+   e inicia marimo automáticamente en el puerto **2718** (si hay prebuild activo tarda unos
+   segundos; sin prebuild, 1–2 minutos la primera vez).
+3. Cuando aparezca el aviso del puerto **2718**, pulsa **Open in Browser**. Si el navegador
+   bloquea la ventana emergente, abre la pestaña **Ports** (panel inferior) → fila **2718
+   (marimo)** → icono de globo 🌐 (*Open in Browser*).
+4. El notebook `notebooks/workshop.py` se abre con los datos locales del repositorio listos.
+   Si las celdas aparecen sin ejecutar, pulsa ▶.
+5. Si cierras o necesitas reiniciar marimo, ejecuta en la terminal de Codespaces:
+
+```bash
+bash .devcontainer/start-workshop.sh
+```
+
+y vuelve a abrir el puerto **2718** desde la pestaña **Ports**. Para correr el pipeline
+completo durante la hackathon, ejecuta `uv run dengue-pipeline run` en la misma terminal.
 
 ## Comandos
 
