@@ -42,6 +42,7 @@ BASE_MODELS = ("persistence", "seasonal", "poisson", "lightgbm")
 COMBINED_MODELS = ("mean", "stacking")
 FIRST_ORIGIN = 2  # index of the third month: three lags are needed
 SEASONS = 5  # years of the same calendar month used by the seasonal median
+CLIMATE_COLUMNS = ("precipitation_mm", "mean_temperature_c", "relative_humidity_pct")
 
 
 @dataclass(frozen=True)
@@ -49,13 +50,15 @@ class Panel:
     """Monthly cases, one row per municipality and one column per consecutive month.
 
     ``units`` are DANE codes (their first two digits are the department). ``population``
-    has the same shape as ``cases`` or is None.
+    has the same shape as ``cases`` or is None. ``climate`` is None or has shape
+    (units, months, ``CLIMATE_COLUMNS``), with NaN where there is no data.
     """
 
     units: tuple[str, ...]
     months: tuple[date, ...]
     cases: Array
     population: Array = None
+    climate: Array = None
 
 
 _COUNT_SQL = """
@@ -108,6 +111,7 @@ def load_panel(
     *,
     catalog: Path | None = None,
     population: Path | None = None,
+    climate: Path | None = None,
     sql_directory: Path | None = None,
 ) -> Panel:
     """Count notified cases (events 210 and 220) per municipality and month.
@@ -138,7 +142,22 @@ def load_panel(
     for unit, month, total in records:
         cases[rows[unit], columns[month]] = total
     inhabitants = None if population is None else _population(population, units, months)
-    return Panel(units, months, cases, inhabitants)
+    weather = None if climate is None else _climate(climate, units, months)
+    return Panel(units, months, cases, inhabitants, weather)
+
+
+def _climate(path: Path, units: tuple[str, ...], months: tuple[date, ...]) -> Array:
+    """Monthly observed climate (gold table); NaN where there is no figure."""
+    rows = {unit: i for i, unit in enumerate(units)}
+    columns = {month: i for i, month in enumerate(months)}
+    values = np.full((len(units), len(months), len(CLIMATE_COLUMNS)), np.nan)
+    data = pl.read_parquet(path).select("municipality_code", "month_start", *CLIMATE_COLUMNS)
+    for code, month, *figures in data.iter_rows():
+        if code in rows and month in columns:
+            values[rows[code], columns[month]] = [
+                np.nan if v is None else float(v) for v in figures
+            ]
+    return values
 
 
 def _population(path: Path, units: tuple[str, ...], months: tuple[date, ...]) -> Array:
@@ -215,10 +234,15 @@ def features(panel: Panel, origin: int, horizon: int) -> Array:
     return np.column_stack(columns)
 
 
-def _training_set(panel: Panel, origin: int, horizon: int) -> tuple[Array, Array]:
+def _training_set(
+    panel: Panel,
+    origin: int,
+    horizon: int,
+    build: Callable[[Panel, int, int], Array] = features,
+) -> tuple[Array, Array]:
     """Examples whose target month had already been observed at ``origin``."""
     starts = range(FIRST_ORIGIN, origin - horizon + 1)
-    x = np.vstack([features(panel, s, horizon) for s in starts])
+    x = np.vstack([build(panel, s, horizon) for s in starts])
     y = np.concatenate([panel.cases[:, s + horizon] for s in starts])
     return x, y
 
@@ -230,9 +254,17 @@ def poisson(panel: Panel, origin: int, horizon: int) -> Array:
     return model.predict(features(panel, origin, horizon))
 
 
+def _with_climate(panel: Panel, origin: int, horizon: int) -> Array:
+    """``features`` plus the climate observed in the origin month and the two before."""
+    base = features(panel, origin, horizon)
+    if panel.climate is None:
+        return base
+    return np.column_stack([base, *(panel.climate[:, origin - lag] for lag in range(3))])
+
+
 def lightgbm(panel: Panel, origin: int, horizon: int) -> Array:
     """LightGBM (gradient boosting) with a Poisson objective."""
-    x, y = _training_set(panel, origin, horizon)
+    x, y = _training_set(panel, origin, horizon, _with_climate)
     model = LGBMRegressor(
         objective="poisson",
         n_estimators=200,
@@ -245,7 +277,7 @@ def lightgbm(panel: Panel, origin: int, horizon: int) -> Array:
         n_jobs=1,
         verbose=-1,
     ).fit(x, y)
-    return np.maximum(model.booster_.predict(features(panel, origin, horizon)), 0.0)
+    return np.maximum(model.booster_.predict(_with_climate(panel, origin, horizon)), 0.0)
 
 
 _FORECASTERS: dict[str, Callable[[Panel, int, int], Array]] = {
@@ -349,6 +381,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--cases", type=Path, help="SIVIGILA Parquet (instead of --db).")
     parser.add_argument("--test-start", help="First month to score, as YYYY-MM.")
     parser.add_argument("--out", type=Path, help="CSV file for every forecast.")
+    parser.add_argument("--climate", action="store_true", help="Add observed climate to LightGBM.")
     args = parser.parse_args(argv)
 
     paths = Paths.from_root()
@@ -360,6 +393,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         source,
         catalog=paths.divipola_national if paths.divipola_national.is_file() else None,
         population=population if population.is_file() else None,
+        climate=paths.root / "data" / "gold" / "municipality_monthly_climate.parquet"
+        if args.climate
+        else None,
     )
     test_start = date.fromisoformat(f"{args.test_start}-01") if args.test_start else None
     # These matrices are small: many BLAS/OpenMP threads only fight each other.

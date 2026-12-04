@@ -123,3 +123,21 @@ def test_parquet_and_warehouse_give_the_same_panel(tmp_path) -> None:
     assert panel.units == ("08001", "76001")
     assert panel.months == (date(2024, 1, 1), date(2024, 2, 1))
     assert panel.cases.tolist() == [[0, 1], [1, 0]]
+
+
+def test_climate_changes_only_lightgbm_and_not_the_past() -> None:
+    panel = synthetic_panel()
+    generator = np.random.default_rng(3)
+    weather = generator.random((len(panel.units), len(panel.months), 3))
+    changed = weather.copy()
+    changed[:, 15:] = 100.0
+
+    def run(climate):
+        data = stacking.Panel(panel.units, panel.months, panel.cases, panel.population, climate)
+        return stacking.backtest(data)[0]
+
+    first, second = run(weather), run(changed)
+    keep = first["target_month"] <= panel.months[15]
+    assert first.filter(keep)["predicted"].to_list() == pytest.approx(
+        second.filter(keep)["predicted"].to_list()
+    )
