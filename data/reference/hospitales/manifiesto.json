@@ -1,0 +1,68 @@
+{
+  "extracted_at": "2026-12-04T21:39:31+00:00",
+  "files": {
+    "sispro_sedes_con_camas.csv": {
+      "source": "MinSalud - REPS vía SISPRO (IPS y capacidad instalada)",
+      "url": "https://sig.sispro.gov.co/arcgis_msp/rest/services/Visor/ConsultasSISPRO/MapServer/2",
+      "where": "SIGMPS.DBO.PrestadorasTodoGrupoCapacidad.Camas > 0",
+      "rows": 1819,
+      "sha256": "168ce33a4beb6b0a9f8d18d7f0c1fdf4c5c77192fbf95477383f83bf5a59d03d"
+    }
+  },
+  "coded_values": {
+    "ClaseDePrestador": {
+      "1": "IPS",
+      "2": "PROFESIONAL INDEPENDIENTE",
+      "3": "TRANSPORTE ESPECIAL DE PACIENTES",
+      "4": "INSTITUCIONES CON OBJETO SOCIAL DIFERENTE"
+    },
+    "NaturalezaJuridica": {
+      "1": "PUBLICA",
+      "2": "PRIVADA",
+      "3": "MIXTA"
+    },
+    "TipoPersona": {
+      "1": "NATURAL",
+      "2": "JURIDICA",
+      "3": "MIXTA"
+    },
+    "NivelAtencion": {
+      "1": "NIVEL I",
+      "2": "NIVEL II",
+      "3": "NIVEL III"
+    },
+    "IndicadorHabilitacion": {
+      "1": "SI",
+      "2": "NO"
+    },
+    "TipoSede": {
+      "1": "PRINCIPAL",
+      "2": "SEDE"
+    },
+    "CaracterTerritorial": {
+      "1": "DEPARTAMENTAL",
+      "2": "DISTRITAL",
+      "3": "INDIGENA",
+      "4": "MUNICIPAL",
+      "5": "NACIONAL"
+    },
+    "TipoZona": {
+      "1": "URBANO",
+      "2": "RURAL"
+    },
+    "Ese": {
+      "1": "SI",
+      "2": "NO"
+    },
+    "Prescripcion": {
+      "1": "SI",
+      "2": "NO"
+    },
+    "MetodoUbicacion": {
+      "3": "Relativa - Sitios de Interés",
+      "4": "Centroide - Centro del Municipio",
+      "1": "Geocodificación auto - Dirección",
+      "2": "Geocodificación manual - Dirección"
+    }
+  }
+}

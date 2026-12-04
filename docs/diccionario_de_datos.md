@@ -113,3 +113,37 @@ nombre. **Formato provisional hasta que T13 defina el contrato del mapa.**
 | `silver.mgn_municipalities` | Polígono municipal (atributos y si tiene geometría) |
 | `silver.mgn_departments` | Polígono departamental |
 | `silver.population_projections` | Municipio × año × área (`total`, `urban`, `rural`), con la serie de origen |
+
+## Hospitales (tarea T06)
+
+Fuente: REPS vía SISPRO, corte 2023 (`docs/fuentes.md`, sección 7). Se exporta a
+`data/gold/health_facilities.*` y `data/gold/municipality_capacity.*`.
+
+### `gold.health_facilities`
+
+Una fila por sede con camas instaladas (1 819). **Llave:** `facility_id`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id` | texto | Código de habilitación de la sede (12 dígitos) |
+| `provider_id` | texto | Código del prestador (10 dígitos); un prestador puede tener varias sedes |
+| `provider_name`, `facility_name` | texto | Nombre del prestador y de la sede, como en REPS |
+| `municipality_code`, `municipality_name`, `department_code` | texto | Ubicación DIVIPOLA (se une con `gold.municipalities`) |
+| `ownership_type` | texto | `pública`, `privada` o `mixta` |
+| `care_level` | texto | Nivel de atención `I`, `II` o `III`; vacío en 824 sedes |
+| `site_type` | texto | `principal` o `sede` |
+| `is_ese` | booleano | Empresa Social del Estado |
+| `zone_type` | texto | `urbana` o `rural` |
+| `address` | texto | Dirección registrada |
+| `registered_beds` | entero | **Camas instaladas** en REPS. No son camas disponibles ni operativas |
+| `registered_rooms`, `registered_ambulances` | entero | Salas y ambulancias registradas |
+| `latitude`, `longitude` | decimal | Coordenadas WGS84 |
+| `location_method` | texto | Método declarado por la fuente (puede estar vacío) |
+| `location_quality` | texto | `precisa`, `centro del municipio`, `lejos del municipio` o `sin coordenadas`, calculado comparando con el punto DIVIPOLA. En el mapa, solo `precisa` ubica la sede misma |
+| `reps_date` | fecha | Fecha de corte del registro |
+
+### `gold.municipality_capacity`
+
+Una fila por municipio del catálogo (1 122). `facilities_with_beds` y `registered_beds`
+valen 0 cuando REPS no registra sedes con camas (261 municipios): es un conteo real, no
+un dato faltante. `beds_per_10k_2025` divide las camas instaladas por la población 2025.
