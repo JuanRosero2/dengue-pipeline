@@ -13,12 +13,14 @@ exported to Parquet/CSV for downstream analysis and modeling (independent of oth
 
 ## Ground rules (read first)
 
-- **This repo must not solve the challenge.** Every team gets it. It is a pilot: 2 departments,
-  2 bulletin extracts, rainfall only. Do not implement anything listed in `RETOS.md` (all
-  bulletins, reporting lag/nowcasting, cumulative → weekly series, national scale,
-  expected/observed columns, temperature/humidity, cleaning suspicious rain days). Do not widen
-  the pilot (`PILOT_DEPARTMENTS`, entity and alias reference tables) unless explicitly asked.
-  If in doubt, add a question to `RETOS.md` instead of code.
+- **This is a team's competition copy.** The workshop rule that forbade solving `RETOS.md` does not
+  apply here. The official challenge and rubric are in `docs/reto_oficial.md`.
+- Work only on your own branch and open changes towards `dev`.
+- **Data quality first.** Never invent data or results. Keep raw files unchanged. A missing value
+  is null, never 0. Report rejected inputs with the reason.
+- Any model must be compared with simpler baselines, split by time, using only information
+  available at the forecast date. Baselines: `src/dengue_pipeline/forecast.py`.
+- Keep new outputs separate from `gold.weekly_dengue_signal`: tests pin it.
 - **SIVIGILA data is synthetic** until `data/raw/sivigila/ORIGEN.txt` says `INS`. Never present
   patterns in it (e.g. rain–case correlations) as findings.
 
