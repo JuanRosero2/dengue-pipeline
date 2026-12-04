@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antesala: mapa de dengue (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#fff; --ink:#12232E; --muted:#52636F; --line:#D8E1E5; --accent:#0B5C73;
+  --s1:#FFF0CC; --s2:#FBCB7A; --s3:#EE8F3C; --s4:#C44A26; --s5:#85191A; --none:#E6ECEF; --sel:#F2C14E; --host:#A9C8F5;
+  --warn-bg:#FFF4D6; --warn-ink:#6B4E00; --arc1:#B4400F; --arc2:#EE8F3C;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0D151B; --surface:#152028; --ink:#EAF1F4; --muted:#9DB0BC; --line:#28373F; --accent:#6CC3DC;
+  --none:#222E36; --sel:#A87C18; --host:#2C4D80;
+  --warn-bg:#3b3115; --warn-ink:#ffe29a; --arc1:#F08A55; --arc2:#FFC06B;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header,main,section.offer,footer{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:16px}
+h1{font-size:22px;line-height:1.25;margin:0 0 4px;color:var(--accent)}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:30px;font-weight:700;color:var(--accent)}
+.brand svg{width:48px;height:45px}
+button,input{font-family:inherit} h2{font-size:17px;margin:0 0 8px} h3{font-size:14px;margin:0 0 6px}
+p{margin:0} .muted{color:var(--muted)} .small{font-size:13px}
+.banner{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:10px 0;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.search{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.field{position:relative}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+input{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+input:disabled{opacity:.5}
+.list{position:absolute;z-index:20;left:0;right:0;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
+.list button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 10px;cursor:pointer}
+.list button:hover,.list button.active{background:var(--none)}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.crumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.btn[disabled]{cursor:default;font-weight:700}
+.mapwrap{position:relative}
+svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
+.area{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+.area:hover{stroke:var(--ink);stroke-width:2}
+.area.ctx{stroke:var(--muted);stroke-width:.6}
+.link{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.legend p{flex-basis:100%;margin:0}
+.lbl{pointer-events:none;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-linejoin:round;text-anchor:middle;font-weight:600}
+.reach{fill:#1F6FE0;fill-opacity:.13;stroke:#1F6FE0;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.reach.on{fill-opacity:.28;stroke-dasharray:none}
+.hosp{cursor:pointer}
+.hosp .side{fill:#1f6fe0} .hosp .top{fill:#4b92f5} .hosp .cross{fill:#fff}
+.hosp.on .side{fill:#0b2e63} .hosp.on .top{fill:#14437f}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:5px 8px;font-size:13px;display:none;z-index:30}
+.topnav{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line)}
+.topnav div,.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.topnav div{max-width:1240px;margin:0 auto;padding:8px 16px}
+.toolbar{margin-bottom:8px}
+.btn.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.nav:disabled{opacity:.45;font-weight:400;cursor:default}
+.spacer{flex:1}
+#view3d{position:relative;height:600px;display:none}
+.is3d #view3d{display:block} .is3d svg#map{display:none}
+.only3d{display:none} .is3d .only3d{display:block}
+[id]{scroll-margin-top:56px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+aside{display:grid;gap:10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile b{display:block;font-size:26px;line-height:1.15}
+.row{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:7px 0;cursor:pointer;text-align:left}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:12px;margin-right:4px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
+.bars span{width:100%;border-radius:4px 4px 0 0;background:var(--muted);opacity:.55}
+.bars .pred span{background:var(--accent);opacity:1}
+section.offer{margin-top:22px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
+footer{padding-top:14px;padding-bottom:24px}
+@media (max-width:860px){main,.search{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
+@media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
+@media (max-width:520px){.grid4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Accesos rápidos"><div>
+  <button class="btn" id="navHome">⌂ Inicio</button>
+  <button class="btn" data-go="mapcard">Mapa</button>
+  <button class="btn" data-go="search">Buscador</button>
+  <button class="btn" data-go="offer">Qué ofrecemos</button>
+  <button class="btn" data-go="models">Modelos</button>
+</div></nav>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <span>Antesala</span>
+  </div>
+  <h1>Dengue en Colombia: cuántos pacientes se esperan y dónde</h1>
+  <p class="muted">Para secretarías de salud y hospitales: preparar personal, insumos y camas antes de que lleguen los pacientes.</p>
+  <div class="banner">DEMO DE DISEÑO. Las cifras y los hospitales son de ejemplo (inventados). Solo los límites de departamentos y municipios son reales.</div>
+  <div class="search" id="search">
+    <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
+    <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
+    <div class="field"><label for="q3">3. Hospital o clínica</label><input id="q3" autocomplete="off" placeholder="Primero elige municipio" disabled><div class="list" id="l3"></div></div>
+  </div>
+</header>
+
+<main>
+  <div class="card" id="mapcard">
+    <div class="toolbar">
+      <button class="btn" id="home">⌂ Inicio</button>
+      <button class="btn nav" id="back">← Atrás</button>
+      <button class="btn nav" id="up">↑ Subir un nivel</button>
+      <span class="spacer"></span>
+      <button class="btn on" id="mode2d" aria-pressed="true">2D</button>
+      <button class="btn" id="mode3d" aria-pressed="false">3D</button>
+    </div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="mapwrap" id="mapwrap">
+      <svg id="map" role="img" aria-label="Mapa interactivo"></svg>
+      <div id="view3d"></div>
+      <div class="zoom"><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button><button class="btn" id="zfit" aria-label="Centrar">⤢</button><button class="btn only3d" id="rleft" aria-label="Girar a la izquierda">⟲</button><button class="btn only3d" id="rright" aria-label="Girar a la derecha">⟳</button></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <aside id="side"></aside>
+</main>
+
+<section class="offer" id="offer">
+  <h2>Qué ofrecemos</h2>
+  <div class="grid4">
+    <div class="card"><h3>Anticipación</h3><p class="small muted">Pacientes esperados el próximo mes y el siguiente, siempre con un rango.</p></div>
+    <div class="card"><h3>Hasta el hospital</h3><p class="small muted">De Colombia al departamento, al municipio y a cada hospital con su área de alcance.</p></div>
+    <div class="card"><h3>Búsqueda en 3 pasos</h3><p class="small muted">Departamento, municipio y hospital, sin necesidad de usar el mapa.</p></div>
+    <div class="card"><h3>Datos con confianza</h3><p class="small muted">Cada cifra dice si es medida o estimada y de qué fecha es. Sin dato nunca es cero.</p></div>
+  </div>
+  <div class="card" id="models" style="margin-top:10px">
+    <h3>Cómo vamos a demostrar que funciona</h3>
+    <table>
+      <tr><th>Método</th><th>Qué es</th><th>Error medido</th></tr>
+      <tr><td>Repetir el último mes</td><td>Referencia</td><td class="muted">pendiente</td></tr>
+      <tr><td>Mediana histórica</td><td>Lo que suele pasar</td><td class="muted">pendiente</td></tr>
+      <tr><td>Poisson</td><td>Modelo simple</td><td class="muted">pendiente</td></tr>
+      <tr><td>LightGBM</td><td>Machine learning</td><td class="muted">pendiente</td></tr>
+      <tr><td>Chronos-2</td><td>Machine learning preentrenado</td><td class="muted">pendiente</td></tr>
+      <tr><td>Stacking</td><td>Combina los modelos según cómo les fue antes</td><td class="muted">pendiente</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer class="small muted">Límites: DANE, Marco Geoestadístico Nacional 2025, simplificados. San Andrés aparece como recuadro ampliado fuera de su posición real.</footer>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="map3d.js"></script>
+<script src="geo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const fmt = n => Math.round(n).toLocaleString("es-CO");
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MONTHS = ["Diciembre 2026", "Enero 2027"];
+
+/* ---------- example data (deterministic, NOT real) ---------- */
+function rng(seed){
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+const BIG = {"Bogotá D.C.|Bogotá D.C.":6,"Valle del Cauca|Cali":5,"Antioquia|Medellín":5,"Atlántico|Barranquilla":4,"Bolívar|Cartagena de Indias":3,"Santander|Bucaramanga":3,"Meta|Villavicencio":3};
+function inRing(x, y, ring){
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function bounds(rings){
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const r of rings) for (const [x, y] of r){ b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+  return b;
+}
+const DEPTS = GEO.slice().sort((a, b) => a.n.localeCompare(b.n, "es"));
+for (const d of DEPTS){
+  d.m.sort((a, b) => a.n.localeCompare(b.n, "es"));
+  const level = 0.3 + rng(d.n)() * 1.7;
+  for (const m of d.m){
+    const r = rng(d.n + m.n), big = BIG[d.n + "|" + m.n];
+    m.dept = d;
+    const base = Math.round((big ? 140 + r() * 260 : 2 + r() ** 3 * 60) * level);
+    m.next = [base, Math.max(0, Math.round(base * (0.75 + r() * 0.6)))];
+    m.hist = Array.from({length:6}, () => Math.round(base * (0.55 + r() * 0.8)));
+    const count = big !== undefined ? (big || 5) : (r() < 0.3 ? 1 : 0);
+    m.h = [];
+    const [x0, y0, x1, y1] = bounds([m.r[0]]);
+    for (let i = 0; i < count; i++){
+      let p = m.p;
+      for (let t = 0; t < 60; t++){
+        const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0);
+        if (inRing(x, y, m.r[0])){ p = [x, y]; break; }
+      }
+      const lvl = i === 0 && big !== undefined ? 3 : (r() < 0.25 ? 3 : 2);
+      m.h.push({id:d.n+"|"+m.n+"|"+i, n:`Hospital de ejemplo ${String.fromCharCode(65 + i)} · ${m.n}`, p, lvl, w:lvl * (0.6 + r()), town:m, serves:[], next:[0, 0], hist:[0,0,0,0,0,0], radius:Math.max(0.012, Math.min(x1 - x0, y1 - y0) * (0.12 + lvl * 0.05))});
+    }
+  }
+  if (!d.m.some(m => m.h.length)){
+    const m = d.m[0];
+    m.h.push({id:d.n+"|"+m.n+"|0", n:`Hospital de ejemplo A · ${m.n}`, p:m.p, lvl:2, w:2, town:m, serves:[], next:[0,0], hist:[0,0,0,0,0,0], radius:0.05});
+  }
+  /* each patient is counted once: own hospitals, or the nearest town that has one */
+  const withH = d.m.filter(m => m.h.length);
+  for (const m of d.m){
+    const host = m.h.length ? m : withH.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
+    m.refer = host.h;
+    const total = host.h.reduce((s, h) => s + h.w, 0);
+    for (const h of host.h){
+      const share = h.w / total;
+      h.serves.push(m);
+      h.next = h.next.map((v, i) => v + m.next[i] * share);
+      h.hist = h.hist.map((v, i) => v + m.hist[i] * share);
+    }
+  }
+  d.next = [0, 1].map(i => d.m.reduce((s, m) => s + m.next[i], 0));
+  d.hosp = d.m.flatMap(m => m.h);
+}
+
+/* ---------- state and map ---------- */
+const state = {d:null, m:null, h:null, mode:"2d"};
+const past = [];
+const svg = $("map");
+let view = [0,0,1,1], fit = [0,0,1,1];
+const px = ([lon, lat]) => [lon, -lat];
+const path = rings => rings.map(r => "M" + r.map(p => px(p).join(" ")).join("L") + "Z").join("");
+function el(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
+}
+const level = v => v < 0.2 ? 1 : v < 0.4 ? 2 : v < 0.6 ? 3 : v < 0.8 ? 4 : 5;
+const LEVEL_NAMES = ["Muy bajo","Bajo","Medio","Alto","Muy alto"];
+function colorer(items){
+  const sorted = items.map(i => i.next[0]).sort((a, b) => a - b);
+  return item => level(sorted.filter(v => v < item.next[0]).length / Math.max(1, sorted.length));
+}
+function frame(rings){
+  const [x0, y0, x1, y1] = bounds(rings);
+  const w = x1 - x0, h = y1 - y0, pad = Math.max(w, h) * 0.04;
+  fit = [x0 - pad, -y1 - pad, w + 2 * pad, h + 2 * pad];
+  view = fit.slice();
+}
+function tip(e, text){
+  const t = $("tip");
+  if (!text){ t.style.display = "none"; return; }
+  t.textContent = text; t.style.display = "block";
+  t.style.left = Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8) + "px";
+  t.style.top = (e.clientY + 12) + "px";
+}
+function hover(node, text){
+  node.addEventListener("pointermove", e => tip(e, text));
+  node.addEventListener("pointerleave", e => tip(e, null));
+}
+let labels = [];
+function placeLabels(){
+  svg.querySelectorAll(".lbl").forEach(n => n.remove());
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const scale = Math.min(rect.width / view[2], rect.height / view[3]);
+  const used = [];
+  for (const l of labels){
+    const [x, y] = px(l.p);
+    if (x < view[0] || x > view[0] + view[2] || y < view[1] || y > view[1] + view[3]) continue;
+    const dy = l.dy || 0, sx = x * scale, sy = y * scale + dy, w = l.text.length * 6.2 + 4;
+    const box = [sx - w/2, sy - 8, sx + w/2, sy + 6];
+    if (used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) continue;
+    used.push(box);
+    el("text", {x, y:y + dy / scale, class:"lbl", "font-size":11 / scale, "stroke-width":3 / scale}).textContent = l.text;
+  }
+}
+function applyView(){ svg.setAttribute("viewBox", view.join(" ")); placeLabels(); }
+function zoom(factor, cx, cy){
+  cx = cx ?? view[0] + view[2]/2; cy = cy ?? view[1] + view[3]/2;
+  const w = Math.min(fit[2] * 1.5, Math.max(fit[2] / 40, view[2] * factor)), f = w / view[2];
+  view = [cx - (cx - view[0]) * f, cy - (cy - view[1]) * f, view[2] * f, view[3] * f];
+  applyView();
+}
+const toSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+svg.addEventListener("wheel", e => { e.preventDefault(); const p = toSvg(e); zoom(e.deltaY < 0 ? 0.8 : 1.25, p.x, p.y); }, {passive:false});
+let drag = null, moved = false;
+svg.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, v:view.slice()}; moved = false; });
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) < 5) return;
+  moved = true;
+  const s = svg.getScreenCTM().a;
+  view = [drag.v[0] - dx / s, drag.v[1] - dy / s, view[2], view[3]];
+  svg.setAttribute("viewBox", view.join(" "));
+});
+addEventListener("pointerup", () => { if (drag && moved) placeLabels(); drag = null; });
+$("zin").onclick = () => state.mode === "3d" ? Map3D.zoom(0.8) : zoom(0.7);
+$("zout").onclick = () => state.mode === "3d" ? Map3D.zoom(1.25) : zoom(1.4);
+$("zfit").onclick = () => { if (state.mode === "3d") return Map3D.reset(); view = fit.slice(); applyView(); };
+addEventListener("resize", placeLabels);
+
+function drawAreas(items, onPick, noun){
+  const color = colorer(items);
+  for (const it of items){
+    const n = el("path", {d:path(it.r), class:"area", fill:`var(--s${color(it)})`});
+    n.addEventListener("click", () => { if (!moved) onPick(it); });
+    hover(n, `${it.n}: ${fmt(it.next[0])} pacientes esperados (${noun})`);
+  }
+  labels = items.slice().sort((a, b) => area(b) - area(a)).map(i => ({p:i.p, text:i.n}));
+}
+const area = it => { const b = bounds([it.r[0]]); return (b[2]-b[0]) * (b[3]-b[1]); };
+
+function cylinder(x, y, s, selected){
+  const g = el("g", {class:"hosp" + (selected ? " on" : "")});
+  const w = s * 0.85, e = s * 0.34, top = y - s * 0.75, bottom = y + s * 0.65;
+  el("path", {class:"side", d:`M${x-w} ${top}V${bottom}A${w} ${e} 0 0 0 ${x+w} ${bottom}V${top}z`}, g);
+  el("ellipse", {class:"top", cx:x, cy:top, rx:w, ry:e}, g);
+  const a = s * 0.17, b = s * 0.52, cy = y + s * 0.18;
+  el("path", {class:"cross", d:`M${x-a} ${cy-b}h${2*a}v${b-a}h${b-a}v${2*a}h${a-b}v${b-a}h${-2*a}v${a-b}h${a-b}v${-2*a}h${b-a}z`}, g);
+  return g;
+}
+/* straight line between town centres */
+function km(a, b){
+  const x = (b[0] - a[0]) * Math.cos((a[1] + b[1]) * Math.PI / 360), y = b[1] - a[1];
+  return Math.round(Math.hypot(x, y) * 111.32);
+}
+const swatch = (color, text) => `<span><i style="background:var(${color})"></i>${text}</span>`;
+function levelRanges(items){
+  const color = colorer(items);
+  return LEVEL_NAMES.map((name, i) => {
+    const v = items.filter(x => color(x) === i + 1).map(x => Math.round(x.next[0]));
+    if (!v.length) return "";
+    const lo = Math.min(...v), hi = Math.max(...v);
+    return swatch("--s" + (i + 1), `${name}: ${lo === hi ? fmt(lo) : fmt(lo) + " a " + fmt(hi)}`);
+  }).join("");
+}
+function referLabels(town, host){
+  const up = town.p[1] >= host.p[1] ? -1 : 1;   /* the northern one is labelled above */
+  return [{p:town.p, text:`${town.n} (elegido)`, dy:24 * up}, {p:host.p, text:`${host.n} (hospital)`, dy:-24 * up}];
+}
+function drawLegend(){
+  const {d, m} = state;
+  const hospitals = "<span>Cilindro azul con cruz: hospital o clínica (ejemplo); azul oscuro: el seleccionado</span>" +
+    "<span>Círculo azul: área de alcance estimada</span>";
+  if (!m){
+    const items = d ? d.m : DEPTS, noun = d ? "municipios" : "departamentos";
+    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> pacientes con dengue esperados en ${MONTHS[0]}, comparando los ${noun} que ves. Entre más oscuro, más pacientes (número total, no por habitante).</p>` + levelRanges(items);
+  } else if (m.h.length){
+    $("legend").innerHTML = "<p><b>Qué significan los colores:</b></p>" + swatch("--none", "Municipio seleccionado") + hospitals;
+  } else {
+    $("legend").innerHTML = `<p><b>${esc(m.n)} no tiene hospital principal.</b> Se muestra todo ${esc(d.n)} y a dónde van sus pacientes.</p>` +
+      swatch("--sel", "Municipio seleccionado") + swatch("--host", "Municipio con el hospital más cercano") +
+      swatch("--none", "Resto del departamento") + "<span>Línea punteada: distancia en línea recta, no la ruta</span>" + hospitals;
+  }
+  if (state.mode === "3d") $("legend").innerHTML += "<span><b>3D:</b> arrastra para girar" + (m ? "" : "; la altura sigue el color") + ".</span>";
+}
+function drawMap(){
+  if (state.mode === "3d") return draw3D();
+  svg.replaceChildren();
+  const {d, m, h} = state;
+  if (!d){
+    frame(DEPTS.flatMap(x => x.r));
+    drawAreas(DEPTS, pickDept, "departamento");
+  } else if (!m){
+    frame(d.m.flatMap(x => x.r));
+    drawAreas(d.m, pickTown, "municipio");
+  } else {
+    const list = m.refer, host = m.h.length ? null : list[0].town;
+    if (host){
+      /* no hospital here: whole department, the selected town and the nearest one with a hospital */
+      frame(d.m.flatMap(x => x.r));
+      for (const it of d.m){
+        const fill = it === m ? "--sel" : it === host ? "--host" : "--none";
+        const n = el("path", {d:path(it.r), class:"area ctx", fill:`var(${fill})`});
+        n.addEventListener("click", () => { if (!moved) pickTown(it); });
+        hover(n, it.n);
+      }
+      const [ax, ay] = px(m.p), [bx, by] = px(list[0].p);
+      el("line", {x1:ax, y1:ay, x2:bx, y2:by, class:"link"});
+    } else {
+      /* frame the town, its hospitals and their whole reach areas */
+      const reach = list.map(it => [[it.p[0] - it.radius, it.p[1] - it.radius], [it.p[0] + it.radius, it.p[1] + it.radius]]);
+      frame(m.r.concat(reach));
+      el("path", {d:path(m.r), class:"area", fill:"var(--none)"});
+    }
+    for (const it of list) el("circle", {cx:it.p[0], cy:-it.p[1], r:it.radius, class:"reach" + (h === it ? " on" : "")});
+    const size = Math.max(fit[2], fit[3]) / (host ? 75 : 55);
+    for (const it of list){
+      const [x, y] = px(it.p), n = cylinder(x, y, size * (it.lvl === 3 ? 1.25 : 1), h === it);
+      n.addEventListener("click", () => { if (!moved) pickHospital(it); });
+      hover(n, `${it.n}: ${fmt(it.next[0])} pacientes esperados`);
+    }
+    const others = host ? d.m.filter(x => x !== m && x !== host).sort((a, b) => area(b) - area(a)) : [];
+    const plain = i => ({p:i.p, text:i.n});
+    labels = host ? referLabels(m, host).concat(others.map(plain)) : [plain(m)];
+  }
+  applyView();
+  drawLegend();
+}
+
+/* ---------- 3D ---------- */
+const cssColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function draw3D(){
+  const {d, m, h} = state;
+  const spec = {areas:[], hospitals:[]};
+  if (!m){
+    const items = d ? d.m : DEPTS, color = colorer(items), noun = d ? "municipio" : "departamento";
+    spec.areas = items.map(it => ({rings:it.r, p:it.p, label:it.n, height:color(it), color:cssColor("--s" + color(it)),
+      tip:`${it.n}: ${fmt(it.next[0])} pacientes esperados (${noun})`, pick:() => d ? pickTown(it) : pickDept(it)}));
+    spec.frame = bounds(items.flatMap(x => x.r));
+  } else {
+    const host = m.h.length ? null : m.refer[0].town;
+    if (host){
+      spec.areas = d.m.map(it => ({rings:it.r, p:it.p, label:it.n, height:0, priority:it === m || it === host,
+        color:cssColor(it === m ? "--sel" : it === host ? "--host" : "--none"), tip:it.n, pick:() => pickTown(it)}));
+      spec.frame = bounds(d.m.flatMap(x => x.r));
+      spec.link = [m.p, m.refer[0].p];
+      const [mine, theirs] = referLabels(m, host);
+      for (const a of spec.areas){
+        const special = a.p === m.p ? mine : a.p === host.p ? theirs : null;
+        if (special) Object.assign(a, {label:special.text, dy:special.dy});
+      }
+    } else {
+      spec.areas = [{rings:m.r, p:m.p, label:m.n, height:0, color:cssColor("--none")}];
+      const corners = m.refer.map(it => [[it.p[0] - it.radius, it.p[1] - it.radius], [it.p[0] + it.radius, it.p[1] + it.radius]]);
+      spec.frame = bounds(m.r.concat(corners));
+    }
+    const size = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]) / (host ? 70 : 38);
+    spec.hospitals = m.refer.map(it => ({p:it.p, reach:it.radius, size:size * (it.lvl === 3 ? 1.2 : 0.95), selected:h === it,
+      tip:`${it.n}: ${fmt(it.next[0])} pacientes esperados`, pick:() => pickHospital(it)}));
+  }
+  Map3D.show(spec);
+  drawLegend();
+}
+function setMode(mode){
+  if (mode === "3d" && !Map3D.init($("view3d"), tip)){
+    $("legend").textContent = "No se pudo activar el 3D: este navegador no tiene WebGL o no cargó la librería. El mapa 2D sigue disponible.";
+    return;
+  }
+  state.mode = mode;
+  $("mapwrap").classList.toggle("is3d", mode === "3d");
+  for (const [id, on] of [["mode2d", mode === "2d"], ["mode3d", mode === "3d"]]){
+    $(id).classList.toggle("on", on);
+    $(id).setAttribute("aria-pressed", on);
+  }
+  drawMap();
+}
+
+/* ---------- side panel ---------- */
+const range = v => `entre ${fmt(v * 0.75)} y ${fmt(v * 1.3)}`;
+const few = v => v < 5 ? "menos de 5" : fmt(v);
+const tiles = next => `<div class="tiles">${next.map((v, i) => `<div class="card tile"><span class="small muted">${MONTHS[i]}</span><b>${few(v)}</b><span class="small muted">pacientes esperados<br>${v < 5 ? "&nbsp;" : range(v)}</span></div>`).join("")}</div>`;
+function ranking(title, items, onPick){
+  const box = document.createElement("div");
+  box.className = "card";
+  box.innerHTML = `<h3>${title}</h3>`;
+  for (const it of items.slice().sort((a, b) => b.next[0] - a.next[0]).slice(0, 5)){
+    const b = document.createElement("button");
+    b.className = "row";
+    b.innerHTML = `<span>${esc(it.n)}</span><strong>${few(it.next[0])}</strong>`;
+    b.onclick = () => onPick(it);
+    box.appendChild(b);
+  }
+  return box;
+}
+function chart(h){
+  const labelsX = ["jun","jul","ago","sep","oct","nov","dic","ene"];
+  const values = h.hist.concat(h.next), max = Math.max(...values, 1);
+  return `<div class="bars" role="img" aria-label="Historia y pronóstico de ejemplo">${values.map((v, i) => `<div class="${i > 5 ? "pred" : ""}" title="${labelsX[i]}: ${fmt(v)}"><em>${fmt(v)}</em><span style="height:${v / max * 70}%"></span>${labelsX[i]}</div>`).join("")}</div><p class="small muted">Gris: meses anteriores. Azul: pronóstico. Todo de ejemplo.</p>`;
+}
+function drawSide(){
+  const side = $("side"), {d, m, h} = state;
+  side.innerHTML = "";
+  const add = html => { const x = document.createElement("div"); x.innerHTML = html; side.appendChild(x); };
+  if (h){
+    add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">Nivel ${h.lvl}</span><span class="badge">Estimado</span><span class="badge">Ejemplo</span></div>`);
+    add(tiles(h.next));
+    add(`<div class="card"><h3>Cómo viene</h3>${chart(h)}</div>`);
+    add(`<div class="card"><h3>Municipios que atiende (${h.serves.length})</h3><p class="small">${h.serves.map(x => esc(x.n)).join(", ")}</p></div>`);
+  } else if (m){
+    add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${m.h.length ? m.h.length + " hospital(es) principal(es)" : `Sin hospital principal. Sus pacientes van a ${esc(m.refer[0].town.n)}, a unos ${km(m.p, m.refer[0].town.p)} km en línea recta.`}</p></div>`);
+    add(tiles(m.next));
+    side.appendChild(ranking(m.h.length ? "Hospitales del municipio" : "Hospitales que lo atienden", m.refer, pickHospital));
+    add(`<p class="small muted">Selecciona un hospital para ver sus pacientes esperados.</p>`);
+  } else if (d){
+    const high = d.m.filter(x => colorer(d.m)(x) >= 4).length;
+    add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales de ejemplo · ${high} municipios en nivel alto o muy alto</p></div>`);
+    add(tiles(d.next));
+    side.appendChild(ranking("Municipios con más pacientes esperados", d.m, pickTown));
+    side.appendChild(ranking("Hospitales que más recibirían", d.hosp, pickHospital));
+  } else {
+    add(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
+    add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))));
+    side.appendChild(ranking("Departamentos con más pacientes esperados", DEPTS, pickDept));
+  }
+}
+function drawCrumbs(){
+  const c = $("crumbs"), {d, m, h} = state;
+  c.innerHTML = "";
+  const steps = [["Colombia", () => go(null, null, null)]];
+  if (d) steps.push([d.n, () => pickDept(d)]);
+  if (m) steps.push([m.n, () => pickTown(m)]);
+  if (h) steps.push([h.n.split(" · ")[0], () => {}]);
+  steps.forEach(([text, fn], i) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = text; b.onclick = fn; b.disabled = i === steps.length - 1;
+    c.appendChild(b);
+    if (i < steps.length - 1) c.append("›");
+  });
+}
+
+/* ---------- navigation ---------- */
+function go(d, m, h, remember = true){
+  if (remember && (d !== state.d || m !== state.m || h !== state.h)) past.push([state.d, state.m, state.h]);
+  Object.assign(state, {d, m, h});
+  $("tip").style.display = "none";
+  $("q1").value = d ? d.n : "";
+  $("q2").value = m ? m.n : "";
+  $("q3").value = h ? h.n : "";
+  $("q2").disabled = !d; $("q3").disabled = !m;
+  $("q2").placeholder = d ? "Escribe o elige" : "Primero elige departamento";
+  $("q3").placeholder = m ? "Escribe o elige" : "Primero elige municipio";
+  $("back").disabled = !past.length;
+  $("up").disabled = !d;
+  drawCrumbs(); drawMap(); drawSide();
+}
+const goBack = () => { if (past.length) go(...past.pop(), false); };
+const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(state.d); else if (state.d) go(null, null, null); };
+const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
+$("home").onclick = () => go(null, null, null);
+$("navHome").onclick = () => { go(null, null, null); scrollTo({top:0, behavior:"smooth"}); };
+$("back").onclick = goBack;
+$("up").onclick = goUp;
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => scrollToId(b.dataset.go));
+$("mode2d").onclick = () => setMode("2d");
+$("mode3d").onclick = () => setMode("3d");
+$("rleft").onclick = () => Map3D.turn(-0.4);
+$("rright").onclick = () => Map3D.turn(0.4);
+addEventListener("keydown", e => { if (e.key === "Escape" && e.target.tagName !== "INPUT") goUp(); });
+function pickDept(d){ go(d, null, null); }
+function pickTown(m){ go(m.dept, m, null); }
+function pickHospital(h){
+  /* keep the town the person is looking at when it is served from elsewhere */
+  const m = state.m && state.m.refer.includes(h) ? state.m : h.town;
+  go(m.dept, m, h);
+}
+
+/* ---------- hierarchical search ---------- */
+function combo(input, list, source, label, pick){
+  let options = [], active = -1;
+  const close = () => { list.style.display = "none"; active = -1; };
+  const show = filter => {
+    options = source().filter(o => norm(label(o)).includes(norm(filter)));
+    list.innerHTML = options.length ? "" : '<button type="button" disabled>Sin resultados</button>';
+    options.forEach(o => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label(o);
+      b.onpointerdown = e => { e.preventDefault(); close(); input.blur(); pick(o); };
+      list.appendChild(b);
+    });
+    list.style.display = "block";
+  };
+  input.addEventListener("focus", () => show(""));
+  input.addEventListener("click", () => show(""));
+  input.addEventListener("input", () => { active = -1; show(input.value); });
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + options.length) % (options.length || 1);
+      [...list.children].forEach((c, i) => c.classList.toggle("active", i === active));
+      list.children[active]?.scrollIntoView({block:"nearest"});
+    } else if (e.key === "Enter" && options.length){
+      const o = options[Math.max(active, 0)]; close(); input.blur(); pick(o);
+    } else if (e.key === "Escape") close();
+  });
+}
+combo($("q1"), $("l1"), () => DEPTS, o => o.n, pickDept);
+combo($("q2"), $("l2"), () => state.d ? state.d.m : [], o => o.n, pickTown);
+combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => `${o.n} (${few(o.next[0])} esperados)`, pickHospital);
+go(null, null, null);
+</script>
+</body>
+</html>
