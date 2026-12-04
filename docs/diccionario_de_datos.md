@@ -56,3 +56,94 @@ Con los datos del piloto (750 filas):
 | `silver.ideam_daily_precipitation` | Estación × día, con código DIVIPOLA y bandera `suspicious_reading` |
 | `silver.ideam_weekly_precipitation` | Entidad × semana |
 | `silver.bulletin_cumulative_cases` | Entidad del boletín × semana del boletín |
+
+## Geografía nacional (tarea T05)
+
+Independiente de `gold.weekly_dengue_signal`. Se exporta a `data/gold/` (el Parquet está
+versionado; el CSV se genera al correr el pipeline). Origen: `docs/fuentes.md`, sección 6.
+
+### `gold.municipalities`
+
+Una fila por entidad del catálogo DIVIPOLA (1 122). **Llave:** `municipality_code`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code` | texto | Código DIVIPOLA de 5 dígitos, con ceros a la izquierda (`05001`). Coincide con `MPIO_CDPMP` del GeoJSON |
+| `municipality_name` | texto | Nombre oficial, como lo publica el DANE (`SANTIAGO DE CALI`) |
+| `department_code` | texto | Código del departamento, 2 dígitos (`11` es Bogotá D.C.) |
+| `department_name` | texto | Nombre del departamento según DIVIPOLA |
+| `territory_type` | texto | `Municipio`, `Área no municipalizada` o `Isla` |
+| `latitude`, `longitude` | decimal | Punto de referencia del DANE (WGS84). No representa todo el territorio |
+| `has_boundary` | booleano | Tiene polígono en `mgn2025_municipios.geojson` (hoy: todos) |
+| `boundary_version_year` | entero | Año de versión del polígono en el MGN (2024 o 2025) |
+| `population_2025` | entero | Población total proyectada para 2025 (serie PPED 2018-2042) |
+
+### `gold.municipality_population`
+
+Una fila por municipio del catálogo y año, de 2005 a 2042 (42 623 filas).
+**Llave:** `municipality_code` + `year`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code` | texto | Código DIVIPOLA de 5 dígitos |
+| `year` | entero | Año calendario de la proyección |
+| `population_total` | entero | Población total proyectada. `NULL` si el municipio no existía ese año |
+| `population_urban` | entero | Cabecera municipal |
+| `population_rural` | entero | Centros poblados y rural disperso |
+| `urban_share` | decimal | `population_urban / population_total`, 4 decimales |
+| `projection_series` | texto | `DANE PPED 2018-2042 (CNPV 2018)` o `DANE 2005-2017 (serie anterior)` |
+
+Valores ausentes: 17 filas con `population_total` vacío (municipios aún no creados, ver
+`docs/fuentes.md`). Los años que no aparecen en los archivos del DANE no tienen fila (por
+ejemplo, 27493 en 2005-2017).
+
+### Archivos para el mapa
+
+`data/reference/geografia/mgn2025_municipios.geojson` y `mgn2025_departamentos.geojson`:
+`FeatureCollection` en WGS84 (EPSG:4326), ordenadas por código. Propiedades: `MPIO_CDPMP`,
+`DPTO_CCDGO`, `MPIO_CNMBRE`, `MPIO_TIPO`, `MPIO_NANO` (municipios) y `DPTO_CCDGO`,
+`DPTO_CNMBRE`, `DPTO_NANO` (departamentos). Se unen a las tablas por código, nunca por
+nombre. **Formato provisional hasta que T13 defina el contrato del mapa.**
+
+### Tablas intermedias (capa plata)
+
+| Tabla | Grano |
+|---|---|
+| `silver.national_municipalities` | Municipio del catálogo nacional, tipado y con coordenadas decimales |
+| `silver.mgn_municipalities` | Polígono municipal (atributos y si tiene geometría) |
+| `silver.mgn_departments` | Polígono departamental |
+| `silver.population_projections` | Municipio × año × área (`total`, `urban`, `rural`), con la serie de origen |
+
+## Hospitales (tarea T06)
+
+Fuente: REPS vía SISPRO, corte 2023 (`docs/fuentes.md`, sección 7). Se exporta a
+`data/gold/health_facilities.*` y `data/gold/municipality_capacity.*`.
+
+### `gold.health_facilities`
+
+Una fila por sede con camas instaladas (1 819). **Llave:** `facility_id`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id` | texto | Código de habilitación de la sede (12 dígitos) |
+| `provider_id` | texto | Código del prestador (10 dígitos); un prestador puede tener varias sedes |
+| `provider_name`, `facility_name` | texto | Nombre del prestador y de la sede, como en REPS |
+| `municipality_code`, `municipality_name`, `department_code` | texto | Ubicación DIVIPOLA (se une con `gold.municipalities`) |
+| `ownership_type` | texto | `pública`, `privada` o `mixta` |
+| `care_level` | texto | Nivel de atención `I`, `II` o `III`; vacío en 824 sedes |
+| `site_type` | texto | `principal` o `sede` |
+| `is_ese` | booleano | Empresa Social del Estado |
+| `zone_type` | texto | `urbana` o `rural` |
+| `address` | texto | Dirección registrada |
+| `registered_beds` | entero | **Camas instaladas** en REPS. No son camas disponibles ni operativas |
+| `registered_rooms`, `registered_ambulances` | entero | Salas y ambulancias registradas |
+| `latitude`, `longitude` | decimal | Coordenadas WGS84 |
+| `location_method` | texto | Método declarado por la fuente (puede estar vacío) |
+| `location_quality` | texto | `precisa`, `centro del municipio`, `lejos del municipio` o `sin coordenadas`, calculado comparando con el punto DIVIPOLA. En el mapa, solo `precisa` ubica la sede misma |
+| `reps_date` | fecha | Fecha de corte del registro |
+
+### `gold.municipality_capacity`
+
+Una fila por municipio del catálogo (1 122). `facilities_with_beds` y `registered_beds`
+valen 0 cuando REPS no registra sedes con camas (261 municipios): es un conteo real, no
+un dato faltante. `beds_per_10k_2025` divide las camas instaladas por la población 2025.

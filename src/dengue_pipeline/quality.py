@@ -163,6 +163,185 @@ def sivigila_dates_parsed(con: duckdb.DuckDBPyConnection) -> CheckResult:
     )
 
 
+def _codes(con: duckdb.DuckDBPyConnection, sql: str) -> list[str]:
+    return [str(row[0]) for row in con.execute(sql).fetchall()]
+
+
+def _sample(codes: list[str], limit: int = 5) -> str:
+    shown = ", ".join(codes[:limit])
+    return shown + (f" (+{len(codes) - limit})" if len(codes) > limit else "")
+
+
+def national_catalog_keys(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """DIVIPOLA codes must be unique, 5 characters, and inside their department."""
+    bad = _scalar(
+        con,
+        """
+        SELECT count(*) FROM silver.national_municipalities
+        WHERE length(municipality_code) <> 5 OR length(department_code) <> 2
+           OR NOT starts_with(municipality_code, department_code)
+        """,
+    )
+    duplicates = _scalar(
+        con,
+        """
+        SELECT count(*) FROM (
+            SELECT municipality_code FROM silver.national_municipalities
+            GROUP BY ALL HAVING count(*) > 1
+        )
+        """,
+    )
+    total = _scalar(con, "SELECT count(*) FROM silver.national_municipalities")
+    departments = _scalar(
+        con, "SELECT count(DISTINCT department_code) FROM silver.national_municipalities"
+    )
+    return CheckResult(
+        "Catálogo nacional DIVIPOLA",
+        bad == 0 and duplicates == 0 and total > 0,
+        f"{total} entidades, {departments} departamentos, {duplicates} duplicados, "
+        f"{bad} códigos inválidos",
+    )
+
+
+def boundaries_match_catalog(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Every catalog municipality needs a polygon, and every polygon a catalog entry."""
+    without_polygon = _codes(
+        con,
+        """
+        SELECT m.municipality_code FROM silver.national_municipalities AS m
+        LEFT JOIN silver.mgn_municipalities AS b USING (municipality_code)
+        WHERE NOT coalesce(b.has_geometry, false) ORDER BY 1
+        """,
+    )
+    orphans = _codes(
+        con,
+        """
+        SELECT municipality_code FROM silver.mgn_municipalities
+        ANTI JOIN silver.national_municipalities USING (municipality_code) ORDER BY 1
+        """,
+    )
+    departments = _scalar(con, "SELECT count(*) FROM silver.mgn_departments WHERE has_geometry")
+    ok = not without_polygon and not orphans
+    details = (
+        f"todos los municipios tienen polígono; {departments} departamentos"
+        if ok
+        else f"sin polígono: {_sample(without_polygon) or 0}; "
+        f"polígonos sin catálogo: {_sample(orphans) or 0}"
+    )
+    return CheckResult("Polígonos MGN 2025 vs. DIVIPOLA", ok, details, critical=False)
+
+
+def population_coverage(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Report catalog municipalities without population in 2016-2025, and unmatched codes."""
+    missing = _codes(
+        con,
+        """
+        SELECT DISTINCT municipality_code || ':' || year FROM (
+            SELECT m.municipality_code, y.year
+            FROM silver.national_municipalities AS m
+            CROSS JOIN range(2016, 2026) AS y (year)
+        ) AS expected
+        LEFT JOIN gold.municipality_population AS p USING (municipality_code, year)
+        WHERE p.population_total IS NULL ORDER BY 1
+        """,
+    )
+    unmatched = _codes(
+        con,
+        """
+        SELECT DISTINCT municipality_code FROM silver.population_projections
+        ANTI JOIN silver.national_municipalities USING (municipality_code) ORDER BY 1
+        """,
+    )
+    inconsistent = _scalar(
+        con,
+        """
+        SELECT count(*) FROM gold.municipality_population
+        WHERE population_total < 0
+           OR population_urban + population_rural <> population_total
+        """,
+    )
+    ok = not missing and not unmatched and inconsistent == 0
+    return CheckResult(
+        "Población municipal 2016-2025",
+        ok,
+        f"municipio:año sin población: {_sample(missing) or 0}; "
+        f"códigos DANE fuera del catálogo (excluidos): {_sample(unmatched) or 0}; "
+        f"filas con cabecera + rural ≠ total: {inconsistent}",
+        critical=False,
+    )
+
+
+def coordinates_in_colombia(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Municipality reference points must fall inside Colombia's bounding box."""
+    outside = _codes(
+        con,
+        """
+        SELECT municipality_code FROM silver.national_municipalities
+        WHERE latitude IS NULL OR longitude IS NULL
+           OR latitude NOT BETWEEN -4.3 AND 13.6 OR longitude NOT BETWEEN -82 AND -66.8
+        ORDER BY 1
+        """,
+    )
+    return CheckResult(
+        "Coordenadas dentro de Colombia",
+        not outside,
+        "todas las coordenadas son válidas" if not outside else _sample(outside),
+        critical=False,
+    )
+
+
+def facilities_keys(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Each REPS site appears once, with beds, inside a catalog municipality."""
+    duplicates = _scalar(
+        con,
+        """
+        SELECT count(*) FROM (
+            SELECT facility_id FROM gold.health_facilities GROUP BY ALL HAVING count(*) > 1
+        )
+        """,
+    )
+    outside = _codes(
+        con,
+        """
+        SELECT DISTINCT municipality_code FROM gold.health_facilities
+        WHERE municipality_name IS NULL ORDER BY 1
+        """,
+    )
+    no_beds = _scalar(
+        con,
+        "SELECT count(*) FROM gold.health_facilities WHERE coalesce(registered_beds, 0) <= 0",
+    )
+    total = _scalar(con, "SELECT count(*) FROM gold.health_facilities")
+    beds = _scalar(con, "SELECT sum(registered_beds) FROM gold.health_facilities")
+    return CheckResult(
+        "Sedes REPS con camas",
+        duplicates == 0 and not outside and no_beds == 0 and total > 0,
+        f"{total} sedes, {beds} camas instaladas; {duplicates} duplicadas; "
+        f"municipios fuera del catálogo: {_sample(outside) or 0}; sin camas: {no_beds}",
+    )
+
+
+def facilities_location(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Report sites whose coordinates are the municipal point or far from their municipality."""
+    counts = dict(
+        con.execute(
+            """
+            SELECT location_quality, count(*) FROM gold.health_facilities
+            GROUP BY ALL ORDER BY 1
+            """
+        ).fetchall()
+    )
+    total = sum(counts.values())
+    precise = counts.get("precisa", 0)
+    return CheckResult(
+        "Ubicación de sedes",
+        precise == total,
+        f"{precise} de {total} precisas; "
+        + ", ".join(f"{k}: {v}" for k, v in counts.items() if k != "precisa"),
+        critical=False,
+    )
+
+
 CHECKS = (
     unique_key,
     complete_entities,
@@ -172,6 +351,12 @@ CHECKS = (
     stations_without_municipality,
     suspicious_days,
     sivigila_dates_parsed,
+    national_catalog_keys,
+    boundaries_match_catalog,
+    population_coverage,
+    coordinates_in_colombia,
+    facilities_keys,
+    facilities_location,
 )
 
 
