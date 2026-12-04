@@ -1,4 +1,4 @@
-# Demo del mapa (Antesala)
+# Demo del mapa (DengueReady)
 
 Abre `web/demo/index.html` en el navegador. El modo 3D carga `three.js` desde internet.
 
