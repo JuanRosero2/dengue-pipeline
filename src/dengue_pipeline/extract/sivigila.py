@@ -33,10 +33,14 @@ USEFUL_COLUMNS: tuple[str, ...] = (
     "cod_mun_n",
     "cod_pre",
     "cod_sub",
-    "nom_upgd",
+    "nombre_upgd",
     "nombre_evento",
     "departamento_ocurrencia",
     "municipio_ocurrencia",
+    "departamento_residencia",
+    "municipio_residencia",
+    "departamento_notificacion",
+    "municipio_notificacion",
 )
 
 SUPPORTED_EXTENSIONS = (".csv", ".xlsx", ".xls", ".parquet")

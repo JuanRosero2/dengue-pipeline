@@ -58,10 +58,13 @@ def _cmd_check(args: argparse.Namespace, paths: Paths) -> int:
 def _cmd_prepare_sivigila(args: argparse.Namespace, paths: Paths) -> int:
     files = [Path(a) for a in args.files]
     if not files:
+        output = paths.sivigila_cases.resolve()
         files = sorted(
             path
             for path in paths.sivigila.iterdir()
             if path.suffix.lower() in sivigila.SUPPORTED_EXTENSIONS
+            and path.resolve() != output
+            and not path.name.endswith(".part")
         )
     prepare = sivigila.prepare_pilot if paths.is_pilot else sivigila.prepare_national
     rows = prepare(
