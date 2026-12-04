@@ -290,6 +290,58 @@ def coordinates_in_colombia(con: duckdb.DuckDBPyConnection) -> CheckResult:
     )
 
 
+def facilities_keys(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Each REPS site appears once, with beds, inside a catalog municipality."""
+    duplicates = _scalar(
+        con,
+        """
+        SELECT count(*) FROM (
+            SELECT facility_id FROM gold.health_facilities GROUP BY ALL HAVING count(*) > 1
+        )
+        """,
+    )
+    outside = _codes(
+        con,
+        """
+        SELECT DISTINCT municipality_code FROM gold.health_facilities
+        WHERE municipality_name IS NULL ORDER BY 1
+        """,
+    )
+    no_beds = _scalar(
+        con,
+        "SELECT count(*) FROM gold.health_facilities WHERE coalesce(registered_beds, 0) <= 0",
+    )
+    total = _scalar(con, "SELECT count(*) FROM gold.health_facilities")
+    beds = _scalar(con, "SELECT sum(registered_beds) FROM gold.health_facilities")
+    return CheckResult(
+        "Sedes REPS con camas",
+        duplicates == 0 and not outside and no_beds == 0 and total > 0,
+        f"{total} sedes, {beds} camas instaladas; {duplicates} duplicadas; "
+        f"municipios fuera del catálogo: {_sample(outside) or 0}; sin camas: {no_beds}",
+    )
+
+
+def facilities_location(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Report sites whose coordinates are the municipal point or far from their municipality."""
+    counts = dict(
+        con.execute(
+            """
+            SELECT location_quality, count(*) FROM gold.health_facilities
+            GROUP BY ALL ORDER BY 1
+            """
+        ).fetchall()
+    )
+    total = sum(counts.values())
+    precise = counts.get("precisa", 0)
+    return CheckResult(
+        "Ubicación de sedes",
+        precise == total,
+        f"{precise} de {total} precisas; "
+        + ", ".join(f"{k}: {v}" for k, v in counts.items() if k != "precisa"),
+        critical=False,
+    )
+
+
 CHECKS = (
     unique_key,
     complete_entities,
@@ -303,6 +355,8 @@ CHECKS = (
     boundaries_match_catalog,
     population_coverage,
     coordinates_in_colombia,
+    facilities_keys,
+    facilities_location,
 )
 
 

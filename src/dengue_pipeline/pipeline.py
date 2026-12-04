@@ -28,11 +28,13 @@ from dengue_pipeline.config import (
     MGN_SERVICE,
     NATIONAL_START_DATE,
     PILOT_START_DATE,
+    SISPRO_FACILITY_LAYER,
+    SISPRO_SERVICE,
     SOCRATA_BASE,
     Paths,
     departments_for,
 )
-from dengue_pipeline.extract import bulletin, geography, ideam, sivigila
+from dengue_pipeline.extract import bulletin, geography, hospitals, ideam, sivigila
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +47,7 @@ class PipelineSummary:
     sivigila_origin: str = "DESCONOCIDO"
     exports: list[Path] = field(default_factory=list)
     geography_exports: list[Path] = field(default_factory=list)
+    hospital_exports: list[Path] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -83,6 +86,7 @@ def load_bronze(
     for table, filename in references.items():
         rows[table] = warehouse.load_file(con, table, paths.reference / filename)
     rows.update(load_geography_bronze(con, paths))
+    rows.update(load_hospitals_bronze(con, paths))
     return rows
 
 
@@ -200,6 +204,46 @@ def download_geography(paths: Paths) -> dict[str, Any]:
     return manifest
 
 
+def load_hospitals_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
+    """Load SISPRO sites with installed beds (T06) into bronze."""
+    if not paths.hospital_sites.is_file():
+        raise FileNotFoundError(
+            f"Missing {paths.hospital_sites}. "
+            "Run 'dengue-pipeline download-hospitals' (requires internet)."
+        )
+    table = "bronze.sispro_facilities"
+    return {table: warehouse.load_file(con, table, paths.hospital_sites)}
+
+
+def download_hospitals(paths: Paths) -> dict[str, Any]:
+    """Download SISPRO sites with installed beds and write a manifest."""
+    layer_url = f"{SISPRO_SERVICE}/{SISPRO_FACILITY_LAYER}"
+    data = hospitals.download_layer(
+        layer_url, where=hospitals.FACILITY_WHERE, fields=hospitals.FACILITY_FIELDS
+    )
+    paths.hospitals.mkdir(parents=True, exist_ok=True)
+    data.write_csv(paths.hospital_sites)
+    domains = hospitals.coded_values(layer_url)
+    manifest: dict[str, Any] = {
+        "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "files": {
+            paths.hospital_sites.name: {
+                "source": "MinSalud - REPS vía SISPRO (IPS y capacidad instalada)",
+                "url": layer_url,
+                "where": hospitals.FACILITY_WHERE,
+                "rows": data.height,
+                "sha256": hashlib.sha256(paths.hospital_sites.read_bytes()).hexdigest(),
+            }
+        },
+        "coded_values": domains,
+    }
+    paths.hospitals_manifest.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    log.info("Hospitals saved to %s (%s sites)", paths.hospital_sites, data.height)
+    return manifest
+
+
 def download_ideam(paths: Paths, *, start_date: date | None = None, end_date: date) -> Path:
     """Download precipitation again from datos.gov.co for the active scope."""
     if start_date is None:
@@ -230,13 +274,16 @@ def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
 
 
 GEOGRAPHY_TABLES = ("gold.municipalities", "gold.municipality_population")
+HOSPITAL_TABLES = ("gold.health_facilities", "gold.municipality_capacity")
 
 
-def export_geography(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
-    """Export the national geography gold tables (T05) as Parquet and CSV."""
+def export_geography(
+    con: duckdb.DuckDBPyConnection, directory: Path, tables: tuple[str, ...] = GEOGRAPHY_TABLES
+) -> list[Path]:
+    """Export gold reference tables (T05 geography, T06 hospitals) as Parquet and CSV."""
     directory.mkdir(parents=True, exist_ok=True)
     outputs = []
-    for table in GEOGRAPHY_TABLES:
+    for table in tables:
         name = table.split(".")[1]
         for extension, file_format in (("parquet", "PARQUET"), ("csv", "CSV, HEADER")):
             path = directory / f"{name}.{extension}"
@@ -266,6 +313,7 @@ def run_pipeline(
         if export:
             summary.exports = export_gold(con, paths.gold)
             summary.geography_exports = export_geography(con, paths.gold)
+            summary.hospital_exports = export_geography(con, paths.gold, HOSPITAL_TABLES)
     finally:
         con.close()
     return summary

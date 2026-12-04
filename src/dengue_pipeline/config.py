@@ -100,6 +100,14 @@ IDEAM_DATASETS: dict[str, str] = {
 #: DIVIPOLA (DANE) dataset on datos.gov.co.
 DIVIPOLA_DATASET = "gdxc-w37w"
 
+# --- Health facilities (task T06) -------------------------------------------
+
+#: SISPRO REPS layer: IPS sites with installed capacity (ArcGIS MapServer).
+SISPRO_SERVICE = (
+    "https://sig.sispro.gov.co/arcgis_msp/rest/services/Visor/ConsultasSISPRO/MapServer"
+)
+SISPRO_FACILITY_LAYER = 2
+
 # --- National geography (task T05) -------------------------------------------
 
 #: DANE Marco Geoestadístico Nacional 2025 (ArcGIS FeatureServer).
@@ -273,3 +281,16 @@ class Paths:
     @property
     def geography_manifest(self) -> Path:
         return self.geography / "manifiesto.json"
+
+    @property
+    def hospitals(self) -> Path:
+        """Health-facility references (task T06), committed for every scope."""
+        return self.data / "reference" / "hospitales"
+
+    @property
+    def hospital_sites(self) -> Path:
+        return self.hospitals / "sispro_sedes_con_camas.csv"
+
+    @property
+    def hospitals_manifest(self) -> Path:
+        return self.hospitals / "manifiesto.json"

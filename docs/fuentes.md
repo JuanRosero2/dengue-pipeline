@@ -128,3 +128,30 @@ filas y su SHA-256 (una prueba verifica que los archivos no cambien sin actualiz
 
 Verificado: DIVIPOLA y MGN 2025 coinciden uno a uno (1 122 códigos, sin huérfanos), y en las
 42 661 combinaciones municipio × año la cabecera más el área rural suman exactamente el total.
+
+## 7. Hospitales y capacidad instalada · REPS vía SISPRO (tarea T06)
+
+* **Qué es:** el Registro Especial de Prestadores de Servicios de Salud (REPS) del Ministerio
+  de Salud, publicado por SISPRO en un servicio ArcGIS: sedes con coordenadas y capacidad
+  instalada (camas, salas, ambulancias).
+* **Dónde:** <https://sig.sispro.gov.co/arcgis_msp/rest/services/Visor/ConsultasSISPRO/MapServer/2>
+* **En el repo:** `data/reference/hospitales/sispro_sedes_con_camas.csv`: las **1 819 sedes
+  con camas instaladas** (79 336 camas, 861 municipios), con los campos originales.
+  `manifiesto.json` guarda la URL, la fecha de extracción, el SHA-256 y los dominios
+  oficiales de cada código (nivel de atención, naturaleza, método de ubicación…).
+  Para actualizar: `uv run dengue-pipeline download-hospitals` (≈1 minuto).
+
+**Criterio de inclusión: sedes con `Camas > 0`.** Es la capacidad con la que DengueReady
+planifica, es verificable y deja fuera a los profesionales independientes (personas
+naturales). No se guardan teléfonos, correos, NIT ni barrios.
+
+| Trampa | Evidencia y solución |
+|---|---|
+| Máximo 1 500 filas por consulta | Se piden primero los IDs y luego lotes de 200 (con 500 la URL es demasiado larga: error 404) |
+| Nombres de campo calificados y repetidos | `SIGMPS.DBO.Prestador.OBJECTID` y `SIGMPS.DBO.%Municipios.OBJECTID` se llaman igual al acortarlos: se conserva el de la tabla propia |
+| `ClaseDePrestador` casi vacío | Vacío en 10 047 de 12 250 sedes: no sirve para separar IPS. Por eso el criterio es tener camas |
+| Servicios sin código de sede | La tabla de servicios (urgencias, internación) solo enlaza 17 695 de 198 254 filas con una sede: **no se puede saber de forma confiable qué sede tiene urgencias** |
+| La etiqueta de ubicación no es confiable | 223 sedes "geocodificadas por dirección" caen exactamente en el punto de referencia del municipio, y las 346 sin método (como la Fundación Valle del Lili) están bien ubicadas. `location_quality` se calcula con las coordenadas: 1 353 precisas, 424 en el centro del municipio y 42 a más de 0,5° de él (revisar) |
+| `NivelAtencion` incompleto | Vacío en 824 de las 1 819 sedes con camas |
+| Corte del registro | `FechaREPS` entre marzo y agosto de **2023**: la capacidad puede haber cambiado |
+| Camas instaladas ≠ disponibles | REPS no informa ocupación ni camas operativas; tampoco el tipo de cama en esta capa (la capa por conceptos devuelve un solo concepto por sede) |
