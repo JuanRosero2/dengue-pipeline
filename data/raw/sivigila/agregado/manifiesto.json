@@ -1,0 +1,20 @@
+{
+  "extracted_at": "2026-12-04T22:07:46+00:00",
+  "files": {
+    "sivigila_agregado_dengue.parquet": {
+      "source": "INS - SIVIGILA agregado (datos.gov.co)",
+      "url": "https://www.datos.gov.co/resource/wns8-p38i.json",
+      "events": [
+        "210",
+        "220"
+      ],
+      "years": [
+        "2022",
+        "2023",
+        "2024"
+      ],
+      "rows": 60764,
+      "sha256": "b78b76917e4e9ed3aa84614ce5f5ad63f3eadc5b862867603575e521fff62135"
+    }
+  }
+}
