@@ -22,7 +22,7 @@ from typing import Any
 
 import polars as pl
 
-from dengue_pipeline.config import SOCRATA_BASE
+from dengue_pipeline.config import IDEAM_DATASETS, SOCRATA_BASE
 from dengue_pipeline.text import strip_accents
 
 log = logging.getLogger(__name__)
@@ -60,7 +60,15 @@ def name_variants(name: str) -> list[str]:
     return sorted({form for b in base for form in (b.upper(), b.title())})
 
 
-def build_params(query: IdeamQuery, *, limit: int = 50_000, offset: int = 0) -> dict[str, str]:
+def build_params(
+    query: IdeamQuery,
+    *,
+    limit: int = 50_000,
+    offset: int = 0,
+    value_field: str = "valorobservado",
+    aggregation: str = "sum",
+    value_alias: str = "precipitacion_mm",
+) -> dict[str, str]:
     """Build SoQL daily station aggregation filtered by dates and departments."""
     names = sorted({v for d in query.departments for v in name_variants(d)})
     name_list = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
@@ -68,7 +76,7 @@ def build_params(query: IdeamQuery, *, limit: int = 50_000, offset: int = 0) -> 
         "$select": (
             "codigoestacion, nombreestacion, departamento, municipio, latitud, longitud, "
             "date_trunc_ymd(fechaobservacion) AS fecha, "
-            "sum(valorobservado) AS precipitacion_mm, count(*) AS n_lecturas"
+            f"{aggregation}({value_field}) AS {value_alias}, count(*) AS n_lecturas"
         ),
         "$where": (
             f"fechaobservacion between '{query.start_date.isoformat()}T00:00:00' "
@@ -83,7 +91,7 @@ def build_params(query: IdeamQuery, *, limit: int = 50_000, offset: int = 0) -> 
     }
 
 
-def query_url(query: IdeamQuery, **kwargs: int) -> str:
+def query_url(query: IdeamQuery, **kwargs: Any) -> str:
     params = build_params(query, **kwargs)
     return f"{SOCRATA_BASE}/{query.dataset_id}.json?{urllib.parse.urlencode(params)}"
 
@@ -102,12 +110,22 @@ def download(
     timeout: float = 170.0,
     retries: int = 3,
     retry_delay: float = 5.0,
+    value_field: str = "valorobservado",
+    aggregation: str = "sum",
+    value_alias: str = "precipitacion_mm",
 ) -> list[dict[str, Any]]:
     """Download all query pages with retries."""
     rows: list[dict[str, Any]] = []
     offset = 0
     while True:
-        url = query_url(query, limit=limit, offset=offset)
+        url = query_url(
+            query,
+            limit=limit,
+            offset=offset,
+            value_field=value_field,
+            aggregation=aggregation,
+            value_alias=value_alias,
+        )
         for attempt in range(1, retries + 1):
             try:
                 page = opener(url, timeout)
@@ -141,6 +159,35 @@ def monthly_ranges(start_date: date, end_date: date) -> list[tuple[date, date]]:
     return ranges
 
 
+def download_daily_variable(
+    dataset_id: str,
+    departments: Iterable[str],
+    start_date: date,
+    end_date: date,
+    *,
+    value_field: str = "valorobservado",
+    aggregation: str = "sum",
+    value_alias: str = "precipitacion_mm",
+    opener: JsonOpener = _open_json,
+) -> pl.DataFrame:
+    """Return a daily station variable with every bronze column stored as text."""
+    columns = (*COLUMNS[:-2], value_alias, "n_lecturas")
+    rows: list[dict[str, Any]] = []
+    for start, end in monthly_ranges(start_date, end_date):
+        query = IdeamQuery(dataset_id, tuple(departments), start, end)
+        batch = download(
+            query,
+            opener=opener,
+            value_field=value_field,
+            aggregation=aggregation,
+            value_alias=value_alias,
+        )
+        log.info("IDEAM %s to %s: %s rows", start, end, len(batch))
+        rows.extend(batch)
+    records = [{c: _to_text(f.get(c)) for c in columns} for f in rows]
+    return pl.DataFrame(records, schema=dict.fromkeys(columns, pl.Utf8))
+
+
 def download_daily_precipitation(
     dataset_id: str,
     departments: Iterable[str],
@@ -150,14 +197,51 @@ def download_daily_precipitation(
     opener: JsonOpener = _open_json,
 ) -> pl.DataFrame:
     """Return daily station rainfall with every bronze column stored as text."""
-    rows: list[dict[str, Any]] = []
-    for start, end in monthly_ranges(start_date, end_date):
-        query = IdeamQuery(dataset_id, tuple(departments), start, end)
-        batch = download(query, opener=opener)
-        log.info("IDEAM %s to %s: %s rows", start, end, len(batch))
-        rows.extend(batch)
-    records = [{c: _to_text(f.get(c)) for c in COLUMNS} for f in rows]
-    return pl.DataFrame(records, schema=dict.fromkeys(COLUMNS, pl.Utf8))
+    return download_daily_variable(
+        dataset_id,
+        departments,
+        start_date,
+        end_date,
+        opener=opener,
+    )
+
+
+def download_daily_temperature(
+    departments: Iterable[str],
+    start_date: date,
+    end_date: date,
+    *,
+    opener: JsonOpener = _open_json,
+) -> pl.DataFrame:
+    """Return daily mean station temperature in degrees Celsius."""
+    return download_daily_variable(
+        IDEAM_DATASETS["temperature"],
+        departments,
+        start_date,
+        end_date,
+        aggregation="avg",
+        value_alias="temperatura_c",
+        opener=opener,
+    )
+
+
+def download_daily_humidity(
+    departments: Iterable[str],
+    start_date: date,
+    end_date: date,
+    *,
+    opener: JsonOpener = _open_json,
+) -> pl.DataFrame:
+    """Return daily mean relative humidity as published by IDEAM."""
+    return download_daily_variable(
+        IDEAM_DATASETS["humidity"],
+        departments,
+        start_date,
+        end_date,
+        aggregation="avg",
+        value_alias="humedad_pct",
+        opener=opener,
+    )
 
 
 def _to_text(value: Any) -> str | None:
