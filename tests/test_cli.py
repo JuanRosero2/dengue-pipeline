@@ -20,6 +20,12 @@ def test_help_lists_commands() -> None:
     help_text = build_parser().format_help()
     for command in ("run", "check", "prepare-sivigila", "download-ideam", "bulletin"):
         assert command in help_text
+    assert "--scope" in help_text
+
+
+def test_scope_option_selects_national_scope() -> None:
+    args = build_parser().parse_args(["--scope", "national", "check"])
+    assert args.scope == "national"
 
 
 def test_bulletin_command(bulletin_27: Path, capsys: pytest.CaptureFixture[str]) -> None:

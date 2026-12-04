@@ -331,3 +331,11 @@ def test_live_sources_answer() -> None:
     assert {"cod_dpto", "cod_mpio", "nom_mpio", "tipo_municipio"} <= set(rows[0])
     layer = json.loads(geography._open_bytes(f"{MGN_SERVICE}/317?f=json", 60))
     assert {"MPIO_CDPMP", "DPTO_CCDGO", "MPIO_CNMBRE"} <= {f["name"] for f in layer["fields"]}
+
+
+def test_geography_references_do_not_depend_on_scope(repo_paths: Paths) -> None:
+    """The national scope reads git-ignored datasets/, but geography is always committed."""
+    national = Paths.from_root(repo_paths.root, scope="national")
+    pilot = Paths.from_root(repo_paths.root, scope="pilot")
+    assert national.geography == pilot.geography == repo_paths.data / "reference" / "geografia"
+    assert national.municipality_boundaries.is_file()

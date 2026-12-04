@@ -28,6 +28,10 @@ data/gold/*.csv
 # Large national SIVIGILA downloads: only the pilot file is versioned
 data/raw/sivigila/descargas/
 
+# Downloaded datasets: only the documentation is versioned
+/datasets/*
+!/datasets/DATASETS.md
+
 # Operating systems / editors
 .DS_Store
 Thumbs.db

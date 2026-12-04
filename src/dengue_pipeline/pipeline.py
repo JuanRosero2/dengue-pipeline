@@ -26,10 +26,11 @@ from dengue_pipeline.config import (
     MGN_MUNICIPALITY_LAYER,
     MGN_MUNICIPALITY_TOLERANCE,
     MGN_SERVICE,
-    PILOT_DEPARTMENTS,
+    NATIONAL_START_DATE,
     PILOT_START_DATE,
     SOCRATA_BASE,
     Paths,
+    departments_for,
 )
 from dengue_pipeline.extract import bulletin, geography, ideam, sivigila
 
@@ -61,12 +62,12 @@ def load_bronze(
         con, "bronze.dengue_bulletin", bulletin.extract_bulletins(pdfs)
     )
 
-    if not paths.sivigila_pilot.is_file():
+    if not paths.sivigila_cases.is_file():
         raise FileNotFoundError(
-            f"Missing {paths.sivigila_pilot}. Download the microdata and run "
+            f"Missing {paths.sivigila_cases}. Download the microdata and run "
             "'dengue-pipeline prepare-sivigila <files>' (see docs/fuentes.md)."
         )
-    rows["bronze.sivigila"] = warehouse.load_file(con, "bronze.sivigila", paths.sivigila_pilot)
+    rows["bronze.sivigila"] = warehouse.load_file(con, "bronze.sivigila", paths.sivigila_cases)
 
     if refresh_ideam:
         download_ideam(paths, end_date=date.today())
@@ -199,10 +200,15 @@ def download_geography(paths: Paths) -> dict[str, Any]:
     return manifest
 
 
-def download_ideam(paths: Paths, *, start_date: date = PILOT_START_DATE, end_date: date) -> Path:
-    """Download pilot precipitation again from datos.gov.co."""
+def download_ideam(paths: Paths, *, start_date: date | None = None, end_date: date) -> Path:
+    """Download precipitation again from datos.gov.co for the active scope."""
+    if start_date is None:
+        start_date = PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE
     data = ideam.download_daily_precipitation(
-        IDEAM_DATASETS["precipitation"], PILOT_DEPARTMENTS.values(), start_date, end_date
+        IDEAM_DATASETS["precipitation"],
+        departments_for(paths.scope).values(),
+        start_date,
+        end_date,
     )
     paths.ideam_precipitation.parent.mkdir(parents=True, exist_ok=True)
     data.write_parquet(paths.ideam_precipitation, compression="zstd")
