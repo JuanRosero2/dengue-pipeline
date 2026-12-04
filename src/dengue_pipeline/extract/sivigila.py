@@ -111,7 +111,10 @@ def prepare_pilot(
             "Check that the files hold the pilot departments in cod_dpto_o."
         )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    pilot.drop("filename").write_csv(output_path)
+    if output_path.suffix.lower() == ".parquet":
+        pilot.drop("filename").write_parquet(output_path)
+    else:
+        pilot.drop("filename").write_csv(output_path)
     names = ", ".join(sorted(r.name for r in downloaded_paths))
     origin_path.write_text(f"{INS_ORIGIN}\nFiles: {names}\n", encoding="utf-8")
     return pilot.height

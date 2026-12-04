@@ -84,6 +84,7 @@ def departments_for(scope: str | None = None) -> dict[str, str]:
     """Return the DIVIPOLA departments covered by a scope."""
     return DEPARTMENTS_BY_SCOPE[resolve_scope(scope)]
 
+
 # --- Sources -----------------------------------------------------------------
 
 SOCRATA_BASE = "https://www.datos.gov.co/resource"
