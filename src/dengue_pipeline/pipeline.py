@@ -244,20 +244,50 @@ def download_hospitals(paths: Paths) -> dict[str, Any]:
     return manifest
 
 
-def download_ideam(paths: Paths, *, start_date: date | None = None, end_date: date) -> Path:
-    """Download precipitation again from datos.gov.co for the active scope."""
+IDEAM_VARIABLE_SPECS: dict[str, tuple[str, str, str, str]] = {
+    "precipitation": ("precipitation", "sum", "precipitacion_mm", "ideam_precipitation"),
+    "temperature": ("temperature", "avg", "temperatura_c", "ideam_temperature"),
+    "humidity": ("humidity", "avg", "humedad_pct", "ideam_humidity"),
+}
+
+
+def download_ideam_variable(
+    paths: Paths,
+    variable: str,
+    *,
+    start_date: date | None = None,
+    end_date: date,
+    workers: int = 1,
+) -> Path:
+    """Download one IDEAM variable for the active scope."""
+    try:
+        dataset_key, aggregation, value_alias, path_attribute = IDEAM_VARIABLE_SPECS[variable]
+    except KeyError as error:
+        raise ValueError(
+            f"Unknown IDEAM variable {variable!r}; use one of {tuple(IDEAM_VARIABLE_SPECS)}."
+        ) from error
     if start_date is None:
         start_date = PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE
-    data = ideam.download_daily_precipitation(
-        IDEAM_DATASETS["precipitation"],
+    destination: Path = getattr(paths, path_attribute)
+    data = ideam.download_daily_variable(
+        IDEAM_DATASETS[dataset_key],
         departments_for(paths.scope).values(),
         start_date,
         end_date,
+        aggregation=aggregation,
+        value_alias=value_alias,
+        workers=workers,
+        cache_dir=destination.parent / "_cache",
     )
-    paths.ideam_precipitation.parent.mkdir(parents=True, exist_ok=True)
-    data.write_parquet(paths.ideam_precipitation, compression="zstd")
-    log.info("IDEAM saved to %s (%s rows)", paths.ideam_precipitation, data.height)
-    return paths.ideam_precipitation
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data.write_parquet(destination, compression="zstd")
+    log.info("IDEAM %s saved to %s (%s rows)", variable, destination, data.height)
+    return destination
+
+
+def download_ideam(paths: Paths, *, start_date: date | None = None, end_date: date) -> Path:
+    """Download precipitation again from datos.gov.co for the active scope."""
+    return download_ideam_variable(paths, "precipitation", start_date=start_date, end_date=end_date)
 
 
 def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
