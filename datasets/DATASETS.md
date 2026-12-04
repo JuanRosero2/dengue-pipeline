@@ -17,6 +17,7 @@ para que los tests y el notebook funcionen sin descargar nada.
 | Lluvia IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/s54a-sgyg.json> | `datasets/ideam/precipitacion/` | Parquet | Nacional | Pendiente de descarga |
 | Temperatura IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/sbwg-7ju4.json> | `datasets/ideam/temperatura/` | Parquet | Nacional | Pendiente de descarga |
 | Humedad IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/uext-mhny.json> | `datasets/ideam/humedad/` | Parquet | Nacional | Pendiente de descarga |
+| Clima histórico (lluvia, temperatura, humedad) | Open-Meteo (ERA5) | <https://archive-api.open-meteo.com/v1/archive> | `datasets/open_meteo/` | Parquet | Nacional | Pendiente de descarga |
 | DIVIPOLA | DANE | <https://www.datos.gov.co/resource/gdxc-w37w.json> | `datasets/referencias/` | CSV | Nacional | Pendiente de descarga |
 | Límites departamentales y municipales | DANE · Geoportal | <https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer> | `datasets/geo/` | GeoJSON | Nacional | Pendiente de descarga |
 | Proyecciones de población | DANE | <https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion> | `datasets/poblacion/` | CSV / XLSX | Nacional | Pendiente de descarga |
@@ -63,6 +64,22 @@ filas crudas.
 - **Trampas:** departamentos con distinta capitalización desde 2026, estaciones con más de
   144 lecturas diarias, valores imposibles, meses sin datos y nombres de municipio que no
   coinciden con DIVIPOLA.
+
+### Open-Meteo · clima histórico (lluvia, temperatura y humedad)
+
+API abierta basada en reanálisis (ERA5 / ERA5-Land) que entrega series diarias continuas por
+coordenadas (`latitude`, `longitude`) para lluvia, temperatura y humedad. Se consulta en
+`<https://archive-api.open-meteo.com/v1/archive>` (documentación en
+`<https://open-meteo.com/en/docs/historical-weather-api>`).
+
+- **Variables principales:** `precipitation_sum`, `temperature_2m_mean` (`_max`/`_min`) y
+  `relative_humidity_2m_mean`.
+- **Uso en el pipeline:** serie climática continua por municipio para el modelo mensual y para
+  contrastar o cubrir huecos y lecturas sospechosas del IDEAM.
+- **Trampas:** requiere coordenadas por municipio (DIVIPOLA / centroides), el endpoint
+  histórico tiene un rezago de ~5 días (para días recientes usar `/v1/forecast` con
+  `past_days`) y hay que respetar los límites de peticiones al consultar los 1 100+
+  municipios.
 
 ### DIVIPOLA
 
