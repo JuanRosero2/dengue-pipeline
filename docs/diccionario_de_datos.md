@@ -147,3 +147,48 @@ Una fila por sede con camas instaladas (1 819). **Llave:** `facility_id`.
 Una fila por municipio del catálogo (1 122). `facilities_with_beds` y `registered_beds`
 valen 0 cuando REPS no registra sedes con camas (261 municipios): es un conteo real, no
 un dato faltante. `beds_per_10k_2025` divide las camas instaladas por la población 2025.
+
+## Clima mensual (tarea T04)
+
+### `gold.municipality_monthly_climate`
+
+Una fila por municipio prioritario y mes calendario, de 2016-01 a 2025-12 (120 meses por
+municipio). **Llave:** `municipality_code` + `month_start`. Origen: `docs/fuentes.md`, sección 8.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code` | texto | Código DIVIPOLA de 5 dígitos |
+| `year`, `month` | entero | Año y mes calendario (no semanas epidemiológicas) |
+| `month_start` | fecha | Primer día del mes |
+| `priority_rank` | entero | Puesto del municipio por casos de dengue 2022-2024 (1 = más casos) |
+| `days_in_data`, `days_in_month` | entero | Días con registro y días del mes |
+| `precipitation_mm` | decimal | Lluvia **acumulada** del mes (mm). Vacía si falta algún día |
+| `rainy_days` | entero | Días con al menos 1 mm |
+| `mean_temperature_c` | decimal | Promedio de la temperatura media diaria (°C) |
+| `relative_humidity_pct` | decimal | Promedio de la humedad relativa media diaria (%) |
+| `grid_elevation_m` | decimal | Altura de la celda de reanálisis usada (m) |
+| `climate_source` | texto | `Open-Meteo (reanálisis, punto DIVIPOLA)` |
+
+Los municipios que no están entre los prioritarios no tienen filas: en el producto deben
+mostrarse como "sin datos climáticos", nunca con ceros.
+
+## Casos mensuales (tarea T02)
+
+### `gold.municipality_monthly_cases`
+
+Una fila por municipio del catálogo (1 122) y mes, de 2022-01 a 2024-12 (36 meses).
+**Llave:** `municipality_code` + `month_start`. Origen: `docs/fuentes.md`, sección 9.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code`, `department_code` | texto | Códigos DIVIPOLA (municipio de **ocurrencia**) |
+| `year`, `month`, `month_start` | entero / fecha | Mes calendario al que se asignan las semanas (por su miércoles) |
+| `epi_weeks` | entero | Semanas epidemiológicas que caen en el mes (4 o 5) |
+| `dengue_cases` | entero | Notificaciones de dengue (evento 210) |
+| `severe_dengue_cases` | entero | Notificaciones de dengue grave (evento 220) |
+| `total_cases` | entero | Suma de ambos eventos |
+| `population` | entero | Población DANE del año (T05); vacía si el municipio no existía |
+| `incidence_per_100k` | decimal | `total_cases` por 100 000 habitantes |
+| `case_source` | texto | `SIVIGILA agregado (semana de notificación, ocurrencia)` |
+
+No son hospitalizaciones ni pacientes por hospital: son casos notificados del municipio.

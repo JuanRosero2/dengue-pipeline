@@ -11,6 +11,7 @@ from pathlib import Path
 
 from dengue_pipeline import quality, warehouse
 from dengue_pipeline.config import (
+    CLIMATE_PRIORITY_LIMIT,
     NATIONAL_START_DATE,
     PILOT_START_DATE,
     SCOPES,
@@ -19,9 +20,11 @@ from dengue_pipeline.config import (
 )
 from dengue_pipeline.extract import bulletin, sivigila
 from dengue_pipeline.pipeline import (
+    download_climate,
     download_geography,
     download_hospitals,
     download_ideam,
+    download_sivigila_aggregate,
     run_pipeline,
 )
 
@@ -40,7 +43,14 @@ def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     print(f"SIVIGILA origin: {summary.sivigila_origin}\n")
     for result in summary.checks:
         print(f"  {result}")
-    for path in [*summary.exports, *summary.geography_exports, *summary.hospital_exports]:
+    exported = [
+        *summary.exports,
+        *summary.geography_exports,
+        *summary.hospital_exports,
+        *summary.climate_exports,
+        *summary.cases_exports,
+    ]
+    for path in exported:
         print(f"\nExported: {path.relative_to(paths.root)}")
     return 0 if summary.ok else 1
 
@@ -92,6 +102,21 @@ def _cmd_download_hospitals(_args: argparse.Namespace, paths: Paths) -> int:
     for name, entry in manifest["files"].items():
         print(f"  {name:<36} {entry['rows']:>8,} sedes")
     print(f"Hospitales guardados en {paths.hospitals.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_climate(args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_climate(paths, limit=args.limit)
+    for name, entry in manifest["files"].items():
+        print(f"  {name:<36} {entry['rows']:>8,}")
+    print(f"Clima guardado en {paths.climate.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_sivigila_aggregate(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_sivigila_aggregate(paths)
+    for name, entry in manifest["files"].items():
+        print(f"  {name:<36} {entry['rows']:>8,} filas, años {', '.join(entry['years'])}")
     return 0
 
 
@@ -152,6 +177,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download SISPRO/REPS sites with installed beds and coordinates (T06).",
     )
     download_hosp.set_defaults(func=_cmd_download_hospitals)
+
+    download_clim = sub.add_parser(
+        "download-climate",
+        help="Download daily Open-Meteo climate for priority municipalities (T04).",
+    )
+    download_clim.add_argument(
+        "--limit", type=int, default=CLIMATE_PRIORITY_LIMIT, help="Priority municipalities."
+    )
+    download_clim.set_defaults(func=_cmd_download_climate)
+
+    download_agg = sub.add_parser(
+        "download-sivigila-aggregate",
+        help="Download the official weekly SIVIGILA dengue aggregate by municipality (T02).",
+    )
+    download_agg.set_defaults(func=_cmd_download_sivigila_aggregate)
 
     read_bulletin = sub.add_parser("bulletin", help="Extract the dengue table from a PDF.")
     read_bulletin.add_argument("pdf", type=Path)

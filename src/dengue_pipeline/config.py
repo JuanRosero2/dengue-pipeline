@@ -100,6 +100,16 @@ IDEAM_DATASETS: dict[str, str] = {
 #: DIVIPOLA (DANE) dataset on datos.gov.co.
 DIVIPOLA_DATASET = "gdxc-w37w"
 
+# --- Monthly climate (task T04) ---------------------------------------------
+
+#: SIVIGILA aggregate (cases by event, week and municipality of occurrence, 2022-2024).
+SIVIGILA_AGGREGATE_DATASET = "wns8-p38i"
+#: Municipalities with the most dengue cases in these years get climate data.
+CLIMATE_PRIORITY_YEARS: tuple[int, ...] = (2022, 2023, 2024)
+CLIMATE_PRIORITY_LIMIT = 106
+CLIMATE_START_DATE = date(2016, 1, 1)
+CLIMATE_END_DATE = date(2025, 12, 31)
+
 # --- Health facilities (task T06) -------------------------------------------
 
 #: SISPRO REPS layer: IPS sites with installed capacity (ArcGIS MapServer).
@@ -281,6 +291,36 @@ class Paths:
     @property
     def geography_manifest(self) -> Path:
         return self.geography / "manifiesto.json"
+
+    @property
+    def sivigila_aggregate(self) -> Path:
+        """Official weekly SIVIGILA aggregate (task T02), committed for every scope."""
+        return self.data / "raw" / "sivigila" / "agregado" / "sivigila_agregado_dengue.parquet"
+
+    @property
+    def sivigila_aggregate_manifest(self) -> Path:
+        return self.sivigila_aggregate.parent / "manifiesto.json"
+
+    @property
+    def climate(self) -> Path:
+        """Open-Meteo climate (task T04), committed for every scope."""
+        return self.data / "raw" / "clima"
+
+    @property
+    def climate_daily(self) -> Path:
+        return self.climate / "openmeteo_diario.parquet"
+
+    @property
+    def climate_priority(self) -> Path:
+        return self.climate / "municipios_prioritarios.csv"
+
+    @property
+    def climate_cache(self) -> Path:
+        return self.climate / "cache"
+
+    @property
+    def climate_manifest(self) -> Path:
+        return self.climate / "manifiesto.json"
 
     @property
     def hospitals(self) -> Path:
