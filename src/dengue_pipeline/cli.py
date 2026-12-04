@@ -10,7 +10,13 @@ from datetime import date
 from pathlib import Path
 
 from dengue_pipeline import quality, warehouse
-from dengue_pipeline.config import PILOT_DEPARTMENTS, PILOT_START_DATE, Paths
+from dengue_pipeline.config import (
+    NATIONAL_START_DATE,
+    PILOT_START_DATE,
+    SCOPES,
+    Paths,
+    departments_for,
+)
 from dengue_pipeline.extract import bulletin, sivigila
 from dengue_pipeline.pipeline import download_ideam, run_pipeline
 
@@ -52,16 +58,17 @@ def _cmd_check(args: argparse.Namespace, paths: Paths) -> int:
 def _cmd_prepare_sivigila(args: argparse.Namespace, paths: Paths) -> int:
     rows = sivigila.prepare_pilot(
         [Path(a) for a in args.files],
-        paths.sivigila_pilot,
+        paths.sivigila_cases,
         paths.sivigila_origin,
-        PILOT_DEPARTMENTS.keys(),
+        departments_for(paths.scope).keys(),
     )
     print(f"{rows:,} pilot cases saved to {paths.sivigila_pilot}")
     return 0
 
 
 def _cmd_download_ideam(args: argparse.Namespace, paths: Paths) -> int:
-    path = download_ideam(paths, start_date=args.start_date, end_date=args.end_date)
+    start_date = args.start_date or (PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE)
+    path = download_ideam(paths, start_date=start_date, end_date=args.end_date)
     print(f"Precipitation saved to {path}")
     return 0
 
@@ -81,6 +88,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Pilot pipeline: INS bulletins + SIVIGILA + IDEAM -> weekly gold table.",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable detailed logging.")
+    parser.add_argument(
+        "--scope",
+        choices=SCOPES,
+        default=None,
+        help="Processing scope: pilot (default) or national.",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="Run bronze -> silver -> gold -> quality checks.")
@@ -101,8 +114,8 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("files", nargs="+", help="Downloaded .xlsx/.csv files.")
     prepare.set_defaults(func=_cmd_prepare_sivigila)
 
-    download = sub.add_parser("download-ideam", help="Download pilot precipitation.")
-    download.add_argument("--start-date", type=date.fromisoformat, default=PILOT_START_DATE)
+    download = sub.add_parser("download-ideam", help="Download precipitation for the scope.")
+    download.add_argument("--start-date", type=date.fromisoformat, default=None)
     download.add_argument("--end-date", type=date.fromisoformat, default=date.today())
     download.set_defaults(func=_cmd_download_ideam)
 
@@ -131,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.INFO if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
-    code: int = args.func(args, Paths.from_root())
+    code: int = args.func(args, Paths.from_root(scope=args.scope))
     return code
 
 
