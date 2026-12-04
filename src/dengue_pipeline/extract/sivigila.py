@@ -7,6 +7,7 @@ available for the silver SQL layer to normalize.
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -18,6 +19,7 @@ USEFUL_COLUMNS: tuple[str, ...] = (
     *REQUIRED_COLUMNS,
     "fec_not",
     "ini_sin",
+    "fec_aju",
     "tip_cas",
     "pac_hos",
     "con_fin",
@@ -27,6 +29,11 @@ USEFUL_COLUMNS: tuple[str, ...] = (
     "sexo",
     "cod_dpto_r",
     "cod_mun_r",
+    "cod_dpto_n",
+    "cod_mun_n",
+    "cod_pre",
+    "cod_sub",
+    "nom_upgd",
     "nombre_evento",
     "departamento_ocurrencia",
     "municipio_ocurrencia",
@@ -118,6 +125,51 @@ def prepare_pilot(
     names = ", ".join(sorted(r.name for r in downloaded_paths))
     origin_path.write_text(f"{INS_ORIGIN}\nFiles: {names}\n", encoding="utf-8")
     return pilot.height
+
+
+def prepare_national(
+    downloaded_paths: Sequence[Path],
+    output_path: Path,
+    origin_path: Path,
+    department_codes: Iterable[str],
+) -> int:
+    """Stream national downloads into one Parquet file without loading everything.
+
+    Each source file is filtered and written to a temporary Parquet part; Polars
+    then sinks the concatenation to ``output_path``. This keeps memory bounded for
+    the multi-million-row national SIVIGILA files.
+    """
+    if not downloaded_paths:
+        raise FileNotFoundError("No SIVIGILA files to read.")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    staging = output_path.parent / f".{output_path.stem}_parts"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir()
+    total = 0
+    try:
+        for index, path in enumerate(sorted(downloaded_paths)):
+            data = read_file(path)
+            columns = [c for c in USEFUL_COLUMNS if c in data.columns]
+            part = data.select(columns).with_columns(pl.lit(path.name).alias("filename"))
+            part = filter_departments(part, department_codes)
+            if part.is_empty():
+                continue
+            part.write_parquet(staging / f"{index:04d}.parquet")
+            total += part.height
+        if total == 0:
+            raise ValueError(
+                "No cases found in the downloaded files; check cod_dpto_o and the scope."
+            )
+        parts = sorted(staging.glob("*.parquet"))
+        lazy = pl.concat([pl.scan_parquet(part) for part in parts], how="diagonal_relaxed")
+        lazy.sink_parquet(output_path)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+    names = ", ".join(sorted(path.name for path in downloaded_paths))
+    origin_path.write_text(f"{INS_ORIGIN}\nFiles: {names}\n", encoding="utf-8")
+    return total
 
 
 def data_origin(origin_path: Path) -> str:
