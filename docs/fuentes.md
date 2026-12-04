@@ -155,3 +155,56 @@ naturales). No se guardan teléfonos, correos, NIT ni barrios.
 | `NivelAtencion` incompleto | Vacío en 824 de las 1 819 sedes con camas |
 | Corte del registro | `FechaREPS` entre marzo y agosto de **2023**: la capacidad puede haber cambiado |
 | Camas instaladas ≠ disponibles | REPS no informa ocupación ni camas operativas; tampoco el tipo de cama en esta capa (la capa por conceptos devuelve un solo concepto por sede) |
+
+## 8. Clima mensual · Open-Meteo (tarea T04)
+
+* **Qué es:** clima diario de reanálisis ([Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api),
+  licencia CC BY 4.0) en el punto de referencia DIVIPOLA de cada municipio:
+  temperatura media, precipitación y humedad relativa media, 2016-2025.
+* **En el repo:** `data/raw/clima/openmeteo_diario.parquet` (valores diarios originales,
+  con la celda de la rejilla usada) y `municipios_prioritarios.csv`. `manifiesto.json`
+  registra la regla de selección, las URLs y los SHA-256. Para actualizar:
+  `uv run dengue-pipeline download-climate` (la descarga se reanuda si se interrumpe).
+* **Granularidad:** decisión del equipo, **municipio × mes** (`gold.municipality_monthly_climate`).
+
+**Alcance: los 106 municipios con más casos de dengue (eventos 210 y 220) en 2022-2024**
+según el agregado oficial de SIVIGILA (`wns8-p38i`), que concentran cerca del 71 % de los
+casos del país (50 municipios: 58 %; 100: 70 %; 200: 83 %; 500: 97 %). El objetivo eran
+120; la descarga se cerró en 106 al alcanzar el límite por hora de Open-Meteo. Para
+ampliar: `uv run dengue-pipeline download-climate --limit 120` (reanuda desde la caché).
+El resto del país queda sin clima y así se muestra.
+
+| Trampa | Evidencia y decisión |
+|---|---|
+| **NASA POWER sesga la temperatura en los Andes** | Su rejilla de 0,5° pone a Cali a 2 112 m y a Neiva a 1 403 m: en 2023 da 16,6 °C para Cali y 20,6 °C para Neiva, frente a 21,8 °C y 27,9 °C de Open-Meteo, cuyas celdas están a 1 009 m y 456 m. Se descartó |
+| Cupo gratuito de Open-Meteo | Cuenta 2 semanas × 10 variables por ubicación como 1 llamada (5 000 por hora, 10 000 por día). Diez años de 3 variables ≈ 78 llamadas por municipio: no alcanza para 1 122. La descarga pausa 9 s entre municipios y espera si recibe un error 429 |
+| Reanálisis ≠ estación | Son valores de modelo en una celda (~10 km), no mediciones. La precipitación de Cali sale alta (≈3 000 mm en 2023) frente a lo esperable para la ciudad: sirve para variaciones y rezagos, no como lluvia exacta |
+| Selección por casos | Elegir municipios por sus casos de 2022-2024 sesga hacia lugares con dengue: los modelos deben reportarse para estos municipios, no para todo el país |
+| Agregación | La lluvia se **suma** por mes; la temperatura y la humedad se **promedian**. Un mes con algún día faltante queda vacío, nunca con una suma parcial |
+| Clima futuro | Para evaluar modelos solo se puede usar el clima de meses anteriores al pronóstico (rezagos) |
+
+## 9. Casos mensuales por municipio · SIVIGILA agregado (tarea T02)
+
+* **Qué es:** casos notificados de dengue (210) y dengue grave (220) por municipio de
+  **ocurrencia** y **semana epidemiológica de notificación**, publicados por el INS en
+  datos.gov.co ([`wns8-p38i`](https://www.datos.gov.co/resource/wns8-p38i.json)).
+* **Cobertura verificada:** 2022, 2023 y 2024 (60 764 filas semanales). Dengue: 65 691,
+  126 411 y 309 627 notificaciones; dengue grave: 1 340, 1 721 y 3 016.
+* **En el repo:** `data/raw/sivigila/agregado/sivigila_agregado_dengue.parquet`, con los
+  campos originales y su manifiesto. Para actualizar:
+  `uv run dengue-pipeline download-sivigila-aggregate`.
+* **Validación:** Cali, dengue 2024 = **35 604** tanto en el agregado como en el conteo
+  crudo de los microdatos INS del piloto. El agregado cuenta notificaciones sin quitar
+  ajustes (en 2024 no hay ajustes 6 ni D en los microdatos).
+* **Sin hospitalizaciones:** el agregado no tiene `pac_hos`. Para hospitalizaciones hacen
+  falta los microdatos (T01).
+
+| Trampa | Evidencia y decisión |
+|---|---|
+| Códigos sin cero inicial | Antioquia y Atlántico llegan como `5001`, `8001`: la macro `municipality_code()` los completa |
+| Casos importados | 1 012 casos. El "departamento" `01` usa códigos ISO de país (`01862` Venezuela, `01076` Brasil, `01604` Perú). Se excluyen del conteo municipal y el control de calidad los reporta |
+| Códigos fuera del catálogo | 74 casos con `27086` (Chocó) y `94663` (Mapiripana). Se excluyen y se reportan. Quedan 506 720 casos en la tabla mensual |
+| Semanas que cruzan dos meses | Cada semana se asigna al mes que contiene su **miércoles** (la misma regla del año epidemiológico). Los meses quedan con 4 o 5 semanas: `epi_weeks` lo indica, y los modelos deben tenerlo en cuenta |
+| Error de esa aproximación | Medido contra las fechas exactas de notificación del piloto (Valle y Atlántico, 2024): los totales anuales coinciden (97 077 = 97 077), pero por municipio y mes **el 12,9 % de los casos cae en el mes vecino** (12 538 de 97 077). Es una limitación de la serie mensual que hay que mencionar al presentar los modelos |
+| Ausencia de filas | En años cerrados, un municipio-mes sin notificaciones es **0 real** (así se cuenta SIVIGILA), no un dato faltante |
+| Solo 36 meses | Es poco para estacionalidad: los microdatos 2016-2025 (T01) ampliarán la serie |
