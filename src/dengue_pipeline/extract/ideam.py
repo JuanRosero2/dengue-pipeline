@@ -16,8 +16,10 @@ import time
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import polars as pl
@@ -169,12 +171,29 @@ def download_daily_variable(
     aggregation: str = "sum",
     value_alias: str = "precipitacion_mm",
     opener: JsonOpener = _open_json,
+    workers: int = 1,
+    cache_dir: Path | None = None,
 ) -> pl.DataFrame:
-    """Return a daily station variable with every bronze column stored as text."""
+    """Return a daily station variable with every bronze column stored as text.
+
+    When ``cache_dir`` is provided, each monthly batch is written to its own
+    Parquet file so an interrupted download resumes from the completed months.
+    """
     columns = (*COLUMNS[:-2], value_alias, "n_lecturas")
-    rows: list[dict[str, Any]] = []
-    for start, end in monthly_ranges(start_date, end_date):
-        query = IdeamQuery(dataset_id, tuple(departments), start, end)
+    schema = dict.fromkeys(columns, pl.Utf8)
+    ranges = monthly_ranges(start_date, end_date)
+    department_tuple = tuple(departments)
+    if cache_dir is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def fetch(interval: tuple[date, date]) -> pl.DataFrame:
+        start, end = interval
+        cache_file = None
+        if cache_dir is not None:
+            cache_file = cache_dir / f"{start.isoformat()}_{end.isoformat()}.parquet"
+            if cache_file.is_file():
+                return pl.read_parquet(cache_file)
+        query = IdeamQuery(dataset_id, department_tuple, start, end)
         batch = download(
             query,
             opener=opener,
@@ -182,10 +201,23 @@ def download_daily_variable(
             aggregation=aggregation,
             value_alias=value_alias,
         )
-        log.info("IDEAM %s to %s: %s rows", start, end, len(batch))
-        rows.extend(batch)
-    records = [{c: _to_text(f.get(c)) for c in columns} for f in rows]
-    return pl.DataFrame(records, schema=dict.fromkeys(columns, pl.Utf8))
+        records = [{c: _to_text(f.get(c)) for c in columns} for f in batch]
+        frame = pl.DataFrame(records, schema=schema)
+        if cache_file is not None:
+            frame.write_parquet(cache_file)
+        return frame
+
+    if workers <= 1:
+        frames = [fetch(interval) for interval in ranges]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            frames = list(executor.map(fetch, ranges))
+
+    for (start, end), frame in zip(ranges, frames, strict=True):
+        log.info("IDEAM %s to %s: %s rows", start, end, frame.height)
+    if not frames:
+        return pl.DataFrame(schema=schema)
+    return pl.concat(frames)
 
 
 def download_daily_precipitation(

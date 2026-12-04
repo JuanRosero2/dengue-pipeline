@@ -86,6 +86,7 @@ def download_ideam_variable(
     *,
     start_date: date | None = None,
     end_date: date,
+    workers: int = 1,
 ) -> Path:
     """Download one IDEAM variable for the active scope."""
     try:
@@ -96,6 +97,7 @@ def download_ideam_variable(
         ) from error
     if start_date is None:
         start_date = PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE
+    destination: Path = getattr(paths, path_attribute)
     data = ideam.download_daily_variable(
         IDEAM_DATASETS[dataset_key],
         departments_for(paths.scope).values(),
@@ -103,8 +105,9 @@ def download_ideam_variable(
         end_date,
         aggregation=aggregation,
         value_alias=value_alias,
+        workers=workers,
+        cache_dir=destination.parent / "_cache",
     )
-    destination: Path = getattr(paths, path_attribute)
     destination.parent.mkdir(parents=True, exist_ok=True)
     data.write_parquet(destination, compression="zstd")
     log.info("IDEAM %s saved to %s (%s rows)", variable, destination, data.height)

@@ -43,7 +43,7 @@ prepare-sivigila-national: ## Prepare downloaded microdata into one national Par
 	uv run dengue-pipeline --scope national prepare-sivigila
 
 download-ideam-national: ## Download national rainfall, temperature and humidity
-	uv run dengue-pipeline --scope national download-ideam --variable all
+	uv run dengue-pipeline --scope national download-ideam --variable all --workers 4
 
 format: ## Format and autofix Python and SQL
 	uv run ruff format .

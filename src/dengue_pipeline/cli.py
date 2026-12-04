@@ -84,7 +84,11 @@ def _cmd_download_ideam(args: argparse.Namespace, paths: Paths) -> int:
     )
     for variable in variables:
         path = download_ideam_variable(
-            paths, variable, start_date=start_date, end_date=args.end_date
+            paths,
+            variable,
+            start_date=start_date,
+            end_date=args.end_date,
+            workers=args.workers,
         )
         print(f"{variable.capitalize()} saved to {path}")
     return 0
@@ -187,6 +191,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     download.add_argument("--start-date", type=date.fromisoformat, default=None)
     download.add_argument("--end-date", type=date.fromisoformat, default=date.today())
+    download.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Parallel monthly requests (use 2-4 for national downloads).",
+    )
     download.set_defaults(func=_cmd_download_ideam)
 
     divipola = sub.add_parser("download-divipola", help="Download national DIVIPOLA references.")
