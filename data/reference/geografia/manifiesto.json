@@ -1,0 +1,36 @@
+{
+  "extracted_at": "2026-12-04T20:58:26+00:00",
+  "files": {
+    "divipola_nacional.csv": {
+      "source": "DANE - DIVIPOLA (datos.gov.co)",
+      "url": "https://www.datos.gov.co/resource/gdxc-w37w.json",
+      "rows": 1122,
+      "sha256": "abc2608f58363cfadfdf91a56a53b944d2aa7784e200aa742c8171a2733da081"
+    },
+    "mgn2025_municipios.geojson": {
+      "source": "DANE - MGN 2025, capa Municipio",
+      "url": "https://portalgis.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/317",
+      "features": 1122,
+      "crs": "EPSG:4326",
+      "simplification_degrees": 0.001,
+      "sha256": "2592615d9d6906016445a75ced772d17e192820fb025022e3b6ed731da4a9362"
+    },
+    "mgn2025_departamentos.geojson": {
+      "source": "DANE - MGN 2025, capa Departamento",
+      "url": "https://portalgis.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/319",
+      "features": 33,
+      "crs": "EPSG:4326",
+      "simplification_degrees": 0.002,
+      "sha256": "55754fe949b880cef6d065caa4ccc03da447519ebb322fd8b059f957a5ff0b40"
+    },
+    "poblacion_municipal_dane.parquet": {
+      "source": "DANE - Proyecciones de población municipal por área",
+      "urls": [
+        "https://www.dane.gov.co/files/censo2018/proyecciones-de-poblacion/Municipal/PPED-AreaMun-2018-2042_VP.xlsx",
+        "https://www.dane.gov.co/files/censo2018/proyecciones-de-poblacion/Municipal/DCD-area-proypoblacion-Mun-2005-2017_VP.xlsx"
+      ],
+      "rows": 127983,
+      "sha256": "ac9fbb4ea09b6ba85b301d7410c8c6bbc1721494b2372be04c5bc045e210a46b"
+    }
+  }
+}

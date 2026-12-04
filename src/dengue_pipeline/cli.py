@@ -12,7 +12,7 @@ from pathlib import Path
 from dengue_pipeline import quality, warehouse
 from dengue_pipeline.config import PILOT_DEPARTMENTS, PILOT_START_DATE, Paths
 from dengue_pipeline.extract import bulletin, sivigila
-from dengue_pipeline.pipeline import download_ideam, run_pipeline
+from dengue_pipeline.pipeline import download_geography, download_ideam, run_pipeline
 
 
 def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
@@ -29,7 +29,7 @@ def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     print(f"SIVIGILA origin: {summary.sivigila_origin}\n")
     for result in summary.checks:
         print(f"  {result}")
-    for path in summary.exports:
+    for path in [*summary.exports, *summary.geography_exports]:
         print(f"\nExported: {path.relative_to(paths.root)}")
     return 0 if summary.ok else 1
 
@@ -63,6 +63,15 @@ def _cmd_prepare_sivigila(args: argparse.Namespace, paths: Paths) -> int:
 def _cmd_download_ideam(args: argparse.Namespace, paths: Paths) -> int:
     path = download_ideam(paths, start_date=args.start_date, end_date=args.end_date)
     print(f"Precipitation saved to {path}")
+    return 0
+
+
+def _cmd_download_geography(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_geography(paths)
+    for name, entry in manifest["files"].items():
+        size = entry.get("rows", entry.get("features"))
+        print(f"  {name:<36} {size:>8,}")
+    print(f"Geografía guardada en {paths.geography.relative_to(paths.root)}")
     return 0
 
 
@@ -105,6 +114,12 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--start-date", type=date.fromisoformat, default=PILOT_START_DATE)
     download.add_argument("--end-date", type=date.fromisoformat, default=date.today())
     download.set_defaults(func=_cmd_download_ideam)
+
+    download_geo = sub.add_parser(
+        "download-geography",
+        help="Download national DIVIPOLA, MGN 2025 boundaries and DANE population (T05).",
+    )
+    download_geo.set_defaults(func=_cmd_download_geography)
 
     read_bulletin = sub.add_parser("bulletin", help="Extract the dengue table from a PDF.")
     read_bulletin.add_argument("pdf", type=Path)

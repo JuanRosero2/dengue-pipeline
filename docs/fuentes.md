@@ -92,3 +92,39 @@ documenta las columnas de los microdatos.
 * `data/reference/entidades_territoriales_piloto.csv`: las 5 entidades del piloto y qué
   municipios son distritos.
 * `data/reference/alias_municipios_ideam.csv`: nombres del IDEAM que no coinciden con DIVIPOLA.
+
+## 6. Geografía nacional · DANE (tarea T05)
+
+Base territorial del producto: catálogo, polígonos para el mapa y población. Todo se
+descarga con un comando (requiere internet, unos 35 s) y queda versionado en
+`data/reference/geografia/`, así que el pipeline sigue funcionando sin conexión:
+
+```bash
+uv run dengue-pipeline download-geography
+uv run dengue-pipeline run
+```
+
+`manifiesto.json` registra, para cada archivo, la URL, la fecha de extracción, el número de
+filas y su SHA-256 (una prueba verifica que los archivos no cambien sin actualizarlo).
+
+| Archivo | Fuente | Contenido |
+|---|---|---|
+| `divipola_nacional.csv` | DIVIPOLA, [`gdxc-w37w`](https://www.datos.gov.co/resource/gdxc-w37w.json) | 1 122 entidades de 33 departamentos (incluye Bogotá D.C.): 1 103 municipios, 18 áreas no municipalizadas y 1 isla. Campos y valores originales |
+| `mgn2025_municipios.geojson` | [MGN 2025, capa 317](https://portalgis.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/317) | 1 122 polígonos municipales en WGS84 (EPSG:4326), simplificados a 0,001° (≈110 m), 4,7 MB |
+| `mgn2025_departamentos.geojson` | [MGN 2025, capa 319](https://portalgis.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/FeatureServer/319) | 33 polígonos departamentales, simplificados a 0,002° |
+| `poblacion_municipal_dane.parquet` | [Proyecciones de población del DANE](https://www.dane.gov.co/index.php/estadisticas-por-tema/demografia-y-poblacion/proyecciones-de-poblacion) | Filas de los Excel `PPED-AreaMun-2018-2042_VP.xlsx` (actualizado el 30 de julio de 2025) y `DCD-area-proypoblacion-Mun-2005-2017_VP.xlsx`, con sus columnas originales y `archivo_fuente` |
+
+| Trampa | Evidencia y solución |
+|---|---|
+| El servicio de polígonos no pagina | `resultOffset` devuelve error 400. Se piden los polígonos **departamento por departamento** (máximo 2 000 por consulta) |
+| Los polígonos completos pesan demasiado | Solo el Valle pesa 7 MB sin simplificar. `maxAllowableOffset` en el servidor lo deja en 146 KB sin perder ningún polígono |
+| El encabezado del Excel cambia de fila | Fila 6 en un archivo y fila 7 en el otro: se busca por las etiquetas `DP, DPNOM, MPIO, DPMP, AÑO` |
+| Las columnas cambian de orden y de nombre | 2018-2042: `MPIO, DPMP, …, TOTAL`; 2005-2017: `DPMP, MPIO, …, Población`. Se leen por nombre, no por posición. `MPIO` es el código y `DPMP` el nombre en ambos |
+| Dos series de proyección distintas | 2018-2042 se basa en el censo 2018; 2005-2017 es la serie anterior. Hay un salto entre 2017 y 2018 (Cali: 2 205 615 → 2 227 649). `projection_series` dice de cuál sale cada año |
+| **Población 0 en años en que el municipio no existía** | Nuevo Belén de Bajirá (27493, creado en 2022) vale 0 de 2018 a 2023; Norosí, Guachené, San José de Uré y Tuchín valen 0 en 2005-2007. Un total de 0 se convierte en `NULL` para no dividir tasas por cero (17 filas) |
+| Un código del DANE que ya no está en el catálogo | Mapiripana (94663, Guainía) aparece en las proyecciones pero no en DIVIPOLA ni en el MGN 2025. Se excluye y el control de calidad lo reporta |
+| Un municipio nuevo sin la serie anterior | Nuevo Belén de Bajirá no aparece en el archivo 2005-2017: sin población en 2016 y 2017 |
+| Coordenadas con coma decimal | Igual que el DIVIPOLA del piloto (`-74,815546`) |
+
+Verificado: DIVIPOLA y MGN 2025 coinciden uno a uno (1 122 códigos, sin huérfanos), y en las
+42 661 combinaciones municipio × año la cabecera más el área rural suman exactamente el total.
