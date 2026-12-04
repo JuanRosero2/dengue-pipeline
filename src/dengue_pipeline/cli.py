@@ -18,7 +18,12 @@ from dengue_pipeline.config import (
     departments_for,
 )
 from dengue_pipeline.extract import bulletin, sivigila
-from dengue_pipeline.pipeline import download_geography, download_ideam, run_pipeline
+from dengue_pipeline.pipeline import (
+    download_geography,
+    download_hospitals,
+    download_ideam,
+    run_pipeline,
+)
 
 
 def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
@@ -35,7 +40,7 @@ def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     print(f"SIVIGILA origin: {summary.sivigila_origin}\n")
     for result in summary.checks:
         print(f"  {result}")
-    for path in [*summary.exports, *summary.geography_exports]:
+    for path in [*summary.exports, *summary.geography_exports, *summary.hospital_exports]:
         print(f"\nExported: {path.relative_to(paths.root)}")
     return 0 if summary.ok else 1
 
@@ -79,6 +84,14 @@ def _cmd_download_geography(_args: argparse.Namespace, paths: Paths) -> int:
         size = entry.get("rows", entry.get("features"))
         print(f"  {name:<36} {size:>8,}")
     print(f"Geografía guardada en {paths.geography.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_hospitals(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_hospitals(paths)
+    for name, entry in manifest["files"].items():
+        print(f"  {name:<36} {entry['rows']:>8,} sedes")
+    print(f"Hospitales guardados en {paths.hospitals.relative_to(paths.root)}")
     return 0
 
 
@@ -133,6 +146,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download national DIVIPOLA, MGN 2025 boundaries and DANE population (T05).",
     )
     download_geo.set_defaults(func=_cmd_download_geography)
+
+    download_hosp = sub.add_parser(
+        "download-hospitals",
+        help="Download SISPRO/REPS sites with installed beds and coordinates (T06).",
+    )
+    download_hosp.set_defaults(func=_cmd_download_hospitals)
 
     read_bulletin = sub.add_parser("bulletin", help="Extract the dengue table from a PDF.")
     read_bulletin.add_argument("pdf", type=Path)
