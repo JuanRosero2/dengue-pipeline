@@ -302,6 +302,19 @@ class Paths:
         return self.sivigila_aggregate.parent / "manifiesto.json"
 
     @property
+    def sivigila_microdata_aggregates(self) -> Path:
+        """Counts aggregated from the national microdata (task T01), committed."""
+        return self.data / "raw" / "sivigila" / "microdatos_agregados"
+
+    @property
+    def municipality_monthly_counts(self) -> Path:
+        return self.sivigila_microdata_aggregates / "casos_municipio_mes.parquet"
+
+    @property
+    def facility_monthly_counts(self) -> Path:
+        return self.sivigila_microdata_aggregates / "hospitalizados_sede_mes.parquet"
+
+    @property
     def climate(self) -> Path:
         """Open-Meteo climate (task T04), committed for every scope."""
         return self.data / "raw" / "clima"

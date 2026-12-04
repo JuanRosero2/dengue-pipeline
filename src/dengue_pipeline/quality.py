@@ -389,71 +389,87 @@ def climate_plausible(con: duckdb.DuckDBPyConnection) -> CheckResult:
 
 
 def monthly_cases_reconcile(con: duckdb.DuckDBPyConnection) -> CheckResult:
-    """Gold must keep every in-catalog case; excluded rows are reported with the reason."""
-    kept = _scalar(con, "SELECT sum(cases) FROM silver.sivigila_aggregate_weekly WHERE in_catalog")
+    """Gold keeps every microdata case of a catalog municipality; the rest is reported."""
+    kept = _scalar(
+        con,
+        """
+        SELECT sum(c.cases) FROM silver.microdata_municipality_month AS c
+        SEMI JOIN silver.national_municipalities USING (municipality_code)
+        WHERE c.month_start BETWEEN DATE '2016-01-01' AND DATE '2025-12-01'
+        """,
+    )
     gold = _scalar(con, "SELECT sum(total_cases) FROM gold.municipality_monthly_cases")
     foreign = _scalar(
-        con, "SELECT sum(cases) FROM silver.sivigila_aggregate_weekly WHERE is_foreign"
+        con, "SELECT sum(cases) FROM silver.microdata_municipality_month WHERE is_foreign"
     )
     unknown = _codes(
         con,
         """
-        SELECT DISTINCT municipality_code FROM silver.sivigila_aggregate_weekly
-        WHERE NOT in_catalog AND NOT is_foreign ORDER BY 1
+        SELECT DISTINCT municipality_code FROM silver.microdata_municipality_month
+        ANTI JOIN silver.national_municipalities USING (municipality_code)
+        WHERE NOT is_foreign ORDER BY 1
         """,
     )
-    unknown_cases = _scalar(
+    outside = _scalar(
         con,
         """
-        SELECT sum(cases) FROM silver.sivigila_aggregate_weekly
-        WHERE NOT in_catalog AND NOT is_foreign
+        SELECT sum(cases) FROM silver.microdata_municipality_month
+        WHERE month_start NOT BETWEEN DATE '2016-01-01' AND DATE '2025-12-01'
         """,
     )
     return CheckResult(
-        "Casos mensuales cuadran con SIVIGILA",
+        "Casos mensuales cuadran con los microdatos",
         kept == gold and gold > 0,
-        f"{gold} casos en gold = {kept} en silver; excluidos: {foreign} importados "
-        f"(departamento 01) y {unknown_cases} con código fuera del catálogo "
-        f"({_sample(unknown) or 'ninguno'})",
+        f"{gold} casos en gold = {kept} en microdatos; excluidos: {foreign} importados, "
+        f"códigos fuera del catálogo: {_sample(unknown) or 'ninguno'}, "
+        f"{outside} con inicio de síntomas fuera de 2016-2025",
     )
 
 
-def monthly_cases_vs_microdata(con: duckdb.DuckDBPyConnection) -> CheckResult:
-    """Measure the week-to-month approximation against exact notification dates.
-
-    The pilot microdata (Valle del Cauca and Atlántico, 2024) has the notification date of
-    each case; the aggregate only has its epidemiological week.
-    """
+def monthly_cases_vs_aggregate(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Compare yearly totals per municipality with the official INS aggregate (2022-2024)."""
     rows = con.execute(
         """
-        WITH exact AS (
-            SELECT municipality_code,
-                   cast(date_trunc('month', notification_date) AS DATE) AS month_start,
-                   count(*) AS cases
-            FROM silver.sivigila_cases
-            WHERE epi_year = 2024 AND event_code IN ('210', '220')
-              AND notification_date IS NOT NULL
-            GROUP BY ALL
+        WITH agg AS (
+            SELECT municipality_code, epi_year AS year, sum(cases) AS cases
+            FROM silver.sivigila_aggregate_weekly WHERE in_catalog GROUP BY ALL
         ),
-        approx AS (
-            SELECT municipality_code, month_start, total_cases AS cases
-            FROM gold.municipality_monthly_cases
-            WHERE year = 2024 AND department_code IN ('76', '08')
+        micro AS (
+            SELECT municipality_code, year, sum(total_cases) AS cases
+            FROM gold.municipality_monthly_cases WHERE year BETWEEN 2022 AND 2024
+            GROUP BY ALL
         )
-        SELECT sum(abs(coalesce(a.cases, 0) - coalesce(e.cases, 0))),
-               sum(coalesce(e.cases, 0)),
-               sum(coalesce(a.cases, 0))
-        FROM approx AS a
-        FULL JOIN exact AS e USING (municipality_code, month_start)
+        SELECT sum(abs(coalesce(a.cases, 0) - coalesce(m.cases, 0))), sum(a.cases),
+               sum(m.cases)
+        FROM agg AS a FULL JOIN micro AS m USING (municipality_code, year)
         """
     ).fetchall()
-    abs_diff, exact_total, approx_total = (int(v or 0) for v in rows[0])
-    share = abs_diff / exact_total if exact_total else 0.0
+    diff, agg_total, micro_total = (int(v or 0) for v in rows[0])
+    share = diff / agg_total if agg_total else 1.0
     return CheckResult(
-        "Meses por semana vs. fecha exacta (piloto 2024)",
-        share <= 0.15,
-        f"diferencia absoluta {abs_diff} de {exact_total} casos ({share:.1%}); "
-        f"totales anuales {approx_total} vs {exact_total}",
+        "Microdatos vs. agregado oficial INS 2022-2024",
+        share <= 0.02,
+        f"diferencia absoluta por municipio y año: {diff} de {agg_total} ({share:.2%}); "
+        f"totales {micro_total} vs {agg_total} (calendario vs. año epidemiológico)",
+        critical=False,
+    )
+
+
+def facility_hospitalizations_match(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Share of hospitalized cases notified by a REPS site with installed beds."""
+    rows = con.execute(
+        """
+        SELECT sum(total_hospitalized) FILTER (WHERE in_reps_with_beds),
+               sum(total_hospitalized), count(DISTINCT facility_id)
+        FROM gold.facility_monthly_hospitalizations
+        """
+    ).fetchall()
+    matched, total, sites = (int(v or 0) for v in rows[0])
+    share = matched / total if total else 0.0
+    return CheckResult(
+        "Hospitalizados notificados por sedes con camas",
+        share >= 0.8,
+        f"{share:.1%} de {total} hospitalizados ({sites} sedes notificadoras)",
         critical=False,
     )
 
@@ -476,7 +492,8 @@ CHECKS = (
     climate_coverage,
     climate_plausible,
     monthly_cases_reconcile,
-    monthly_cases_vs_microdata,
+    monthly_cases_vs_aggregate,
+    facility_hospitalizations_match,
 )
 
 

@@ -20,6 +20,7 @@ from dengue_pipeline.config import (
 )
 from dengue_pipeline.extract import bulletin, references, sivigila, sivigila_portal
 from dengue_pipeline.pipeline import (
+    aggregate_sivigila_microdata,
     download_climate,
     download_geography,
     download_hospitals,
@@ -131,6 +132,17 @@ def _cmd_download_climate(args: argparse.Namespace, paths: Paths) -> int:
     for name, entry in manifest["files"].items():
         print(f"  {name:<36} {entry['rows']:>8,}")
     print(f"Clima guardado en {paths.climate.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_aggregate_sivigila(args: argparse.Namespace, paths: Paths) -> int:
+    files = [Path(f) for f in args.files] or sorted(
+        Paths.from_root(paths.root, scope="national").sivigila.glob("Datos_*_2[12]0.xlsx")
+    )
+    manifest = aggregate_sivigila_microdata(paths, files)
+    for name, entry in manifest["files"].items():
+        print(f"  {name:<36} {entry['rows']:>8,} filas")
+    print(f"{len(manifest['source_files'])} archivos de microdatos agregados (no se versionan).")
     return 0
 
 
@@ -266,6 +278,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=CLIMATE_PRIORITY_LIMIT, help="Priority municipalities."
     )
     download_clim.set_defaults(func=_cmd_download_climate)
+
+    aggregate = sub.add_parser(
+        "aggregate-sivigila",
+        help="Aggregate local SIVIGILA microdata into monthly counts (T01).",
+    )
+    aggregate.add_argument(
+        "files", nargs="*", help="Datos_AAAA_EEE.xlsx files (default: datasets/sivigila/)."
+    )
+    aggregate.set_defaults(func=_cmd_aggregate_sivigila)
 
     download_agg = sub.add_parser(
         "download-sivigila-aggregate",

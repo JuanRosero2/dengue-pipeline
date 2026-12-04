@@ -172,23 +172,42 @@ municipio). **Llave:** `municipality_code` + `month_start`. Origen: `docs/fuente
 Los municipios que no están entre los prioritarios no tienen filas: en el producto deben
 mostrarse como "sin datos climáticos", nunca con ceros.
 
-## Casos mensuales (tarea T02)
+## Casos y hospitalizaciones mensuales (tareas T01 y T02)
 
 ### `gold.municipality_monthly_cases`
 
-Una fila por municipio del catálogo (1 122) y mes, de 2022-01 a 2024-12 (36 meses).
-**Llave:** `municipality_code` + `month_start`. Origen: `docs/fuentes.md`, sección 9.
+Una fila por municipio del catálogo (1 122) y mes, de 2016-01 a 2025-12 (120 meses),
+construida con los microdatos del INS. **Llave:** `municipality_code` + `month_start`.
+Origen: `docs/fuentes.md`, sección 10.
 
 | Columna | Tipo | Descripción |
 |---|---|---|
 | `municipality_code`, `department_code` | texto | Códigos DIVIPOLA (municipio de **ocurrencia**) |
-| `year`, `month`, `month_start` | entero / fecha | Mes calendario al que se asignan las semanas (por su miércoles) |
-| `epi_weeks` | entero | Semanas epidemiológicas que caen en el mes (4 o 5) |
-| `dengue_cases` | entero | Notificaciones de dengue (evento 210) |
-| `severe_dengue_cases` | entero | Notificaciones de dengue grave (evento 220) |
+| `year`, `month`, `month_start` | entero / fecha | Mes calendario de **inicio de síntomas** |
+| `dengue_cases` | entero | Casos de dengue (evento 210) |
+| `severe_dengue_cases` | entero | Casos de dengue grave (evento 220) |
 | `total_cases` | entero | Suma de ambos eventos |
+| `hospitalized_cases` | entero | Casos marcados como hospitalizados (`pac_hos = 1`), en el mes de inicio de síntomas |
 | `population` | entero | Población DANE del año (T05); vacía si el municipio no existía |
 | `incidence_per_100k` | decimal | `total_cases` por 100 000 habitantes |
-| `case_source` | texto | `SIVIGILA agregado (semana de notificación, ocurrencia)` |
+| `case_source` | texto | `SIVIGILA microdatos (mes de inicio de síntomas, ocurrencia)` |
 
-No son hospitalizaciones ni pacientes por hospital: son casos notificados del municipio.
+En años cerrados, 0 casos es un conteo real. No son pacientes por hospital.
+
+### `gold.facility_monthly_hospitalizations`
+
+Una fila por sede notificadora y mes de hospitalización con al menos un hospitalizado
+(65 218 filas, 3 066 sedes, 432 336 hospitalizados, 2016-2025).
+**Llave:** `facility_id` + `month_start`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id` | texto | Código de 12 dígitos (`cod_pre` + `cod_sub`), igual a `gold.health_facilities.facility_id` |
+| `month_start`, `year`, `month` | fecha / entero | Mes de la fecha de hospitalización (`fec_hos`) |
+| `dengue_hospitalized`, `severe_dengue_hospitalized`, `total_hospitalized` | entero | Hospitalizados notificados por la sede |
+| `facility_name`, `provider_name`, `registered_beds` | texto / entero | Datos REPS de la sede, si está entre las sedes con camas |
+| `municipality_code` | texto | Municipio de la sede (REPS o los 5 primeros dígitos del código) |
+| `in_reps_with_beds` | booleano | La sede está en `gold.health_facilities` (88,5 % de los hospitalizados) |
+
+Un mes sin fila significa que la sede no notificó hospitalizados ese mes. Son
+**hospitalizaciones notificadas por la sede**, no ingresos confirmados ni camas ocupadas.
