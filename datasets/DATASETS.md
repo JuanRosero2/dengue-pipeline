@@ -162,14 +162,9 @@ descargada.
 
 ### Hospitales y capacidad instalada
 
-Aún no forma parte de este repositorio. Cuando el equipo entregue los datos de REPS o de
-capacidad instalada, se guardarán en `datasets/futuro_hospitales/` y se unirán por
-`municipality_code` usando el contrato de `docs/esquema_datos.md`.
-
-- **Fuente prevista:** REPS (Socrata `s2ru-bqt6` o `fa2g-cdft`) y datos georreferenciados
-  de sedes.
-- **Nota:** el pipeline no inventará coordenadas ni capacidad; si faltan, quedarán vacías
-  y documentadas.
+Ya forman parte del repositorio: `data/reference/hospitales/sispro_sedes_con_camas.csv`
+(1.819 sedes con camas, REPS vía SISPRO, corte 2023). Detalle en
+[`docs/fuentes.md`](../docs/fuentes.md), sección 7.
 
 ## Regenerar las descargas
 
