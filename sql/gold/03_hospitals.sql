@@ -2,7 +2,22 @@
 -- municipality_capacity.*; see docs/diccionario_de_datos.md.
 -- Registered beds are installed capacity in REPS, not operating or available beds.
 
+-- A coordinate shared by five or more sites of at least three providers is a city
+-- reference point, not an address: Barranquilla puts 36 different clinics on one point,
+-- Cartagena 26, Santa Marta 10 and Cali 6. A point rounded to whole arc-minutes in both
+-- axes (e.g. 7.28333, -75.01667 = 7°17', 75°01') is a gazetteer value, not an address:
+-- Anorí's hospital lands 25 km from town. OpenStreetMap results are never generic.
 CREATE OR REPLACE TABLE gold.health_facilities AS
+WITH shared_points AS (
+    SELECT
+        round(latitude, 5) AS lat5,
+        round(longitude, 5) AS lon5
+    FROM silver.health_facilities
+    WHERE latitude IS NOT NULL AND location_method IS DISTINCT FROM 'OpenStreetMap (Nominatim)'
+    GROUP BY ALL
+    HAVING count(*) >= 5 AND count(DISTINCT provider_id) >= 3
+)
+
 SELECT
     f.facility_id,
     f.provider_id,
@@ -35,12 +50,22 @@ SELECT
         WHEN
             abs(f.latitude - m.latitude) > 0.5 OR abs(f.longitude - m.longitude) > 0.5
             THEN 'lejos del municipio'
+        WHEN
+            sp.lat5 IS NOT NULL
+            OR (
+                abs(f.latitude * 60 - round(f.latitude * 60)) < 0.002
+                AND abs(f.longitude * 60 - round(f.longitude * 60)) < 0.002
+                AND f.location_method IS DISTINCT FROM 'OpenStreetMap (Nominatim)'
+            )
+            THEN 'punto genérico'
         ELSE 'precisa'
     END AS location_quality,
     f.reps_date
 FROM silver.health_facilities AS f
 LEFT JOIN silver.national_municipalities AS m
     ON f.municipality_code = m.municipality_code
+LEFT JOIN shared_points AS sp
+    ON round(f.latitude, 5) = sp.lat5 AND round(f.longitude, 5) = sp.lon5
 ORDER BY f.facility_id;
 
 -- Installed beds per municipality, for every catalog municipality (0 sites -> 0 beds is a

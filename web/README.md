@@ -33,7 +33,7 @@ uv run python -m dengue_pipeline.catchment_web
 
 Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
 "estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
-3D todavía no dibuja el área.
+3D dibuja la misma área ("Ver área de alcance en el mapa").
 
 **Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
 cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
@@ -84,13 +84,29 @@ uv run python -m dengue_pipeline.forecast_web                    # escribe forec
 - **Diciembre de 2026 a noviembre de 2027:** pronóstico, con su horizonte, modelo, rango y
   estado ("disponible" o "con advertencia"). Los meses sin evaluar no se ofrecen.
 
-**Reportes.** "Crear reporte" genera el reporte del nivel en el que estás (Colombia,
-departamento, municipio u hospital) para el periodo elegido. Abre una vista previa con el
-botón "Guardar como PDF o imprimir"; el nombre del archivo es, por ejemplo,
-`DengueReady_Valle-del-Cauca_2027-04`. La tabla principal también se descarga en CSV.
+**Reportes.** La sección "Generar reporte" (abajo, enlace "Reportes" del menú) tiene su
+propio alcance (Colombia, por departamento, por municipio o por ciudad: Bogotá, capitales
+de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo y Mompox),
+lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
+reporte es un informe técnico formal: membrete con el logo, código de documento (por
+ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
+firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+(si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
+descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
+el mismo membrete.
 
-**Mapa de hospitales.** Los marcadores se dibujan en píxeles y se agrupan con un número
-cuando se tocan. Al acercar se separan; un grupo en un mismo edificio abre la lista de
-sedes. Las coordenadas salen de `catchment.js` (REPS más OpenStreetMap). Las sedes
-ubicadas en el centro del municipio se ven translúcidas y su ficha dice "ubicación
-aproximada".
+**Gráficas según etiqueta.** Debajo de "Generar reporte", para el mismo lugar y periodo:
+mes (últimos 12 con dato), año, subdivisión territorial, incidencia por 100.000 hab.,
+hospitales, sexo, edad, gravedad y lluvia. Las cifras se calculan en la página con los datos
+cargados; sexo, edad y gravedad suman los casos de 2025 notificados por las sedes con camas
+del territorio (los grupos con menos de 5 casos en una sede no se suman). Las gráficas
+agregadas entran al reporte en "Gráficas complementarias".
+
+**Mapa de hospitales.** El 2D usa Leaflet con teselas de OpenStreetMap (calles y barrios
+al acercar) y un pin azul con cruz anclado por la punta en las coordenadas de la sede; los
+pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre en abanico.
+Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del
+municipio, en un punto compartido por muchas clínicas o con coordenadas redondeadas a
+minutos de arco (`punto genérico`) quedan en el listado con "Ubicación exacta pendiente".
+El 3D sigue las mismas reglas: sedes solo en su punto real, una columna por departamento en
+la vista nacional y grupos por zona en la departamental.

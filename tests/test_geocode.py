@@ -71,3 +71,47 @@ def test_a_point_outside_the_municipality_is_never_accepted() -> None:
     result = geocode.geocode_site({**SITE, "address": None}, SQUARE, search)
     assert result["status"] == "fuera del municipio"
     assert result["latitude"] is None
+
+
+def test_rerun_keeps_sites_already_placed(tmp_path: Any, monkeypatch: Any) -> None:
+    """A site placed by OSM stops being a target; its cached answer must survive a rerun."""
+    import polars as pl
+
+    from dengue_pipeline.config import Paths
+
+    paths = Paths.from_root(tmp_path)
+    paths.gold.mkdir(parents=True)
+    paths.hospitals.mkdir(parents=True)
+    pl.DataFrame(
+        {
+            "facility_id": ["A", "B"],
+            "municipality_code": ["76001", "76001"],
+            "facility_name": ["Clínica A", "Clínica B"],
+            "address": ["", ""],
+            "municipality_name": ["SANTIAGO DE CALI", "SANTIAGO DE CALI"],
+            "location_quality": ["precisa", "centro del municipio"],
+        }
+    ).write_parquet(paths.gold / "health_facilities.parquet")
+    pl.DataFrame({"municipality_code": ["76001"], "department_name": ["VALLE"]}).write_parquet(
+        paths.gold / "municipalities.parquet"
+    )
+    cached = {
+        "facility_id": "A",
+        "municipality_code": "76001",
+        "status": "ubicada",
+        "latitude": "3.4",
+        "longitude": "-76.5",
+        "query": "q",
+        "osm_name": "n",
+        "geocoded_at": "2026-12-05",
+    }
+    geocode._write(paths.hospitals / "geocodificacion_osm.csv", [cached])
+    monkeypatch.setattr(geocode, "load_polygons", lambda _path: {})
+
+    def search(_query: str) -> list[dict[str, Any]]:
+        return []
+
+    target = geocode.run(paths, search=search)
+    rows = pl.read_csv(target, infer_schema_length=0)
+    assert rows["facility_id"].to_list() == ["A", "B"]  # A kept although it is not a target
+    assert rows.filter(pl.col("facility_id") == "A")["status"].item() == "ubicada"

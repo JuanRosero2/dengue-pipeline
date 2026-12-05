@@ -91,13 +91,8 @@ def features(filename, code_field, tolerance):
         yield feature["properties"][code_field], point, rings
 
 
-def inset(point):
-    """Draw San Andrés as an enlarged inset near the Caribbean coast."""
-    return (-78.6 + (point[0] + 81.72) * 4, 11.2 + (point[1] - 12.55) * 4)
-
-
-def rounded(rings):
-    return [[[round(x, 3), round(y, 3)] for x, y in r] for r in rings]
+def rounded(rings, digits):
+    return [[[round(x, digits), round(y, digits)] for x, y in r] for r in rings]
 
 
 def main():
@@ -110,20 +105,19 @@ def main():
     for code, point, rings in features("mgn2025_departamentos.geojson", "DPTO_CCDGO", 0.012):
         name = display_name(code, departments[code])
         result[code] = {"c": code, "n": name, "p": point, "r": rings, "m": []}
-    for code, point, rings in features("mgn2025_municipios.geojson", "MPIO_CDPMP", 0.004):
+    # Municipal outlines are drawn over street tiles: about 170 m of simplification.
+    for code, point, rings in features("mgn2025_municipios.geojson", "MPIO_CDPMP", 0.0015):
         town = {"c": code, "n": display_name(code, towns[code]), "p": point, "r": rings}
         result[code[:2]]["m"].append(town)
     result = list(result.values())
+    # Every territory stays in its real position (San Andrés included): the map has a
+    # real basemap underneath, so an enlarged inset would sit on top of the wrong place.
     for department in result:
-        if department["c"] == "88":
-            department["r"] = [[inset(p) for p in r] for r in department["r"]]
-            department["p"] = inset(department["p"])
-            for town in department["m"]:
-                town["r"] = [[inset(p) for p in r] for r in town["r"]]
-                town["p"] = inset(town["p"])
-        for item in [department, *department["m"]]:
-            item["r"] = rounded(item["r"])
-            item["p"] = [round(item["p"][0], 3), round(item["p"][1], 3)]
+        department["r"] = rounded(department["r"], 3)
+        department["p"] = [round(department["p"][0], 4), round(department["p"][1], 4)]
+        for town in department["m"]:
+            town["r"] = rounded(town["r"], 4)
+            town["p"] = [round(town["p"][0], 4), round(town["p"][1], 4)]
     target = Path(__file__).with_name("geo.js")
     payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     target.write_text(f"window.GEO={payload};\n", encoding="utf-8")

@@ -40,7 +40,7 @@ log = logging.getLogger(__name__)
 URL = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "health-facility-geocoder/1.0 (open data research)"
 #: Sites to geocode, by gold.health_facilities.location_quality.
-TARGETS = ("centro del municipio", "lejos del municipio", "sin coordenadas")
+TARGETS = ("centro del municipio", "lejos del municipio", "sin coordenadas", "punto genérico")
 FIELDS = (
     "facility_id",
     "municipality_code",
@@ -176,11 +176,13 @@ def run(paths: Paths, *, search: Searcher = _search, limit: int | None = None) -
     polygons = load_polygons(paths.municipality_boundaries)
     target = paths.hospitals / "geocodificacion_osm.csv"
     cache = _read_cache(target)
-    rows: list[dict[str, Any]] = []
+    # Keep every cached answer, also for sites that are no longer targets: a site placed by
+    # OpenStreetMap becomes "precisa" and stops being a target, but its coordinates still
+    # come from this file. Dropping it would lose the location on the next run.
+    rows: list[dict[str, Any]] = list(cache.values())
     asked = 0
     for site in sites.iter_rows(named=True):
         if site["facility_id"] in cache:
-            rows.append(cache[site["facility_id"]])
             continue
         if limit is not None and asked >= limit:
             continue

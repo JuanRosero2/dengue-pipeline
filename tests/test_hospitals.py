@@ -148,7 +148,38 @@ def test_location_quality_uses_coordinates(hosp_warehouse: Warehouse) -> None:
     labels = {
         r[0] for r in _rows(con, "SELECT DISTINCT location_quality FROM gold.health_facilities")
     }
-    assert labels <= {"precisa", "centro del municipio", "lejos del municipio", "sin coordenadas"}
+    assert labels <= {
+        "precisa",
+        "centro del municipio",
+        "lejos del municipio",
+        "punto genérico",
+        "sin coordenadas",
+    }
+
+
+def test_generic_points_are_not_precise(hosp_warehouse: Warehouse) -> None:
+    """A point shared by many clinics, or rounded to arc-minutes, is not an address."""
+    _, con = hosp_warehouse
+    shared = _rows(
+        con,
+        """
+        SELECT DISTINCT location_quality FROM gold.health_facilities
+        WHERE round(latitude, 5) IN (
+            SELECT round(latitude, 5) FROM gold.health_facilities
+            WHERE location_method IS DISTINCT FROM 'OpenStreetMap (Nominatim)'
+            GROUP BY ALL HAVING count(DISTINCT provider_id) >= 3 AND count(*) >= 5
+        ) AND location_method IS DISTINCT FROM 'OpenStreetMap (Nominatim)'
+        """,
+    )
+    assert shared == [("punto genérico",)]
+    ((anori,),) = _rows(
+        con,
+        """
+        SELECT location_quality FROM gold.health_facilities
+        WHERE facility_name = 'ESE HOSPITAL SAN JUAN DE DIOS DE ANORI'
+        """,
+    )
+    assert anori == "punto genérico"  # REPS gives 7.28333, -75.01667, 25 km from town
 
 
 def test_capacity_covers_every_municipality(hosp_warehouse: Warehouse) -> None:

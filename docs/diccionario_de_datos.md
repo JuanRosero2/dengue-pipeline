@@ -139,7 +139,7 @@ Una fila por sede con camas instaladas (1 819). **Llave:** `facility_id`.
 | `registered_rooms`, `registered_ambulances` | entero | Salas y ambulancias registradas |
 | `latitude`, `longitude` | decimal | Coordenadas WGS84 |
 | `location_method` | texto | Método declarado por la fuente (puede estar vacío) |
-| `location_quality` | texto | `precisa`, `centro del municipio`, `lejos del municipio` o `sin coordenadas`, calculado comparando con el punto DIVIPOLA. En el mapa, solo `precisa` ubica la sede misma |
+| `location_quality` | texto | `precisa`, `centro del municipio`, `lejos del municipio`, `punto genérico` o `sin coordenadas`, calculado comparando con el punto DIVIPOLA. `punto genérico`: coordenada que comparten 5 o más sedes de al menos 3 prestadores (punto de referencia de la ciudad) o redondeada a minutos de arco en ambos ejes (valor de nomenclátor, no de dirección). En el mapa, solo `precisa` ubica la sede misma; las demás aparecen en el listado como «Ubicación exacta pendiente» |
 | `reps_date` | fecha | Fecha de corte del registro |
 
 ### `gold.municipality_capacity`

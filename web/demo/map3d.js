@@ -2,7 +2,7 @@
 /* 3D view of the current map level. Needs the global THREE (r128).
    Map3D.show({areas, hospitals, frame, link}) draws:
      areas:     {rings, p, height (0-5), color, label, priority, dy (label offset in px), tip, pick}
-     hospitals: {p, size, reach, selected, tip, pick}
+     hospitals: {p, size, reach, selected, label, tip, pick}  (p = the site's own coordinates)
      frame:     [minLon, minLat, maxLon, maxLat]                                      */
 const Map3D = (() => {
   let renderer, scene, camera, host, labelBox, onTip, ready = false;
@@ -73,6 +73,14 @@ const Map3D = (() => {
     return new THREE.CanvasTexture(c);
   }
 
+  /* height of the area under a point, so sites stand on the extruded map, not inside it */
+  function ground(p, meshes){
+    const [x, y] = local(p), caster = ray();
+    caster.set(new THREE.Vector3(x, 5, -y), new THREE.Vector3(0, -1, 0));
+    const hit = caster.intersectObjects(meshes, false)[0];
+    return hit ? hit.point.y : 0;
+  }
+
   function hospital(h){
     const group = new THREE.Group();
     const blue = h.selected ? "#0b2e63" : "#1f6fe0";
@@ -90,7 +98,7 @@ const Map3D = (() => {
     }
     group.add(body);
     const [x, y] = local(h.p);
-    group.position.set(x, 0.021, -y);
+    group.position.set(x, (h.base || 0) + 0.001, -y);
     group.userData = {tip:h.tip, pick:h.pick};
     return group;
   }
@@ -101,7 +109,7 @@ const Map3D = (() => {
       new THREE.MeshBasicMaterial({color:0x2f7ef0, transparent:true, opacity:h.selected ? 0.38 : 0.16, depthWrite:false}));
     const [x, y] = local(h.p);
     disc.rotation.x = -Math.PI / 2;
-    disc.position.set(x, h.selected ? 0.023 : 0.022, -y);
+    disc.position.set(x, (h.base || 0) + (h.selected ? 0.003 : 0.002), -y);
     return disc;
   }
 
@@ -142,9 +150,11 @@ const Map3D = (() => {
     sun.position.set(-1, 2, 1);
     scene.add(sun);
     items = []; names = []; labelBox.innerHTML = "";
+    const meshes = [];
     for (const a of spec.areas){
       const {mesh, edges, depth} = area(a);
       scene.add(mesh, edges);
+      meshes.push(mesh);
       if (a.pick) items.push(mesh);
       if (a.label) addName(a.label, a.p, depth, a.priority ? Infinity : a.rings[0].length, a.dy || 0);
     }
@@ -155,11 +165,14 @@ const Map3D = (() => {
       line.computeLineDistances();
       scene.add(line);
     }
+    scene.updateMatrixWorld(true);
     for (const h of spec.hospitals){
-      scene.add(reach(h));
+      h.base = ground(h.p, meshes);
+      if (h.reach) scene.add(reach(h));
       const group = hospital(h);
       scene.add(group);
       items.push(group);
+      if (h.label) addName(h.label, h.p, h.base + h.size / span * 2.6, h.selected ? Infinity : 0.5, -4);
     }
     angle = 0; tilt = 0.85; distance = 1.5;
     render();
