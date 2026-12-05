@@ -12,7 +12,8 @@ deben escribir datos personales en la frase.
 1. Crear una clave en <https://aistudio.google.com/apikey>, sin activar facturación.
 2. Guardarla en `proxy/.env` (git ignora ese archivo): `GEMINI_API_KEY=la-clave`
 3. Desde la raíz del repositorio: `node --env-file=proxy/.env proxy/dev.js`
-4. En `web/demo/charts.js`, poner `const PROXY_URL = "http://127.0.0.1:8787/api/plan";`
+4. En `web/demo/charts.js`, poner temporalmente
+   `const PROXY_URL = "http://127.0.0.1:8787/api/plan";`
 
 ## Publicar en Vercel
 
@@ -25,10 +26,11 @@ npx vercel env add GEMINI_API_KEY production      # pide la clave
 npx vercel deploy --prod                          # vuelve a publicar con la clave
 ```
 
-Después, poner la dirección publicada (`https://…vercel.app/api/plan`) en `PROXY_URL`.
+La página usa `https://denguemonitor-ia.vercel.app/api/plan` (`PROXY_URL` en `charts.js`).
 `.vercelignore` impide que `.env` se suba.
 
-`GEMINI_MODEL` es opcional (por defecto `gemini-4-hydrogen`).
+`GEMINI_MODEL` es opcional (por defecto `gemini-4-hydrogen`). Si no responde en 8 segundos o falla, se usa
+`gemini-3.5-flash-lite`.
 
 ## Límites
 

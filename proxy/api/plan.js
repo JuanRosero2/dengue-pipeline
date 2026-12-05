@@ -15,6 +15,8 @@ export const DATASETS = {
   hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"]}
 };
 const MODEL = "gemini-4-hydrogen";
+/* used when the first one is overloaded or slow, which happens on the free quota */
+const BACKUP = "gemini-3.5-flash-lite";
 const ORIGINS = ["https://juanrosero2.github.io", "http://127.0.0.1:8000", "http://localhost:8000"];
 export const MAX_REQUEST = 200;
 /* best effort: each server instance counts on its own. Without billing on the key,
@@ -63,27 +65,23 @@ export default async function handler(request, response){
   if (calls.length >= PER_MINUTE) return send(429, {error:"too many requests"});
   calls.push(now);
 
-  const model = process.env.GEMINI_MODEL || MODEL;
   const schema = {type:"object", required:["charts"], properties:{charts:{type:"array", items:{type:"object", required:["data","type"],
     properties:{data:{type:"string", enum:keys}, type:{type:"string", enum:Object.keys(TYPES)}}}}}};
-  try {
+  for (const model of new Set([process.env.GEMINI_MODEL || MODEL, BACKUP])) try {
     const reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method:"POST", signal:AbortSignal.timeout(15000),
+      method:"POST", signal:AbortSignal.timeout(8000),
       headers:{"Content-Type":"application/json", "x-goog-api-key":key},
       body:JSON.stringify({contents:[{parts:[{text:prompt(keys, asked.trim())}]}],
-        /* a simple choice: the lowest thinking level the model allows keeps it fast */
+        /* a simple choice: the lowest thinking level the models share keeps it fast */
         generationConfig:{thinkingConfig:{thinkingLevel:"LOW"},
           responseFormat:{text:{mimeType:"APPLICATION_JSON", schema}}}})});
-    if (!reply.ok){
-      console.error("Gemini", reply.status, (await reply.text()).slice(0, 500));
-      return send(502, {error:`Gemini answered ${reply.status}`});
-    }
+    if (!reply.ok) throw new Error(`answered ${reply.status}: ${(await reply.text()).slice(0, 500)}`);
     const parts = (await reply.json()).candidates?.[0]?.content?.parts || [];
     const charts = JSON.parse(parts.filter(p => !p.thought).map(p => p.text || "").join("")).charts;
     if (!Array.isArray(charts)) throw new Error("no charts in the answer");
     return send(200, {charts, model});
   } catch (error) {
-    console.error("Gemini", error.message);
-    return send(502, {error:"Gemini did not answer"});
+    console.error("Gemini", model, error.message);
   }
+  return send(502, {error:"Gemini did not answer"});
 }

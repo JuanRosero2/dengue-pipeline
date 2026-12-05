@@ -78,9 +78,11 @@ carga en línea).
 | Linux o macOS | `./iniciar.sh` |
 | A mano | `python -m http.server 8000 --bind 127.0.0.1 --directory web/demo` y abrir <http://127.0.0.1:8000> |
 
-Las gráficas elegidas por IA necesitan [Ollama](https://ollama.com) con `gemma3:4b` en el
-mismo computador. Sin Ollama (por ejemplo, en la demo en línea) se dibujan las gráficas
-estándar. La IA solo elige qué dibujar: nunca escribe ni calcula las cifras.
+Las gráficas elegidas por IA usan Gemini a través de un [servidor intermedio](proxy/README.md)
+que guarda la clave; necesita internet. Si Gemini no responde se intenta con
+[Ollama](https://ollama.com) (`gemma3:4b`) en el mismo computador, y si tampoco está se dibujan
+las gráficas estándar. La IA solo elige qué dibujar: nunca escribe ni calcula las cifras. A
+Google le llegan los nombres de los datos marcados y la frase escrita.
 
 ### Reproducir los datos y el pronóstico
 

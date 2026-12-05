@@ -56,3 +56,4 @@ data/raw/clima/cache_2026/
 
 # Local link to the Vercel project
 .vercel
+.env*.local
