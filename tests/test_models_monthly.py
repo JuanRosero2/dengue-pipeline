@@ -42,6 +42,28 @@ def test_features_never_read_after_the_origin() -> None:
     assert mm.feature_row(poisoned, target, origin) == base
 
 
+def test_enso_features_only_read_up_to_the_origin() -> None:
+    panel = _panel()
+    enso = tuple(float(i) for i in range(len(panel.months)))
+    with_enso = mm.Panel(
+        panel.municipality_code, panel.months, panel.target, panel.climate, panel.population, enso
+    )
+    row = mm.feature_row(with_enso, 33, 30)
+    assert row["oni_lag0"] == 30.0
+    assert row["oni_lag2"] == 28.0
+    assert row["oni_mean3"] == 29.0
+    poisoned = (*enso[:31], *(1e9 for _ in enso[31:]))
+    poisoned_panel = mm.Panel(
+        panel.municipality_code,
+        panel.months,
+        panel.target,
+        panel.climate,
+        panel.population,
+        poisoned,
+    )
+    assert mm.feature_row(poisoned_panel, 33, 30) == row
+
+
 def test_features_use_the_target_calendar_month() -> None:
     panel = _panel()
     row = mm.feature_row(panel, 33, 30)  # index 33 = October 2018
@@ -62,6 +84,50 @@ def test_rows_respect_horizon_and_delay() -> None:
         for r in rows.iter_rows(named=True)
     }
     assert gaps == {3}
+
+
+@pytest.mark.skipif(not HAS_ML, reason="needs `uv sync --extra ml`")
+def test_tweedie_candidate_runs_without_changing_the_default_models() -> None:
+    forecasts, _ = mm.backtest_models(
+        [_panel()],
+        test_start=date(2019, 1, 1),
+        horizons=(1,),
+        with_climate=(False,),
+        factories=mm.OPTIONAL_MODELS,
+    )
+    assert set(forecasts["model"].unique().to_list()) == {"lightgbm_tweedie_sin_clima"}
+    assert forecasts["predicted"].min() >= 0
+
+
+@pytest.mark.skipif(not HAS_ML, reason="needs `uv sync --extra ml`")
+def test_backtest_ignores_values_after_each_origin() -> None:
+    """Poisoning every month after the first test origin must not change any forecast."""
+    panels = [_panel(code=str(76001 + i), scale=1 + i) for i in range(3)]
+    start = date(2019, 1, 1)
+    clean, _ = mm.backtest_models(panels, test_start=start, horizons=(1, 2), with_climate=(False,))
+    poisoned_panels = []
+    for panel in panels:
+        # No origin reads the last month as a feature, so poisoning it cannot change a forecast.
+        cut = len(panel.months) - 1
+        poisoned_target = panel.target[:cut] + tuple(1e9 for _ in panel.target[cut:])
+        poisoned_panels.append(
+            mm.Panel(
+                panel.municipality_code,
+                panel.months,
+                poisoned_target,
+                panel.climate,
+                panel.population,
+            )
+        )
+    poisoned, _ = mm.backtest_models(
+        poisoned_panels, test_start=start, horizons=(1, 2), with_climate=(False,)
+    )
+    # The actual column is intentionally poisoned; predictions must not change.
+    assert (
+        clean.drop("actual")
+        .sort("model", "municipality_code", "month_start")
+        .equals(poisoned.drop("actual").sort("model", "municipality_code", "month_start"))
+    )
 
 
 @pytest.mark.skipif(not HAS_ML, reason="needs `uv sync --extra ml`")

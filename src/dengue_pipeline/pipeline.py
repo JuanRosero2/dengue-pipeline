@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -17,7 +18,7 @@ from typing import Any
 import duckdb
 import polars as pl
 
-from dengue_pipeline import quality, transform, warehouse
+from dengue_pipeline import nowcast, quality, transform, warehouse
 from dengue_pipeline.config import (
     CLIMATE_END_DATE,
     CLIMATE_PRIORITY_LIMIT,
@@ -44,6 +45,7 @@ from dengue_pipeline.extract import (
     bulletin,
     bulletin_portal,
     climate,
+    enso,
     geography,
     hospitals,
     ideam,
@@ -317,18 +319,46 @@ def download_current_bulletins(paths: Paths, year: int) -> list[Path]:
     return bulletin_portal.download([available[w] for w in weeks], paths.bulletin_pdfs)
 
 
-def extract_current_bulletins(paths: Paths, year: int) -> dict[str, Any]:
+def _bulletin_week(path: Path) -> int | None:
+    """Week encoded in either INS file name (portal or direct-download pattern)."""
+    match = re.search(r"(?:semana_|_s)(\d{1,2})$", path.stem)
+    return int(match.group(1)) if match else None
+
+
+def _bulletin_files(paths: Paths, year: int) -> list[Path]:
+    """Every downloaded bulletin of ``year``, whichever naming pattern it uses."""
+    patterns = (
+        f"{year}_Boletin_epidemiologico_semana_*.pdf",
+        f"bes_{year}_s*.pdf",
+    )
+    found: dict[int, Path] = {}
+    for pattern in patterns:
+        for path in paths.bulletin_pdfs.glob(pattern):
+            week = _bulletin_week(path)
+            if week is not None:
+                found.setdefault(week, path)
+    return [found[week] for week in sorted(found)]
+
+
+def extract_current_bulletins(
+    paths: Paths, year: int, *, all_weeks: bool = False
+) -> dict[str, Any]:
     """Extract the dengue table of every downloaded bulletin of ``year`` and version it.
 
-    Only the extracted rows are committed. A bulletin whose entities do not add up to its
-    own total row is rejected and listed in the manifest.
+    By default only the month-end bulletins feed the monthly series; ``all_weeks`` extracts
+    every downloaded week (the reto asks for all of them). Only the extracted rows are
+    committed. A bulletin whose entities do not add up to its own total row is rejected and
+    listed in the manifest.
     """
-    pdfs = sorted(paths.bulletin_pdfs.glob(f"{year}_Boletin_epidemiologico_semana_*.pdf"))
-    if not pdfs:
+    available = _bulletin_files(paths, year)
+    if not available:
         raise FileNotFoundError(
             f"No {year} bulletins in {paths.bulletin_pdfs}. "
             "Run 'dengue-pipeline download-bulletins'."
         )
+    weeks = [week for week in map(_bulletin_week, available) if week is not None]
+    keep = set(weeks) if all_weeks else set(bulletin_portal.month_end_weeks(weeks, year))
+    pdfs = [path for path in available if _bulletin_week(path) in keep]
     frames, files = [], []
     for pdf in pdfs:
         table = bulletin.extract_dengue_table(pdf)
@@ -342,7 +372,9 @@ def extract_current_bulletins(paths: Paths, year: int) -> dict[str, Any]:
             "sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
         }
         files.append(entry)
-        file_week = int(pdf.stem.rsplit("_", 1)[-1])
+        file_week = _bulletin_week(pdf)
+        if file_week is None:
+            raise ValueError(f"Cannot read the week from {pdf.name}")
         entry["file_week"] = file_week
         if table.totals_match():
             # The week printed in the table title can differ from the file's week (the
@@ -357,7 +389,10 @@ def extract_current_bulletins(paths: Paths, year: int) -> dict[str, Any]:
             )
     data = pl.concat(frames).sort("bulletin_week", "territorial_entity")
     paths.bulletins_current.mkdir(parents=True, exist_ok=True)
-    data.write_csv(paths.bulletins_current_table)
+    suffix = "_todas" if all_weeks else ""
+    target = paths.bulletins_current / f"dengue_entidades_{year}{suffix}.csv"
+    manifest_path = paths.bulletins_current / f"manifiesto{suffix}.json"
+    data.write_csv(target)
     manifest: dict[str, Any] = {
         "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "source": "INS - Boletín Epidemiológico Semanal, tabla de casos de dengue por entidad",
@@ -366,9 +401,10 @@ def extract_current_bulletins(paths: Paths, year: int) -> dict[str, Any]:
         ),
         "bulletins": files,
         "rows": data.height,
-        "sha256": hashlib.sha256(paths.bulletins_current_table.read_bytes()).hexdigest(),
+        "all_weeks": all_weeks,
+        "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
     }
-    (paths.bulletins_current / "manifiesto.json").write_text(
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
         newline="\n",
@@ -480,7 +516,7 @@ def load_climate_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[st
             f"Missing climate files {missing} in {paths.climate}. "
             "Run 'dengue-pipeline download-climate' (requires internet)."
         )
-    return {
+    rows = {
         "bronze.climate_daily": warehouse.load_file(
             con, "bronze.climate_daily", paths.climate_daily
         ),
@@ -488,6 +524,21 @@ def load_climate_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[st
             con, "bronze.climate_priority", paths.climate_priority
         ),
     }
+    # The El Niño index is optional: without it the models simply have no ONI feature.
+    if paths.oni.is_file():
+        rows["bronze.enso_monthly"] = warehouse.load_file(con, "bronze.enso_monthly", paths.oni)
+    else:
+        con.execute(
+            "CREATE OR REPLACE TABLE bronze.enso_monthly "
+            "(month_start VARCHAR, season VARCHAR, oni_total_c VARCHAR, oni_anom_c VARCHAR)"
+        ).fetchall()
+        rows["bronze.enso_monthly"] = 0
+    return rows
+
+
+def download_oni(paths: Paths) -> dict[str, Any]:
+    """Download the NOAA ONI index used as a lagged predictor (phase 1)."""
+    return enso.download_oni(paths.oni, paths.oni_manifest)
 
 
 def load_hospitals_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
@@ -542,7 +593,12 @@ def download_hospitals(paths: Paths) -> dict[str, Any]:
     return manifest
 
 
-def download_climate(paths: Paths, *, limit: int = CLIMATE_PRIORITY_LIMIT) -> dict[str, Any]:
+def download_climate(
+    paths: Paths,
+    *,
+    limit: int = CLIMATE_PRIORITY_LIMIT,
+    extended: bool = False,
+) -> dict[str, Any]:
     """Rank municipalities by dengue cases, download their daily climate, write a manifest."""
     paths.climate.mkdir(parents=True, exist_ok=True)
     priority = climate.priority_municipalities(
@@ -562,8 +618,9 @@ def download_climate(paths: Paths, *, limit: int = CLIMATE_PRIORITY_LIMIT) -> di
     if missing:
         raise ValueError(f"Priority municipalities missing from DIVIPOLA: {missing}")
     locations = [climate.Location(c, *points[c]) for c in codes]
+    variables = climate.EXTENDED_VARIABLES if extended else climate.DAILY_VARIABLES
     daily = climate.download_daily(
-        locations, CLIMATE_START_DATE, CLIMATE_END_DATE, paths.climate_cache
+        locations, CLIMATE_START_DATE, CLIMATE_END_DATE, paths.climate_cache, variables=variables
     )
     daily = daily.filter(pl.col("municipality_code").is_in(codes))
     daily.write_parquet(paths.climate_daily, compression="zstd")
@@ -579,7 +636,7 @@ def download_climate(paths: Paths, *, limit: int = CLIMATE_PRIORITY_LIMIT) -> di
             paths.climate_daily.name: {
                 "source": "Open-Meteo Historical Weather API (reanálisis)",
                 "url": climate.ARCHIVE_URL,
-                "variables": list(climate.DAILY_VARIABLES),
+                "variables": list(variables),
                 "start": CLIMATE_START_DATE.isoformat(),
                 "end": CLIMATE_END_DATE.isoformat(),
                 "point": "coordenadas DIVIPOLA del municipio",
@@ -729,6 +786,10 @@ def run_pipeline(
     try:
         summary.bronze_rows = load_bronze(con, paths, refresh_ideam=refresh_ideam)
         transform.run_transformations(con, paths.sql)
+        try:
+            nowcast.build_nowcast(con)
+        except (ValueError, duckdb.Error) as error:
+            log.warning("Nowcast skipped: %s", error)
         summary.gold_rows = warehouse.count_rows(con, quality.GOLD_TABLE)
         summary.checks = quality.run_checks(con)
         if export:

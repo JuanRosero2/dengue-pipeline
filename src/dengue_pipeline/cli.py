@@ -11,7 +11,7 @@ from pathlib import Path
 
 import polars as pl
 
-from dengue_pipeline import lag_analysis, nowcast, quality, warehouse
+from dengue_pipeline import facility_forecast, lag_analysis, nowcast, quality, warehouse
 from dengue_pipeline.config import (
     CLIMATE_PRIORITY_LIMIT,
     NATIONAL_START_DATE,
@@ -22,6 +22,7 @@ from dengue_pipeline.config import (
 )
 from dengue_pipeline.extract import (
     bulletin,
+    bulletin_download,
     references,
     sivigila,
     sivigila_portal,
@@ -33,6 +34,7 @@ from dengue_pipeline.pipeline import (
     download_geography,
     download_hospitals,
     download_ideam_variable,
+    download_oni,
     download_sivigila_aggregate,
     extract_current_bulletins,
     run_pipeline,
@@ -138,25 +140,42 @@ def _cmd_download_hospitals(_args: argparse.Namespace, paths: Paths) -> int:
 
 
 def _cmd_download_climate(args: argparse.Namespace, paths: Paths) -> int:
-    manifest = download_climate(paths, limit=args.limit)
+    manifest = download_climate(paths, limit=args.limit, extended=args.extended)
     for name, entry in manifest["files"].items():
         print(f"  {name:<36} {entry['rows']:>8,}")
     print(f"Clima guardado en {paths.climate.relative_to(paths.root)}")
     return 0
 
 
+def _cmd_download_oni(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_oni(paths)
+    print(f"  {paths.oni.name:<36} {manifest['rows']:>8,} filas")
+    print(f"ONI guardado en {paths.oni.relative_to(paths.root)}")
+    return 0
+
+
 def _cmd_download_bulletins(args: argparse.Namespace, paths: Paths) -> int:
+    if args.all_weeks:
+        results = bulletin_download.download_year(args.year, range(1, 53), paths.bulletin_pdfs)
+        report = bulletin_download.write_report(results, paths.bulletin_pdfs / "descarga.csv")
+        for result in results:
+            print(f"  semana {result.week:>2}: {result.status}")
+        print(f"Reporte: {report.relative_to(paths.root)}")
+        return 0
     for path in download_current_bulletins(paths, args.year):
         print(f"  {path.name}")
     return 0
 
 
 def _cmd_extract_bulletins(args: argparse.Namespace, paths: Paths) -> int:
-    manifest = extract_current_bulletins(paths, args.year)
+    manifest = extract_current_bulletins(paths, args.year, all_weeks=args.all_weeks)
     for entry in manifest["bulletins"]:
         status = "cuadra" if entry["totals_match"] else "RECHAZADO"
         print(f"  semana {entry['week']:>2}: total {entry['reported_total']} ({status})")
-    table = paths.bulletins_current_table.relative_to(paths.root)
+    suffix = "_todas" if args.all_weeks else ""
+    table = (paths.bulletins_current / f"dengue_entidades_{args.year}{suffix}.csv").relative_to(
+        paths.root
+    )
     print(f"{manifest['rows']} filas guardadas en {table}")
     return 0
 
@@ -253,6 +272,12 @@ def _cmd_bulletin(args: argparse.Namespace, _paths: Paths) -> int:
     status = "matches" if table.totals_match() else "DOES NOT match"
     print(f"Sum {table.entity_sum:,} vs Total {table.reported_total}: {status}")
     return 0 if table.totals_match() else 1
+
+
+def _cmd_forecast_facilities(_args: argparse.Namespace, paths: Paths) -> int:
+    result = facility_forecast.build(paths, paths.gold / "forecasts")
+    print(f"facility_forecast.parquet -> {result.height:,} filas")
+    return 0
 
 
 def _cmd_nowcast(args: argparse.Namespace, paths: Paths) -> int:
@@ -355,18 +380,37 @@ def build_parser() -> argparse.ArgumentParser:
     download_clim.add_argument(
         "--limit", type=int, default=CLIMATE_PRIORITY_LIMIT, help="Priority municipalities."
     )
+    download_clim.add_argument(
+        "--extended",
+        action="store_true",
+        help="Also request temperature min/max, dew point, ET0, soil moisture and rain hours.",
+    )
     download_clim.set_defaults(func=_cmd_download_climate)
+
+    download_oni_cmd = sub.add_parser(
+        "download-oni",
+        help="Download the NOAA ONI (El Niño) monthly index for lagged features.",
+    )
+    download_oni_cmd.set_defaults(func=_cmd_download_oni)
 
     bulletins = sub.add_parser(
         "download-bulletins", help="Download month-end INS bulletins of a year (T03)."
     )
     bulletins.add_argument("--year", type=int, default=2026)
+    bulletins.add_argument(
+        "--all-weeks", action="store_true", help="Try every week of the year, not just month-end."
+    )
     bulletins.set_defaults(func=_cmd_download_bulletins)
 
     extract_b = sub.add_parser(
         "extract-bulletins", help="Extract and version the dengue table of the bulletins (T03)."
     )
     extract_b.add_argument("--year", type=int, default=2026)
+    extract_b.add_argument(
+        "--all-weeks",
+        action="store_true",
+        help="Extract every downloaded week into dengue_entidades_<year>_todas.csv.",
+    )
     extract_b.set_defaults(func=_cmd_extract_bulletins)
 
     municipal_b = sub.add_parser(
@@ -411,6 +455,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--events", nargs="+", default=["210", "220"], help="INS event codes."
     )
     sivigila_download.set_defaults(func=_cmd_download_sivigila)
+
+    facility_cmd = sub.add_parser(
+        "forecast-facilities",
+        help="Split the entity forecast into hospitalizations per facility (phase 2).",
+    )
+    facility_cmd.set_defaults(func=_cmd_forecast_facilities)
 
     nowcast_cmd = sub.add_parser(
         "nowcast", help="Build the reporting-delay curve and bulletin nowcast."

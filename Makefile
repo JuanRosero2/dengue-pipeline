@@ -1,6 +1,6 @@
 # Project shortcuts. On Windows without make, run the corresponding uv command.
 .DEFAULT_GOAL := help
-.PHONY: help install workshop facilitator pipeline pipeline-online pipeline-national check-national download-bulletins-national download-divipola-national download-geo-national download-population-national download-sivigila-national prepare-sivigila-national download-ideam-national nowcast-national analyze-lag-national format lint test test-fast workshop-check workshop-qr student-notebook ci clean
+.PHONY: help install workshop facilitator pipeline pipeline-online pipeline-national check-national download-bulletins-national download-divipola-national download-geo-national download-population-national download-sivigila-national prepare-sivigila-national download-ideam-national nowcast-national analyze-lag-national format lint test test-fast workshop-check workshop-qr student-notebook ci gate clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -86,6 +86,9 @@ student-notebook: ## Regenerate workshop.py from the facilitator notebook
 	uv run python scripts/generate_student_notebook.py
 
 ci: lint test ## Run the local quality checks and tests
+
+gate: lint test-fast ## Mandatory RETOS gate: lint, fast tests and the 10 challenges
+	uv run python scripts/gate.py
 
 clean: ## Remove the regenerable warehouse and tool caches
 	rm -rf data/dengue.duckdb data/dengue.duckdb.wal .pytest_cache .ruff_cache .mypy_cache .coverage htmlcov

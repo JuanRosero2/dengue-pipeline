@@ -103,6 +103,29 @@ class BulletinTable:
         )
 
 
+def parse_variation(text: str) -> tuple[int | None, int | None]:
+    """Recover the expected and observed 4-week counts from a raw remainder.
+
+    The PDF sometimes splits a number across words: ``"2 139 20 79"`` means 2139 and
+    2079, while ``"43 77"`` is simply 43 and 77.
+
+    >>> parse_variation("2 139 20 79")
+    (2139, 2079)
+    >>> parse_variation("43 77")
+    (43, 77)
+    >>> parse_variation("")
+    (None, None)
+    """
+    tokens = [token for token in text.split() if token.isdigit()]
+    if len(tokens) == 2:
+        return int(tokens[0]), int(tokens[1])
+    if len(tokens) == 4:
+        return int(tokens[0] + tokens[1]), int(tokens[2] + tokens[3])
+    if len(tokens) == 1:
+        return int(tokens[0]), None
+    return None, None
+
+
 def parse_row(line: str) -> BulletinRow | None:
     """Parse a table row, or return None when the line does not match.
 
@@ -119,12 +142,16 @@ def parse_row(line: str) -> BulletinRow | None:
     match = ROW.match(re.sub(rf"^\d{{1,3}}\s+(?=[{_LETTERS}])", "", line.strip()))
     if match is None:
         return None
+    raw_variation = match["remainder"].strip()
+    expected, observed = parse_variation(raw_variation)
     return BulletinRow(
         territorial_entity=match["entity"].strip(),
         total_cases=parse_integer(match["cases"]),
         warning_signs_pct=parse_decimal(match["warning"]),
         severe_pct=parse_decimal(match["severe"]),
-        raw_variation=match["remainder"].strip(),
+        raw_variation=raw_variation,
+        expected_cases=expected,
+        observed_cases=observed,
     )
 
 

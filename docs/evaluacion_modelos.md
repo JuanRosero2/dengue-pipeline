@@ -4,6 +4,27 @@ Este documento reúne las métricas de todos los métodos de pronóstico, evalua
 **mismos municipios, meses y horizontes**. Cada modelo nuevo (T09-T11) debe compararse con
 las líneas base de la tarea T08.
 
+## Reproducir la referencia (baseline)
+
+La foto de referencia con la que se comparan todas las mejoras queda en
+`data/gold/forecasts/baseline/` (`entity_summary.json`, `entity_scores.parquet`,
+`entity_scores_by_entity.parquet`). Se congela una vez y no se sobrescribe.
+
+```bash
+uv run dengue-pipeline run              # reconstruye el almacén desde los datos versionados
+uv run python -m dengue_pipeline.forecast_monthly          # líneas base T08 (rezago 0)
+uv run python -m dengue_pipeline.forecast_monthly --delay 1
+uv run python -m dengue_pipeline.models_monthly            # Poisson y LightGBM T10
+uv run python -m dengue_pipeline.forecast_entities         # modelo del producto (requiere --extra ml)
+```
+
+El arnés `dengue_pipeline.model_eval` resume cualquier backtest con la misma tabla
+(`entity, month_start, horizon, model, actual, predicted`): MAE, RMSE, WAPE, sesgo, MASE y
+cobertura por horizonte, año, régimen epidémico, tamaño de entidad y entidad. `MASE` es el
+MAE del modelo dividido por el de la persistencia en las mismas filas; por debajo de 1 supera
+a repetir el último mes. Un municipio es *pico* cuando su valor real supera el percentil 90
+de su propia historia **antes** del periodo evaluado.
+
 ## Tarea T08 · Líneas base mensuales
 
 **Cómo reproducir:** `uv run dengue-pipeline run` y después
@@ -556,3 +577,70 @@ filas, 37 municipios y 11 boletines.
 **Límites.** La tabla es parcial: solo municipios grandes, y solo cuando estaban por encima de
 lo esperado. Además cuenta notificaciones y no inicio de síntomas. Por eso corrige el reparto
 de esos municipios, pero no permite un pronóstico municipal propio.
+
+## Actualización: historia 2007-2025, ONI y variables nuevas
+
+**Qué cambió (fase 1-2).**
+
+- **Más historia:** los microdatos se agregaron desde **2007** (antes 2016). La tabla del
+  producto sigue en 2016-2025; el entrenamiento dispone de
+  `gold.municipality_monthly_cases_history` (2007-2025).
+- **El Niño (ONI):** `silver.enso_monthly` (NOAA, 1950-hoy) se usa como predictor rezagado
+  (`oni_lag0..2`, `oni_mean3`). Se conoce con antelación, nunca se usa el ONI del mes
+  pronosticado como si fuera observado.
+- **Variables de historia:** se agregaron lags 3 y 6, crecimiento a 3 meses, relación
+  media móvil 3 / 12 y el segundo armónico del mes. Todas se calculan solo con meses hasta el
+  origen (pruebas de no-fuga actualizadas).
+- **Evaluación:** el arnés `dengue_pipeline.model_eval` resume MAE, RMSE, WAPE, sesgo, MASE y
+  cobertura por horizonte, año, régimen, tamaño y entidad; incluye bandas empíricas y métricas
+  de alerta (precisión/recall).
+
+**Resultados (T10, mismos municipios, meses y horizontes que las tablas de arriba).**
+
+Casos, WAPE % (MAE entre paréntesis), rezago 0:
+
+| Método | 1 mes | 2 meses | 3 meses |
+|---|---|---|---|
+| Poisson con clima (nuevo) | **23,1 %** | **38,9 %** | **50,9 %** |
+| Poisson con clima (anterior) | 24,4 % | 41,9 % | 54,9 % |
+| LightGBM con clima (nuevo) | 25,4 % | 38,9 % | 49,2 % |
+| LightGBM con clima (anterior) | 27,0 % | 43,5 % | 57,1 % |
+| Persistencia (línea base) | 29,5 % | 51,6 % | 69,3 % |
+
+Casos, WAPE %, rezago de 1 mes:
+
+| Método | 1 mes | 2 meses | 3 meses |
+|---|---|---|---|
+| Poisson con clima (nuevo) | **38,9 %** | **50,9 %** | **58,9 %** |
+| Poisson con clima (anterior) | 41,9 % | 54,9 % | 63,4 % |
+| LightGBM con clima (nuevo) | **38,9 %** | **49,2 %** | 58,3 % |
+| LightGBM con clima (anterior) | 43,5 % | 57,1 % | 64,0 % |
+
+Hospitalizados, WAPE %, rezago 0: Poisson con clima **26,4 % / 40,7 % / 52,0 %** (antes
+27,5 % / 43,2 % / 55,0 %); LightGBM con clima 27,5 % / 41,0 % / 52,0 % (antes
+30,0 % / 44,7 % / 58,2 %).
+
+**Lectura.** Las variables nuevas mejoran a Poisson entre 1,3 y 4,0 puntos de WAPE en casos y
+entre 1,1 y 3,2 en hospitalizados, en los dos rezagos. LightGBM mejora aún más y ahora empata
+o supera a Poisson a 2-3 meses en casos; el ensamble y el ajuste de pesos quedan como
+siguiente paso. El clima y el ONI ayudan, pero la historia reciente de casos sigue pesando
+más. Persisten dos fallos conocidos: se subestima el arranque de epidemias excepcionales y el
+error crece con el horizonte.
+
+**Piezas listas para la siguiente comparación (sin ejecutar aún el backtest pesado).**
+
+- `dengue_pipeline.learned_ensemble`: pesos no negativos por horizonte ajustados fuera de
+  tiempo (NNLS), en lugar de la media simple.
+- `models_monthly.OPTIONAL_MODELS`: candidato LightGBM con objetivo Tweedie para colas
+  pesadas; se compara con `backtest_models(..., factories=OPTIONAL_MODELS)` sin tocar los
+  modelos del producto.
+- `dengue_pipeline.facility_forecast`: reparto entidad → municipio → hospitalización → sede,
+  conservando totales y dejando nulo (no cero) cuando falta una participación. Comando:
+  `uv run dengue-pipeline forecast-facilities`.
+- Clima extendido: `download-climate --extended` solicita temperatura mín/máx, punto de rocío,
+  ET0, humedad del suelo y horas de lluvia (requiere cuota de Open-Meteo).
+
+**Gate de retos.** `make gate` verifica los 10 retos. Al cierre de esta fase pasan 8 de 10;
+quedan pendientes la extracción de todas las semanas de 2026 (reto 4) y la temperatura y
+humedad nacionales del IDEAM (reto 8), que dependen de descargas pesadas. No se marca como
+cumplido nada que no tenga datos reales detrás.

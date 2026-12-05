@@ -49,6 +49,7 @@ from dengue_pipeline.models_monthly import (
     CLIMATE_FEATURES,
     CLIMATE_VARIABLES,
     COUNT_FEATURES,
+    ENSO_FEATURES,
     MODELS,
     Panel,
     build_rows,
@@ -124,9 +125,12 @@ EntityClimate = dict[str, dict[str, dict[date, float]]]
 
 
 def features_of(model: str) -> list[str]:
-    """Count features, plus lagged climate for the "_clima" variants (never the target month)."""
+    """Count and ONI features, plus lagged climate for the "_clima" variants.
+
+    ONI is a climate state known in advance, so it is not the dengue target month.
+    """
     climate = model.endswith(CLIMATE_SUFFIX)
-    return [*COUNT_FEATURES, *(CLIMATE_FEATURES if climate else ())]
+    return [*COUNT_FEATURES, *ENSO_FEATURES, *(CLIMATE_FEATURES if climate else ())]
 
 
 def load_entity_climate(
@@ -272,6 +276,7 @@ def build_panels(
     bulletins: pl.DataFrame | None,
     last: date,
     climate: EntityClimate | None = None,
+    enso: Mapping[date, float] | None = None,
 ) -> list[Panel]:
     """One panel per entity, from 2016-01 to ``last`` (history, then bulletins)."""
     months = month_range(FIRST_MONTH, last)
@@ -301,9 +306,23 @@ def build_panels(
                 population=tuple(
                     population.get((entity, min(m.year, last_year))) or None for m in months
                 ),
+                enso=tuple((enso or {}).get(m) for m in months),
             )
         )
     return panels
+
+
+def load_enso(con: duckdb.DuckDBPyConnection) -> dict[date, float]:
+    """Monthly ONI anomaly (NOAA) keyed by month; empty when the table is absent."""
+    try:
+        rows = con.sql("SELECT month_start, oni_anom_c FROM silver.enso_monthly").fetchall()
+    except duckdb.Error:
+        return {}
+    return {
+        month: float(value)
+        for month, value in rows
+        if isinstance(month, date) and value is not None
+    }
 
 
 def _baseline_rows(
@@ -572,6 +591,7 @@ def forecast(
                 target=(*panel.target, *(0.0,) * horizon),
                 climate={k: (*v, *(None,) * horizon) for k, v in panel.climate.items()},
                 population=(*panel.population, *(panel.population[-1],) * horizon),
+                enso=((*panel.enso, *(None,) * horizon) if panel.enso is not None else None),
             )
             row = feature_row(extended, origin_index + horizon, origin_index)
             x.append([row[f] if row[f] is not None else math.nan for f in features])
@@ -828,6 +848,7 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
         history = load_history(con, set(districts))
         bulletins = load_bulletin_months(con)
         climate = load_entity_climate(con, paths, set(districts))
+        enso = load_enso(con)
         municipal_2026 = paths.bulletins_current / "municipios_boletin_2026.csv"
         recent_shares = (
             municipal_shares_2026(con, municipal_2026, set(districts))
@@ -841,8 +862,8 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
 
     # Climate variants only when 2026 climate is loaded: B and the forecast need it.
     has_2026 = (paths.climate / "openmeteo_diario_2026.parquet").is_file()
-    panels_a = build_panels(history, None, LAST_MICRODATA, climate)
-    panels_b = build_panels(history, bulletins, last_bulletin, climate)
+    panels_a = build_panels(history, None, LAST_MICRODATA, climate, enso)
+    panels_b = build_panels(history, bulletins, last_bulletin, climate, enso)
     factories, tuning = tune(panels_a)
     first_b = date(2026, 1, 1)
     result_a = backtest(panels_a, *TEST_A, with_climate=has_2026, factories=factories)
