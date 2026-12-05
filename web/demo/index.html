@@ -72,6 +72,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items
 .cluster{cursor:pointer} .cluster circle{fill:#1f6fe0;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
 .wrap{max-width:var(--page);margin:var(--gap) auto 0;padding:0 16px}
+#ask{margin-bottom:var(--gap)} #ask .card>*+*{margin-top:10px}
+.askrow{display:flex;gap:8px;flex-wrap:wrap} .askrow input{flex:1 1 var(--tile-min);min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)} .askrow .btn.primary{width:auto;padding:8px 20px}
+.askex{display:flex;gap:6px;flex-wrap:wrap} .askex .btn{font-size:13px;padding:4px 10px}
 .actionsrow{display:flex;gap:8px;flex-wrap:wrap} .actionsrow .btn{width:auto;flex:1 1 220px}
 .twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
@@ -219,6 +222,19 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 
 <section class="wrap" id="summary" aria-live="polite"></section>
 
+<section class="wrap" id="ask">
+  <div class="card">
+    <h2>Pregúntale a los datos</h2>
+    <form id="askForm" class="askrow">
+      <input id="askInput" maxlength="200" autocomplete="off" aria-label="Pregunta sobre los casos" placeholder="Ej.: municipio con más casos en marzo de 2024">
+      <button class="btn primary" id="askGo" type="submit">Preguntar</button>
+    </form>
+    <div class="askex" id="askExamples"></div>
+    <div id="askOut" aria-live="polite"></div>
+    <p class="small muted">La IA (Gemini) solo interpreta la pregunta; las cifras salen de los datos de la página. La pregunta se envía a Google: no escribas datos personales.</p>
+  </div>
+</section>
+
 <main>
   <div class="card" id="mapcard">
     <div class="toolbar">
@@ -327,6 +343,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <script src="bulletin.js"></script>
 <script src="report.js"></script>
 <script src="charts.js"></script>
+<script src="ask.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1393,6 +1410,60 @@ combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => o.n, pickHospit
 Period.onChange(() => { refreshValues(); drawMap(true); drawSide(); drawViews(); });
 Period.selector($("pyear"), $("pmonth"), $("pchip"), $("pnote"));
 go(null, null, null);
+/* ---------- questions in plain words (ask.js) ---------- */
+{
+  const towns = [...TOWNS.values()];
+  const lists = {
+    pais:[{id:"CO", name:"Colombia", pop:towns.reduce((s, m) => s + (Period.population(m.c) || 0), 0)}],
+    departamento:DEPTS.map(d => ({id:d.c, name:d.n, ref:d, pop:d.m.reduce((s, m) => s + (Period.population(m.c) || 0), 0)})),
+    municipio:towns.map(m => ({id:m.c, name:m.n, where:m.dept.n, ref:m, dept:m.dept.c, pop:Period.population(m.c)})),
+    hospital:DATA.hospitals.filter(h => h.at).map(h => ({id:h.id, name:h.n, where:`${h.at.n} (${h.at.dept.n})`, ref:h, town:h.town, dept:h.at.dept.c}))
+  };
+  const months = [...new Set([...window.FORECAST.timeline, ...window.FORECAST.forecastMonths])];
+  const data = {
+    kind:Period.kind, name:Period.name, selected:Period.get, hospitalYear:DATA.dataUntil.slice(0, 4),
+    years:[...new Set(months.filter(m => Period.kind(m) !== "none").map(m => Number(m.slice(0, 4))))],
+    warns:ym => Period.kind(ym) === "fc" && Period.info(ym).status !== "disponible",
+    items:level => lists[level],
+    value:(level, item, ym) => level === "pais" ? Period.nation(ym) : level === "departamento" ? Period.dept(item.id, ym) :
+      level === "municipio" ? Period.muni(item.id, ym) : Period.hospital(item.ref, ym)
+  };
+  const places = {departments:lists.departamento.map(d => d.name), municipalities:lists.municipio.map(m => m.name)};
+  const show = (level, id, month) => {
+    if (month) Period.set(month);
+    const item = lists[level].find(i => i.id === id);
+    if (level === "pais") go(null, null, null);
+    else if (level === "departamento") pickDept(item.ref);
+    else if (level === "municipio") pickTown(item.ref);
+    else pickHospital(item.ref);
+    scrollToId("mapcard");
+  };
+  let asking = 0;
+  async function ask(question){
+    const turn = ++asking, out = $("askOut");
+    out.innerHTML = '<p class="small muted">Interpretando la pregunta…</p>';
+    const {query, by} = await Ask.interpret(question, places);
+    if (turn !== asking) return;
+    const r = Ask.run(query, data);
+    if (r.error){ out.innerHTML = `<p>${esc(r.error)}</p><p class="small muted">${esc(by)}</p>`; return; }
+    out.innerHTML = `<p><b>${esc(r.title)}</b></p>`;
+    r.rows.forEach((row, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "row"; b.title = "Ver en el mapa";
+      b.innerHTML = `<span>${i + 1}. ${esc(row.name)}${row.where ? " · " + esc(row.where) : ""}</span><strong>${esc(row.value)}</strong>`;
+      b.onclick = () => show(r.level, row.id, r.month);
+      out.appendChild(b);
+    });
+    out.insertAdjacentHTML("beforeend", `<p class="small muted">${esc(r.notes.join(" "))} Toca una fila para verla en el mapa. ${esc(by)}</p>`);
+  }
+  $("askForm").onsubmit = e => { e.preventDefault(); const q = $("askInput").value.trim(); if (q) ask(q); };
+  for (const text of ["Municipio con más casos en marzo de 2024", "Top 5 departamentos en 2025", "Hospitales con más casos en Cali en diciembre de 2026"]){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.textContent = text;
+    b.onclick = () => { $("askInput").value = text; ask(text); };
+    $("askExamples").appendChild(b);
+  }
+}
 </script>
 </body>
 </html>

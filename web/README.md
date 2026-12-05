@@ -78,6 +78,15 @@ uv run python -m dengue_pipeline.news
 Cada titular se asigna a un municipio o departamento por el nombre escrito en el título, así que
 puede haber errores. Las noticias no cambian el pronóstico.
 
+## Preguntas sobre las cifras
+
+El cuadro "Pregúntale a los datos" (encima del mapa) usa `ask.js`. La IA no responde con cifras:
+convierte la pregunta en una consulta (nivel, mes, año, cuántos, departamento o municipio) y la
+página la calcula con los mismos datos del mapa. Solo se envía la pregunta, a Gemini, por
+`proxy/api/ask.js`. Si no responde, la interpreta un lector sencillo en el navegador y la
+respuesta lo dice. Sin dato se dice "no hay datos"; los conteos de 1 a 4 salen como
+"menos de 5", y una suma que los incluye como "al menos".
+
 ## IA del reporte
 
 La persona marca los datos y escribe qué quiere ver; la IA elige qué gráficas dibujar y su

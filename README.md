@@ -24,6 +24,10 @@ clínicas y hospitales.
 * **Hospitalizaciones esperadas** y, por hospital, de qué municipios llegan sus pacientes.
 * **Reportes** formales por país, departamento, municipio, ciudad u hospital, para descargar
   en PDF o imprimir.
+* **Pregúntale a los datos:** encima del mapa se escribe una pregunta ("municipio con más casos
+  en marzo de 2024"). Gemini solo la convierte en un filtro; las cifras las calcula la página.
+* **Clínicas cercanas:** en la ficha de un hospital, hasta 5 sedes con pacientes de dengue
+  registrados, con su distancia en línea recta dibujada en el mapa. No indica si tienen cupo.
 * **Asistente de gráficas por hospital:** la persona escribe qué quiere ver y la IA elige las
   gráficas; las cifras las pone el programa.
 * **Contexto:** casos 2026 de los boletines del INS y titulares recientes de dengue y clima.
