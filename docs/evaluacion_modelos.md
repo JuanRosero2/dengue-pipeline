@@ -319,3 +319,115 @@ boletines oficiales del INS (T03) en lugar de solo presentarlos.
 El pronóstico cubre solo los 106 municipios prioritarios. Si mantuvieran su peso de 2025
 (63,5 % de los casos del país), el boletín implicaría las cifras de la tercera columna: el
 pronóstico queda entre 5 % y 12 % por debajo. Ese peso es un supuesto, no una medición de 2026.
+
+
+## Pronóstico desde diciembre de 2026 por departamento y distrito (decisión B)
+
+**Por qué.** Los microdatos municipales terminan en diciembre de 2025. En 2026 solo hay
+boletines semanales del INS por entidad territorial (32 departamentos sin sus distritos y 5
+distritos). Con la historia municipal, el próximo mes que se puede pronosticar es enero de
+2026, que ya pasó. Por eso el producto pronostica desde el boletín de noviembre de 2026 por
+entidad y reparte cada cifra entre sus municipios.
+
+**Cómo reproducir** (requiere `--extra ml`): `uv run dengue-pipeline run`, después
+`uv run python -m dengue_pipeline.forecast_entities` y
+`uv run python -m dengue_pipeline.forecast_web`. Archivos en `data/gold/forecasts/`:
+`entity_scores.parquet` (métricas), `entity_forecast.parquet` (pronóstico),
+`municipal_shares.parquet` (reparto) y `entity_summary.json`.
+
+### Diseño
+
+| Elemento | Decisión |
+|---|---|
+| Serie | Casos por entidad y mes: 2016-2025 de los microdatos (mes de inicio de síntomas) y enero-noviembre de 2026 de los boletines (casos entre cortes de fin de mes, escalados a los días del mes porque los periodos duran 4 o 5 semanas; una corrección negativa cuenta como 0) |
+| Modelos | Poisson y LightGBM con las variables y los hiperparámetros de la tarea T10, **sin clima** (no hay clima de 2026 por entidad), y las cuatro líneas base |
+| Horizontes | 1, 2, 3, 4, 5, 6, 9 y 12 meses; estrategia directa, un modelo por horizonte, reentrenado en cada origen |
+| Evaluación A | Objetivos de enero de 2024 a diciembre de 2025, solo con microdatos (37 entidades × 24 meses) |
+| Evaluación B | Objetivos de 2026: historia más boletines, que es exactamente como se hace el pronóstico. Mide además la mezcla de inicio de síntomas con notificaciones |
+| Elección | El modelo con menor WAPE en **A**. B no se usa para elegir: es la prueba externa |
+| Estado | **Disponible**: supera a la mejor línea base en A y en B, con WAPE ≤ 50 %. **Con advertencia**: la supera en A, pero no en B o erra más del 50 % (solo orden de magnitud). **No disponible**: no supera la línea base en A |
+| Rango del 80 % | Percentiles 10 y 90 de real ÷ pronóstico del modelo elegido en A y B. Con solo A, en 2026 cubría entre el 57 y el 76 % de los valores reales |
+
+### Resultados: WAPE por horizonte (%)
+
+**A, historia 2024-2025**
+
+| Modelo | 1 | 2 | 3 | 4 | 5 | 6 | 9 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| **Poisson** | **17,5** | **33,1** | **46,1** | **54,0** | **59,6** | **64,0** | **71,6** | **70,8** |
+| LightGBM | 20,8 | 37,1 | 51,5 | 60,3 | 67,7 | 72,1 | 73,0 | 75,2 |
+| Persistencia | 23,2 | 42,0 | 57,0 | 69,9 | 80,8 | 89,8 | 106,1 | 111,8 |
+| Promedio móvil 3 | 39,2 | 54,7 | 67,9 | 78,9 | 88,0 | 95,4 | 107,2 | 113,7 |
+| Promedio estacional | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 |
+| Estacional ingenuo | 111,8 | 111,8 | 111,8 | 111,8 | 111,8 | 111,8 | 111,8 | 111,8 |
+
+**B, 2026 con boletines**
+
+| Modelo | 1 | 2 | 3 | 4 | 5 | 6 | 9 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| **Poisson** | 29,9 | 40,8 | 47,7 | 50,9 | 54,6 | 56,7 | 59,7 | 63,7 |
+| LightGBM | **28,4** | **37,1** | **45,3** | **50,5** | 54,7 | 55,2 | 59,4 | 65,9 |
+| Persistencia | 29,4 | 41,4 | 49,8 | 54,5 | 59,0 | 59,2 | 66,5 | 74,8 |
+| Promedio móvil 3 | 37,4 | 46,0 | 52,3 | 55,0 | 57,3 | 58,9 | 67,3 | 79,6 |
+| Promedio estacional | 79,0 | 79,0 | 79,0 | 79,0 | 79,0 | 79,0 | 79,0 | 79,0 |
+| Estacional ingenuo | 74,8 | 74,8 | 74,8 | 74,8 | 74,8 | 74,8 | 74,8 | 74,8 |
+
+**Poisson, otras métricas.** MAE y RMSE en casos por entidad y mes. El sesgo es la suma de
+(pronóstico − real) ÷ casos reales. El MASE es el MAE ÷ el MAE de la persistencia en las
+mismas filas (menor que 1: mejor que repetir el último mes).
+
+| Evaluación | Horizonte | MAE | RMSE | Sesgo | MASE |
+|---|---|---|---|---|---|
+| A | 1 | 83,1 | 170,3 | −1,1 % | 0,76 |
+| A | 3 | 218,2 | 521,6 | −14,0 % | 0,81 |
+| A | 6 | 303,4 | 732,9 | −24,6 % | 0,71 |
+| A | 12 | 335,3 | 819,3 | −47,0 % | 0,63 |
+| B | 1 | 85,9 | 143,8 | −6,1 % | 1,02 |
+| B | 2 | 117,1 | 211,9 | −6,0 % | 0,99 |
+| B | 3 | 136,8 | 232,5 | −5,4 % | 0,96 |
+
+### Estado de cada mes (pronóstico con corte en noviembre de 2026)
+
+| Mes | Horizonte | Estado | Por qué |
+|---|---|---|---|
+| Diciembre de 2026 | 1 | Con advertencia | En 2026 la persistencia (29,4 %) fue un poco mejor que Poisson (29,9 %) |
+| Enero de 2027 | 2 | **Disponible** | Supera a la línea base en A (33 % frente a 42 %) y en B (41 % frente a 41,4 %) |
+| Febrero de 2027 | 3 | **Disponible** | 46 % frente a 57 % en A y 48 % frente a 50 % en B |
+| Marzo, abril y mayo de 2027 | 4 a 6 | Con advertencia | Error del 51 al 64 %: solo da el orden de magnitud |
+| Agosto y noviembre de 2027 | 9 y 12 | Con advertencia | Error del 60 al 72 %; apenas supera al promedio estacional en A |
+
+Junio, julio, septiembre y octubre de 2027 no se evaluaron y la web no los ofrece.
+
+### Reparto a municipios
+
+Cada municipio recibe su parte de los casos de su entidad en 2023-2025. Para medir ese
+reparto aislado, se repartieron los casos **reales** de cada entidad en 2025 con las partes
+de 2022-2024: el WAPE municipal fue del **51 %**. Es error que se suma al del pronóstico
+por entidad, y la web lo dice.
+
+### Conclusiones y dónde falla
+
+- **Los modelos superan a las líneas base en todos los horizontes de la evaluación A.** En
+  2026 la ventaja es pequeña: a 1 mes, repetir el último boletín es igual de bueno.
+- **En 2026 LightGBM fue mejor que Poisson a 1-3 meses**, pero no se cambió el modelo:
+  elegir con B sería elegir con los datos de prueba. Lo siguiente sería un ensamble de los
+  dos, elegido con A.
+- **Subestima los brotes.** El sesgo es negativo en todos los horizontes y crece con ellos
+  (−47 % a 12 meses en A): el modelo no anticipa la magnitud de un año epidémico.
+- **El cambio de fuente pesa:** a 1 mes el error pasa del 17,5 % (A) al 29,9 % (B), en
+  parte por comparar notificaciones con inicios de síntomas y por las correcciones de los
+  boletines. Por ejemplo, Cali registró 40 casos en octubre de 2026, probablemente por una
+  corrección, y luego 200: el modelo lee eso como un crecimiento fuerte.
+- **Rango del 80 %:** cubrió 83 % (A) y 72 % (B) a 2 meses. En 2026 es más estrecho de lo
+  que debería.
+- **Sin clima ni Chronos-2.** El clima de 2026 por entidad no está cargado y Chronos-2 no se
+  evaluó: quedan como siguiente paso, con la misma evaluación.
+
+### Antes y después
+
+| | Antes (web anterior) | Ahora |
+|---|---|---|
+| Meses mostrados | Enero y febrero de 2026, ya pasados al momento de la entrega | Diciembre de 2026 a noviembre de 2027, con su estado; además todos los meses observados de 2016 a 2026 |
+| Modelo de la web | Stacking por mes de notificación, sin relación con la evaluación documentada | El mismo modelo evaluado aquí, con las métricas que muestra la web |
+| Incertidumbre | Rango de 2022-2025 sin revisar en el año en curso | Rango calibrado con 2024-2026 y su cobertura publicada |
+| Horizontes | 1 y 2 meses | 1 a 6, 9 y 12 meses, cada uno con su estado |
