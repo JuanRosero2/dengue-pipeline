@@ -7,7 +7,7 @@ const Charts = (() => {
   const AI = {url:"http://localhost:11434/api/generate", model:"gemma3:4b"};
   /* address of the published server (proxy/README.md); empty: only Ollama is used.
      The Gemini key stays in that server, never here. */
-  const PROXY_URL = "";
+  const PROXY_URL = "https://denguemonitor-ia.vercel.app/api/plan";
   const TYPES = {columnas:"columnas", linea:"línea", barras:"barras horizontales", dona:"dona (torta)"};
   const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const AGES = ["Menores de 5","5 a 14 años","15 a 44 años","45 a 64 años","65 o más"];

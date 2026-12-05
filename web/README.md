@@ -81,14 +81,15 @@ puede haber errores. Las noticias no cambian el pronóstico.
 
 ## IA del reporte
 
-La persona marca los datos y escribe qué quiere ver; un modelo local ([Ollama](https://ollama.com)
-con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su forma. Las cifras las
-dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
-ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
+La persona marca los datos y escribe qué quiere ver; la IA elige qué gráficas dibujar y su
+forma. Las cifras las dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe.
 
-Con `PROXY_URL` en `charts.js`, la elección la hace primero Gemini a través del servidor de
-[`proxy/`](../proxy/README.md), que guarda la clave; sirve también en el celular. A Google le
-llegan los nombres de los datos marcados y la frase escrita, no cifras.
+1. Gemini, a través del servidor de [`proxy/`](../proxy/README.md), que guarda la clave
+   (`PROXY_URL` en `charts.js`); sirve también en el celular. A Google le llegan los nombres de
+   los datos marcados y la frase escrita.
+2. Si falla, un modelo local ([Ollama](https://ollama.com) con `gemma3:4b`,
+   `ollama pull gemma3:4b`).
+3. Si tampoco está, las gráficas estándar de los datos marcados.
 
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
 
