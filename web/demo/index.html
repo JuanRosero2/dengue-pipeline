@@ -54,7 +54,6 @@ svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
 .wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
 .actionsrow{display:flex;gap:8px;flex-wrap:wrap} .actionsrow .btn{width:auto;flex:1 1 220px}
-.btn.linkish{display:none;border:0;background:none;color:var(--accent);padding:0 0 6px;font-size:13px;text-decoration:underline}
 .twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
 .brandmini svg{width:28px;height:26px}
@@ -139,9 +138,8 @@ dialog figcaption{display:flex;justify-content:space-between;gap:8px;align-items
 dialog figcaption .btn{padding:0 8px;font-weight:400}
 .ask{display:flex;gap:8px;margin-bottom:6px} .ask .primary{width:auto;white-space:nowrap;padding:8px 14px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.news summary{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
-.news summary .count{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
-.news[open] summary{margin-bottom:6px}
+.news .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.news .head h3{margin:0 0 4px} .news .count{font-size:12px;color:var(--muted);white-space:nowrap}
 .news a{display:block;border-top:1px solid var(--line);padding:7px 0;color:var(--accent);text-decoration:none}
 .news a span{display:block;color:var(--muted)} .news a:hover{text-decoration:underline}
 .flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
@@ -158,8 +156,6 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   .kpi.main b{font-size:26px} .kpi b{font-size:21px}
   .period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .period .chip{order:3}
-  .pnote:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:0;border-bottom:8px solid var(--warn-bg)}
-  .btn.linkish{display:inline-block}
 }
 @media (pointer:coarse){.btn,select,input,.row{min-height:44px} .brandmini{min-height:44px}}
 @media (max-width:860px){main,.search,.twocol{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
@@ -188,7 +184,6 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   <h1>Dengue en Colombia: cuántos casos se esperan y dónde</h1>
   <p class="muted">Para secretarías de salud, epidemiólogos y hospitales: casos observados y esperados por departamento, municipio y hospital. Elige el periodo arriba y el lugar en el mapa o el buscador.</p>
   <p class="pnote small" id="pnote" aria-live="polite"></p>
-  <button class="btn linkish" id="pnoteMore" aria-controls="pnote" aria-expanded="false">Ver más sobre este periodo</button>
   <div class="search" id="search">
     <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
     <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
@@ -734,21 +729,20 @@ function hospitalPanel(h, add, side){
   actions.append(button, assistant);
   side.appendChild(actions);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
-  add(`<details class="card"><summary>Ver más detalle</summary>
+  add(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
     <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
     <p class="small"><b>Edades</b><br>${ages}</p>
     <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
-    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></details>`);
-  side.lastElementChild.classList.add("full");   /* a folded strip across, not a tall empty tile */
+    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></div>`);
+  side.lastElementChild.classList.add("full");   /* wide enough for its monthly chart */
 }
 /* headlines are context for the person reading: they never change a forecast */
 function newsCard(title, items, note, trend){
-  const box = document.createElement("details");
+  const box = document.createElement("div");
   box.className = "card news";
   const shown = items.slice(0, 4).filter(n => n.u.startsWith("https://")).length;
   const alert = trend && trend !== "sube" && items.some(n => n.a);
-  box.open = alert || innerWidth > 860;
-  box.innerHTML = `<summary><span>${esc(title)}</span><span class="count">${shown ? shown + (shown === 1 ? " titular" : " titulares") : "sin titulares"}</span></summary><p class="small muted">${esc(note)}</p>`;
+  box.innerHTML = `<div class="head"><h3>${esc(title)}</h3><span class="count">${shown ? shown + (shown === 1 ? " titular" : " titulares") : "sin titulares"}</span></div><p class="small muted">${esc(note)}</p>`;
   if (alert)
     box.insertAdjacentHTML("beforeend", '<p class="flag small">⚠ Hay titulares de alerta aunque el modelo no muestra alza. Revíselos.</p>');
   for (const n of items.slice(0, 4)){
@@ -1018,11 +1012,6 @@ function fitSide(){
 }
 new ResizeObserver(fitSide).observe(document.querySelector(".topnav"));
 addEventListener("resize", fitSide);
-$("pnoteMore").onclick = () => {
-  const open = $("pnote").classList.toggle("open");
-  $("pnoteMore").setAttribute("aria-expanded", open);
-  $("pnoteMore").textContent = open ? "Ver menos" : "Ver más sobre este periodo";
-};
 $("navHome").onclick = () => { go(null, null, null); scrollTo({top:0, behavior:"smooth"}); };
 $("back").onclick = goBack;
 $("up").onclick = goUp;
