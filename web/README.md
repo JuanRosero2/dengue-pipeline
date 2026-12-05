@@ -92,6 +92,21 @@ página la calcula con los mismos datos del mapa. Solo se envía la pregunta, a 
 respuesta lo dice. Sin dato se dice "no hay datos"; los conteos de 1 a 4 salen como
 "menos de 5", y una suma que los incluye como "al menos".
 
+## Que todo siga la fecha
+
+La ficha de un hospital muestra las cifras del mes elegido: en meses observados (2016-2025),
+hospitalizados y dengue grave por fecha de hospitalización (`hospital_history.js`, que escribe
+`prepare_hospital_history.py`; de 1 a 4 sale "menos de 5"); en meses de pronóstico, lo esperado.
+El perfil por edad y origen solo existe para 2025 y lo dice. El clima termina en el año elegido
+y el boletín 2026 no aparece al consultar años anteriores.
+
+## ¿Habría acertado?
+
+Al elegir un mes pasado (desde 2019), la página compara lo observado con lo que el modelo
+habría pronosticado 1, 2 y 3 meses antes, entrenado solo con lo anterior (`hindcast.js`, que
+escribe `uv run python -m dengue_pipeline.hindcast`). Solo país y departamento. No es una prueba
+a ciegas: el tipo de modelo y sus ajustes se eligieron con datos posteriores.
+
 ## IA del reporte
 
 La persona marca los datos y escribe qué quiere ver; la IA elige qué gráficas dibujar y su

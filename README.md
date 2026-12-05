@@ -26,6 +26,8 @@ clínicas y hospitales.
   en PDF o imprimir.
 * **Pregúntale a los datos:** encima del mapa se escribe una pregunta ("municipio con más casos
   en marzo de 2024"). Gemini solo la convierte en un filtro; las cifras las calcula la página.
+* **¿Habría acertado?:** al elegir un mes pasado (desde 2019) se ve lo que el modelo habría
+  pronosticado 1 a 3 meses antes frente a lo que ocurrió, por país o departamento.
 * **Clínicas cercanas:** en la ficha de un hospital, hasta 5 sedes con pacientes de dengue
   registrados, con su distancia en línea recta dibujada en el mapa. No indica si tienen cupo.
 * **Asistente de gráficas por hospital:** la persona escribe qué quiere ver y la IA elige las

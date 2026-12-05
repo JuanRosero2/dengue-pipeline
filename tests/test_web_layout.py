@@ -56,7 +56,8 @@ def test_nearby_clinics_show_their_straight_line_distance() -> None:
     script = _script()
     assert "const SHOW_NEARBY = true;" in script
     block = script[script.index("function drawNearby(") : script.index("function nearbyCard(")]
-    assert "L.polyline" in block and "Nearby.text(x)" in block
+    assert "L.polyline" in block
+    assert "Nearby.text(x)" in block
 
 
 def test_layout_values_come_from_the_tokens() -> None:
