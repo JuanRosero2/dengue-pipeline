@@ -101,3 +101,11 @@ y un dedo desplazan la página aunque pasen sobre el mapa. Para hacer zoom se us
 mueven el mapa (en 3D lo giran) y pellizcar hace zoom. Arrastrar con el mouse, los clics y
 los botones + / − funcionan como siempre. Si se usa el gesto equivocado, el mapa muestra un
 aviso de un segundo y medio.
+
+## Agregar funciones o bloques
+
+Antes de tocar la interfaz, lee [`docs/guia_interfaz.md`](../docs/guia_interfaz.md). En
+resumen: los bloques bajo el mapa se agregan solo con `Panel.title`, `Panel.tile` o
+`Panel.wide`; las medidas salen de las variables de `:root`; nada se pliega; y las cifras
+salen de `period.js`. `uv run pytest tests/test_web_layout.py` comprueba estas reglas en
+5 anchos de pantalla.

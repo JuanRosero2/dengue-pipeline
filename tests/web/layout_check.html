@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DengueReady layout check</title></head>
+<body style="margin:0">
+<script>
+/* Loads web/demo/index.html in frames of several widths and checks the UX/UI rules in
+   docs/guia_interfaz.md. tests/test_web_layout.py runs it in headless Chrome and reads the
+   JSON written into <pre id="OUT">: an empty "failures" list means every rule holds. */
+"use strict";
+const WIDTHS = [360, 390, 768, 1024, 1440];
+const STEPS = [
+  ["Colombia, pronóstico", 'Period.set(Period.F.forecastMonths[1]); go(null, null, null)'],
+  ["Valle del Cauca", 'pickDept(DEPTS.find(x => x.c === "76"))'],
+  ["Cali", 'pickTown(TOWNS.get("76001"))'],
+  ["Hospital Club Noel", 'pickHospital(DATA.hospitals.find(x => x.id === "760010254101"))'],
+  ["Cali, mes observado", 'Period.set("2024-03"); pickTown(TOWNS.get("76001"))'],
+  ["Valle, mes de 2026", 'Period.set("2026-06"); pickDept(DEPTS.find(x => x.c === "76"))'],
+];
+const failures = [], report = {};
+const fail = (w, step, text) => failures.push(`${w} px · ${step}: ${text}`);
+
+function overflowing(d, W){
+  const out = [];
+  for (const e of d.querySelectorAll("body *")){
+    const r = e.getBoundingClientRect();
+    if (!r.width || r.right <= W + 1 || getComputedStyle(e).position === "fixed") continue;
+    let p = e.parentElement, inScroller = false;
+    while (p){ const ox = getComputedStyle(p).overflowX; if (ox === "auto" || ox === "scroll" || ox === "hidden"){ inScroller = p.getBoundingClientRect().right <= W + 1; break; } p = p.parentElement; }
+    if (!inScroller) out.push(`${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}`);
+  }
+  return out;
+}
+
+function checkStep(w, step, win, d){
+  const W = d.documentElement.clientWidth;
+  if (d.documentElement.scrollWidth > W + 1) fail(w, step, `la página mide ${d.documentElement.scrollWidth} px en una pantalla de ${W}`);
+  const over = overflowing(d, W);
+  if (over.length) fail(w, step, `elementos fuera de la pantalla: ${over.slice(0, 4).join(", ")}`);
+  if (d.querySelectorAll("main details, header details, #side details, section details").length) fail(w, step, "hay elementos plegables (<details>) fuera del asistente de reportes");
+  const side = d.getElementById("side"), blocks = [...side.children];
+  const bad = blocks.filter(b => !["title", "tile", "wide"].includes(b.dataset.block));
+  if (bad.length) fail(w, step, `${bad.length} bloque(s) del panel no se agregaron con Panel.title/tile/wide`);
+  if (blocks.length && blocks[0].dataset.block !== "title") fail(w, step, "el primer bloque del panel no es Panel.title");
+  const tiles = blocks.filter(b => b.dataset.block === "tile");
+  const cols = getComputedStyle(side).gridTemplateColumns.split(" ").length;
+  if (cols > 1 && tiles.length){
+    const rows = {};
+    for (const t of tiles){ const r = t.getBoundingClientRect(); rows[Math.round(r.top)] = Math.max(rows[Math.round(r.top)] || 0, r.right); }
+    const empty = Math.max(...Object.values(rows).map(right => side.getBoundingClientRect().right - right));
+    if (empty > 2) fail(w, step, `una fila de baldosas deja ${Math.round(empty)} px vacíos a la derecha`);
+  }
+  for (const card of d.querySelectorAll("#side .card")){
+    if (getComputedStyle(card).borderRadius === "0px") { fail(w, step, "una tarjeta del panel no usa la clase .card con el radio común"); break; }
+  }
+  /* the same numbers everywhere: a department is the sum of its municipalities */
+  const r = win.eval(`(() => {
+    const valle = DEPTS.find(x => x.c === "76"), kind = Period.kind(Period.get());
+    const towns = valle.m.reduce((s, m) => s + (m.v ?? 0), 0);
+    return {kind, dept: Period.dept("76"), towns, anyTown: valle.m.some(m => m.v != null)};
+  })()`);
+  if (r.kind !== "obs26" && r.dept != null && r.anyTown && Math.abs(r.dept - r.towns) > Math.max(2, 0.002 * r.dept))
+    fail(w, step, `Valle (${Math.round(r.dept)}) no es la suma de sus municipios (${Math.round(r.towns)})`);
+  if (r.kind === "obs26" && r.anyTown) fail(w, step, "en 2026 un municipio muestra un dato que no existe (debe ser 'sin dato')");
+}
+
+function checkOnce(w, win, d){
+  /* four reports, one per level */
+  const titles = [];
+  win.open = () => { const doc = {html:"", write(h){ this.html += h; }, close(){}, getElementById(){ return {}; }}; titles.push(doc); return {document:doc, alert(){}}; };
+  for (const step of ['go(null, null, null)', 'pickDept(DEPTS.find(x => x.c === "76"))', 'pickTown(TOWNS.get("76001"))', 'pickHospital(DATA.hospitals.find(x => x.id === "760010254101"))']){
+    win.eval(`Period.set(Period.F.forecastMonths[1]); ${step}; openReport()`);
+  }
+  const names = titles.map(t => (t.html.match(/<title>(.*?)<\/title>/) || [])[1] || "");
+  if (names.length !== 4 || names.some(n => !/^DengueReady_.+_\d{4}-\d{2}$/.test(n))) fail(w, "reportes", `se esperaban 4 reportes DengueReady_<lugar>_<AAAA-MM>, salieron: ${names.join(", ")}`);
+  /* cooperative gestures: the plain wheel scrolls the page, Ctrl + wheel zooms the map */
+  win.eval('go(null, null, null)');
+  const svg = d.getElementById("map"), box = svg.getBoundingClientRect(), at = {clientX:box.left + box.width / 2, clientY:box.top + box.height / 2};
+  let before = svg.getAttribute("viewBox"), ev = new win.WheelEvent("wheel", {...at, deltaY:100, cancelable:true, bubbles:true});
+  svg.dispatchEvent(ev);
+  if (ev.defaultPrevented || svg.getAttribute("viewBox") !== before) fail(w, "gestos", "la rueda sola mueve el mapa en vez de desplazar la página");
+  before = svg.getAttribute("viewBox"); ev = new win.WheelEvent("wheel", {...at, deltaY:-100, ctrlKey:true, cancelable:true, bubbles:true});
+  svg.dispatchEvent(ev);
+  if (!ev.defaultPrevented || svg.getAttribute("viewBox") === before) fail(w, "gestos", "Ctrl + rueda no hace zoom en el mapa");
+  if (getComputedStyle(svg).touchAction.includes("none")) fail(w, "gestos", "el mapa bloquea el desplazamiento táctil (touch-action: none)");
+}
+
+let pending = WIDTHS.length;
+for (const w of WIDTHS){
+  const f = document.createElement("iframe");
+  f.style.cssText = `width:${w}px;height:900px;border:0;display:block`;
+  f.src = "../../web/demo/index.html";
+  const errors = [];
+  f.addEventListener("load", () => setTimeout(() => {
+    const win = f.contentWindow, d = f.contentDocument;
+    try {
+      if (typeof win.go !== "function" || !d.getElementById("summary").children.length) fail(w, "carga", "la página no terminó de iniciar (error de JavaScript al cargar)");
+      else {
+        win.addEventListener("error", e => errors.push(e.message));
+        for (const [name, code] of STEPS){ win.eval(code); checkStep(w, name, win, d); }
+        checkOnce(w, win, d);
+      }
+    } catch (e) { fail(w, "ejecución", String(e)); }
+    for (const e of errors) fail(w, "JavaScript", e);
+    report[w] = "ok";
+    if (!--pending){ const pre = document.createElement("pre"); pre.id = "OUT"; pre.textContent = JSON.stringify({failures, widths:Object.keys(report)}); document.body.appendChild(pre); }
+  }, 2500));
+  document.body.appendChild(f);
+}
+</script>
+</body></html>
