@@ -6,16 +6,11 @@
 <title>DengueReady: mapa de dengue (demo)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
 <style>
-:root{
-  --bg:#F4F7F8; --surface:#fff; --ink:#12232E; --muted:#52636F; --line:#D8E1E5; --accent:#0B5C73;
-  --s1:#FFF0CC; --s2:#FBCB7A; --s3:#EE8F3C; --s4:#C44A26; --s5:#85191A; --none:#E6ECEF; --sel:#F2C14E; --host:#A9C8F5;
-  --warn-bg:#FFF4D6; --warn-ink:#6B4E00; --arc1:#B4400F; --arc2:#EE8F3C;
+:root{color-scheme:light;
+  --bg:#F5F9FC; --surface:#fff; --ink:#102A43; --muted:#52677A; --line:#D6E4EE; --accent:#0B5CAD; --green:#1B7F5A;
+  --s1:#E4F4EA; --s2:#AEDFC2; --s3:#57B6A9; --s4:#1F7FAE; --s5:#0A3F78; --none:#E8F1F6; --sel:#7FCFA0; --host:#A9CDF2;
+  --warn-bg:#EAF6EF; --warn-ink:#14573F; --arc1:#1B7F5A; --arc2:#4CB88A; --up:#B4400F;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0D151B; --surface:#152028; --ink:#EAF1F4; --muted:#9DB0BC; --line:#28373F; --accent:#6CC3DC;
-  --none:#222E36; --sel:#A87C18; --host:#2C4D80;
-  --warn-bg:#3b3115; --warn-ink:#ffe29a; --arc1:#F08A55; --arc2:#FFC06B;
-}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header,main,section.offer,footer{max-width:1240px;margin:0 auto;padding:0 16px}
@@ -82,8 +77,9 @@ table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-top:1px s
 footer{padding-top:14px;padding-bottom:24px}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tiles3 b{display:block;font-size:22px;line-height:1.2}
-.trend b{font-size:24px;display:block} .trend.sube b{color:var(--arc1)} .trend.baja b{color:var(--accent)}
-.primary{width:100%;padding:11px;font-weight:700;background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.trend b{font-size:24px;display:block} .trend.sube b{color:var(--up)} .trend.baja b{color:var(--green)} .trend.estable b{color:var(--accent)}
+.primary{width:100%;padding:11px;font-weight:700;background:var(--green);border-color:var(--green);color:#fff}
+.topnav{border-bottom:3px solid var(--green)!important}
 summary{cursor:pointer;font-weight:600}
 details p{margin-top:6px}
 dialog{width:min(680px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:16px}
