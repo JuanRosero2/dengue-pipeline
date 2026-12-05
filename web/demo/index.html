@@ -35,7 +35,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .btn[disabled]{cursor:default;font-weight:700}
 .mapwrap{position:relative}
-svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
+svg#map{width:100%;height:600px;display:block;touch-action:pan-x pan-y;cursor:grab}
+#maphint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;max-width:80%;text-align:center;
+  background:rgba(16,42,67,.82);color:#fff;font-weight:600;border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s}
+#maphint.on{opacity:1}
 .area{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 .area:hover{stroke:var(--ink);stroke-width:2}
 .area.ctx{stroke:var(--muted);stroke-width:.6}
@@ -208,6 +211,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
       <svg id="map" role="img" aria-label="Mapa interactivo"></svg>
       <div id="view3d"></div>
       <div id="pick" hidden></div>
+      <div id="maphint" role="status" aria-live="polite"></div>
       <div class="zoom"><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button><button class="btn" id="zfit" aria-label="Centrar">⤢</button><button class="btn only3d" id="rleft" aria-label="Girar a la izquierda">⟲</button><button class="btn only3d" id="rright" aria-label="Girar a la derecha">⟳</button></div>
     </div>
     <div class="legend" id="legend"></div>
@@ -474,9 +478,51 @@ function zoom(factor, cx, cy){
   applyView();
 }
 const toSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-svg.addEventListener("wheel", e => { e.preventDefault(); const p = toSvg(e); zoom(e.deltaY < 0 ? 0.8 : 1.25, p.x, p.y); }, {passive:false});
+/* cooperative gestures, as in an embedded Google Map: the page keeps scrolling over the map;
+   Ctrl/Cmd + wheel (or a trackpad pinch) zooms, and on touch screens two fingers move it */
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+function mapHint(kind){
+  const h = $("maphint");
+  h.textContent = kind === "wheel" ? `Usa ${MAC ? "⌘" : "Ctrl"} + rueda para acercar o alejar el mapa` : "Usa dos dedos para mover el mapa";
+  h.classList.add("on");
+  clearTimeout(mapHint.timer);
+  mapHint.timer = setTimeout(() => h.classList.remove("on"), 1600);
+}
+window.mapHint = mapHint;
+svg.addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey)){ mapHint("wheel"); return; }   /* let the page scroll */
+  e.preventDefault();
+  const p = toSvg(e); zoom(e.deltaY < 0 ? 0.8 : 1.25, p.x, p.y);
+}, {passive:false});
 let drag = null, moved = false;
-svg.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, v:view.slice()}; moved = false; $("pick").hidden = true; });
+svg.addEventListener("pointerdown", e => {
+  $("pick").hidden = true;
+  if (e.pointerType === "touch") return;   /* touch: one finger scrolls, two fingers handled below */
+  drag = {x:e.clientX, y:e.clientY, v:view.slice()}; moved = false;
+});
+/* two fingers: pan with their midpoint and pinch to zoom, around the point between them */
+let pinch = null;
+const mid = t => ({x:(t[0].clientX + t[1].clientX) / 2, y:(t[0].clientY + t[1].clientY) / 2});
+const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+svg.addEventListener("touchstart", e => {
+  if (e.touches.length >= 2){ e.preventDefault(); pinch = {m:mid(e.touches), d:spread(e.touches)}; moved = true; }
+  else moved = false;
+}, {passive:false});
+svg.addEventListener("touchmove", e => {
+  if (e.touches.length < 2){ if (!pinch) mapHint("touch"); return; }   /* one finger: the page scrolls */
+  e.preventDefault();
+  const m = mid(e.touches), d = spread(e.touches);
+  if (!pinch){ pinch = {m, d}; return; }
+  const p = toSvg({clientX:m.x, clientY:m.y});
+  const w = Math.min(fit[2] * 1.5, Math.max(fit[2] / 40, view[2] * pinch.d / d)), f = w / view[2];
+  view = [p.x - (p.x - view[0]) * f, p.y - (p.y - view[1]) * f, view[2] * f, view[3] * f];
+  svg.setAttribute("viewBox", view.join(" "));
+  const s = svg.getScreenCTM().a;
+  view = [view[0] - (m.x - pinch.m.x) / s, view[1] - (m.y - pinch.m.y) / s, view[2], view[3]];
+  svg.setAttribute("viewBox", view.join(" "));
+  pinch = {m, d};
+}, {passive:false});
+svg.addEventListener("touchend", e => { if (pinch && e.touches.length < 2){ pinch = null; applyView(); } });
 addEventListener("pointermove", e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
