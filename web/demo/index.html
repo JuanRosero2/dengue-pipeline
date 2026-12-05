@@ -39,6 +39,7 @@ svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
 .area{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 .area:hover{stroke:var(--ink);stroke-width:2}
 .area.ctx{stroke:var(--muted);stroke-width:.6}
+.area.ctx.key{stroke:var(--ink);stroke-width:2}
 .link{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .legend p{flex-basis:100%;margin:0}
 .lbl{pointer-events:none;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-linejoin:round;text-anchor:middle;font-weight:600}
@@ -225,11 +226,14 @@ for (const h of DATA.hospitals){
   town.h.push(h);
 }
 const townName = code => TOWNS.has(code) ? `${TOWNS.get(code).n} (${TOWNS.get(code).dept.n})` : "Municipio sin identificar";
+/* a town without a hospital points to the nearest town that has one: inside its department,
+   or anywhere when the whole department has none */
+const SERVED = [...TOWNS.values()].filter(m => m.h.length);
 for (const d of DEPTS){
-  const withH = d.m.filter(m => m.h.length);
+  const withH = d.m.filter(m => m.h.length), near = withH.length ? withH : SERVED;
   for (const m of d.m){
     m.h.sort((a, b) => b.next[0] - a.next[0]);
-    const host = m.h.length || !withH.length ? m : withH.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
+    const host = m.h.length ? m : near.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
     m.refer = host.h;
   }
   d.next = [0, 1].map(i => d.m.reduce((s, m) => s + m.next[i], 0));
@@ -352,7 +356,7 @@ function levelRanges(items){
 }
 function referLabels(town, host){
   const up = town.p[1] >= host.p[1] ? -1 : 1;   /* the northern one is labelled above */
-  return [{p:town.p, text:`${town.n} (elegido)`, dy:24 * up}, {p:host.p, text:`${host.n} (hospital)`, dy:-24 * up}];
+  return [{p:town.p, text:`${town.n} (elegido)`, dy:24 * up}, {p:host.p, text:`${host.n}${host.dept === town.dept ? "" : ", " + host.dept.n} (hospital)`, dy:-24 * up}];
 }
 function drawLegend(){
   const {d, m} = state;
@@ -363,12 +367,17 @@ function drawLegend(){
   } else if (m.h.length){
     $("legend").innerHTML = "<p><b>Qué significan los colores:</b></p>" + swatch("--none", "Municipio seleccionado") + hospitals;
   } else {
-    $("legend").innerHTML = `<p><b>${esc(m.n)} no tiene hospital principal.</b> Se muestra todo ${esc(d.n)} y el hospital con camas más cercano en línea recta.</p>` +
+    const far = m.refer.length ? m.refer[0].at.dept : d;
+    const where = far === d ? `Se muestra todo ${esc(d.n)} y el hospital con camas más cercano en línea recta.` :
+      `${esc(d.n)} no tiene ninguno: se muestran ${esc(d.n)} y ${esc(far.n)}, donde está el más cercano en línea recta.`;
+    $("legend").innerHTML = `<p><b>${esc(m.n)} no tiene hospital principal.</b> ${where}</p>` +
       swatch("--sel", "Municipio seleccionado") + swatch("--host", "Municipio con el hospital más cercano") +
-      swatch("--none", "Resto del departamento") + "<span>Línea punteada: distancia en línea recta, no la ruta</span>" + hospitals;
+      swatch("--none", "Otros municipios (pasa el cursor para ver el nombre)") + "<span>Línea punteada: distancia en línea recta, no la ruta</span>" + hospitals;
   }
   if (state.mode === "3d") $("legend").innerHTML += "<span><b>3D:</b> arrastra para girar" + (m ? "" : "; la altura sigue el color") + ".</span>";
 }
+/* the town's department, plus the hospital's department when it is a different one */
+const around = (d, host) => host.dept === d ? d.m : d.m.concat(host.dept.m);
 function drawMap(){
   if (state.mode === "3d") return draw3D();
   svg.replaceChildren();
@@ -383,10 +392,12 @@ function drawMap(){
     const list = m.refer, host = m.h.length || !list.length ? null : list[0].at;
     if (host){
       /* no hospital here: whole department, the selected town and the nearest one with a hospital */
-      frame(d.m.flatMap(x => x.r));
-      for (const it of d.m){
+      const shown = around(d, host);
+      frame(shown.flatMap(x => x.r));
+      /* the two highlighted towns are painted last so their outline stays on top */
+      for (const it of shown.slice().sort((a, b) => (a === m || a === host) - (b === m || b === host))){
         const fill = it === m ? "--sel" : it === host ? "--host" : "--none";
-        const n = el("path", {d:path(it.r), class:"area ctx", fill:`var(${fill})`});
+        const n = el("path", {d:path(it.r), class:it === m || it === host ? "area ctx key" : "area ctx", fill:`var(${fill})`});
         n.addEventListener("click", () => { if (!moved) pickTown(it); });
         hover(n, it.n);
       }
@@ -396,15 +407,14 @@ function drawMap(){
       frame(m.r.concat([list.map(it => it.p)].filter(x => x.length)));
       el("path", {d:path(m.r), class:"area", fill:"var(--none)"});
     }
-    const size = Math.max(fit[2], fit[3]) / (host ? 75 : 55) / Math.max(1, Math.sqrt(list.length / 8));
+    const size = Math.max(fit[2], fit[3]) / (host ? 60 : 55) / Math.max(1, Math.sqrt(list.length / 8));
     for (const it of list){
       const [x, y] = px(it.p), n = cylinder(x, y, size * (it.beds >= 100 ? 1.25 : 1), h === it);
       n.addEventListener("click", () => { if (!moved) pickHospital(it); });
       hover(n, `${it.n}: ${fmt(it.next[0])} casos esperados`);
     }
-    const others = host ? d.m.filter(x => x !== m && x !== host).sort((a, b) => area(b) - area(a)) : [];
-    const plain = i => ({p:i.p, text:i.n});
-    labels = host ? referLabels(m, host).concat(others.map(plain)) : [plain(m)];
+    /* only the two towns that matter are named; the rest show their name on hover */
+    labels = host ? referLabels(m, host) : [{p:m.p, text:m.n}];
   }
   applyView();
   drawLegend();
@@ -423,9 +433,10 @@ function draw3D(){
   } else {
     const host = m.h.length || !m.refer.length ? null : m.refer[0].at;
     if (host){
-      spec.areas = d.m.map(it => ({rings:it.r, p:it.p, label:it.n, height:0, priority:it === m || it === host,
+      const shown = around(d, host);
+      spec.areas = shown.map(it => ({rings:it.r, p:it.p, height:0, priority:it === m || it === host,
         color:cssColor(it === m ? "--sel" : it === host ? "--host" : "--none"), tip:it.n, pick:() => pickTown(it)}));
-      spec.frame = bounds(d.m.flatMap(x => x.r));
+      spec.frame = bounds(shown.flatMap(x => x.r));
       spec.link = [m.p, m.refer[0].p];
       const [mine, theirs] = referLabels(m, host);
       for (const a of spec.areas){
@@ -542,7 +553,7 @@ function drawSide(){
   if (h){
     hospitalPanel(h, add, side);
   } else if (m){
-    const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas que notifique. El más cercano está en ${esc(m.refer[0].at.n)}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas que notifiquen en este departamento.";
+    const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas que notifique. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas que notifiquen en este departamento.";
     add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
     add(trendCard(m.trend));
     add(tiles(m.next));
