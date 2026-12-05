@@ -125,6 +125,8 @@ pytest without network tests (slow ones included), and `dengue-pipeline run`;
   `--tile-min`, `--page`), never fixed pixel widths; wrap wide tables in `.tablewrap`.
 - No collapsible panels (`<details>`, "ver más"). The map must not capture the page scroll:
   plain wheel and one finger scroll the page, Ctrl/Cmd + wheel and two fingers move the map.
+  The map's corner help (`#mapguide`) and its centre hint (`mapHint`) must keep a PC
+  (mouse/trackpad) message and a phone (touch) message, chosen by the input in use.
 - Every case figure comes from `period.js` (`Period.muni/dept/nation/hospital`), so the map,
   KPIs, charts and reports agree; missing data is "sin dato", never 0.
 - Check with `uv run pytest tests/test_web_layout.py` (the headless Chrome part is marked

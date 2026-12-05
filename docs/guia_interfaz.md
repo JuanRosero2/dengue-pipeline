@@ -57,6 +57,7 @@ En `:root` están `--gap` (espacio entre bloques), `--radius`, `--pad`, `--tile-
 |---|---|---|
 | **Nada se pliega ni se despliega** (sin `<details>`, "ver más" ni acordeones) | Decisión del equipo: todo a la vista | Prueba estática |
 | **El mapa no captura el scroll:** la rueda sola y un dedo desplazan la página; Ctrl + rueda o dos dedos mueven el mapa | Que nadie quede atrapado en el mapa | Prueba estática y en Chrome |
+| **El mapa explica su gesto según el dispositivo**: una indicación fija en su esquina (`#mapguide`) dice "Ctrl + rueda para acercar · arrastra para mover" (⌘ en Mac) con mouse o trackpad, y "Usa dos dedos para mover o acercar el mapa" en pantalla táctil; al usar el gesto equivocado aparece además un aviso en el centro (`mapHint`) | Que la persona sepa cómo usar el mapa en su computador o celular | Prueba en Chrome |
 | **Sin scroll horizontal** de 360 a 1440 px | Celulares | Prueba en Chrome |
 | **Filas de baldosas completas** | Sin huecos entre bloques | Prueba en Chrome |
 | **Botones de al menos 44 px en pantallas táctiles** (`@media (pointer:coarse)`) | El dedo | Revisión manual |

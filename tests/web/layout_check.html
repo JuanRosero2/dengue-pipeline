@@ -81,6 +81,20 @@ function checkOnce(w, win, d){
   svg.dispatchEvent(ev);
   if (!ev.defaultPrevented || svg.getAttribute("viewBox") === before) fail(w, "gestos", "Ctrl + rueda no hace zoom en el mapa");
   if (getComputedStyle(svg).touchAction.includes("none")) fail(w, "gestos", "el mapa bloquea el desplazamiento táctil (touch-action: none)");
+  /* a device-specific message: mouse/trackpad on a PC, fingers on a phone */
+  const guide = () => d.getElementById("mapguide")?.textContent || "";
+  svg.dispatchEvent(new win.PointerEvent("pointerdown", {...at, pointerType:"mouse", bubbles:true}));
+  win.dispatchEvent(new win.PointerEvent("pointerup", {...at, pointerType:"mouse", bubbles:true}));
+  if (!/rueda/.test(guide())) fail(w, "gestos", `con mouse el mapa no explica Ctrl + rueda (dice: "${guide()}")`);
+  const T = (id, x, y) => new win.Touch({identifier:id, target:svg, clientX:x, clientY:y});
+  svg.dispatchEvent(new win.PointerEvent("pointerdown", {...at, pointerType:"touch", bubbles:true}));
+  svg.dispatchEvent(new win.TouchEvent("touchstart", {touches:[T(1, at.clientX, at.clientY)], cancelable:true, bubbles:true}));
+  svg.dispatchEvent(new win.TouchEvent("touchmove", {touches:[T(1, at.clientX, at.clientY - 60)], cancelable:true, bubbles:true}));
+  svg.dispatchEvent(new win.TouchEvent("touchend", {touches:[], cancelable:true, bubbles:true}));
+  if (!/dos dedos/.test(guide())) fail(w, "gestos", `en pantalla táctil el mapa no explica el gesto de dos dedos (dice: "${guide()}")`);
+  if (!/dos dedos/.test(d.getElementById("maphint").textContent)) fail(w, "gestos", "un dedo sobre el mapa no muestra el aviso de dos dedos");
+  const g = d.getElementById("mapguide").getBoundingClientRect(), m = svg.getBoundingClientRect();
+  if (g.right > m.right + 1 || g.left < m.left - 1) fail(w, "gestos", "la indicación del mapa se sale del mapa");
 }
 
 let pending = WIDTHS.length;
