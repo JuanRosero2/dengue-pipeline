@@ -1,7 +1,8 @@
 # Evaluación de modelos · DengueMonitor
 
-> **Qué está vigente.** La web usa lo descrito en la sección final, "Actualización: clima de
-> 2026, ajuste de hiperparámetros, ensamble y Chronos-2". Las secciones anteriores (líneas base
+> **Qué está vigente.** La web usa lo descrito en "Actualización: clima de 2026, ajuste de
+> hiperparámetros, ensamble y Chronos-2" y su reparto a municipios. La última sección prueba
+> variables nuevas que **no** pasaron a la web. Las secciones anteriores (líneas base
 > y modelos por municipio, contraste enero-marzo y primera versión por departamento) son el
 > historial de cómo se llegó allí: sus cifras y su "selección para el producto" ya no describen
 > la web.
@@ -650,3 +651,27 @@ error crece con el horizonte.
 quedan pendientes la extracción de todas las semanas de 2026 (reto 4) y la temperatura y
 humedad nacionales del IDEAM (reto 8), que dependen de descargas pesadas. No se marca como
 cumplido nada que no tenga datos reales detrás.
+
+## Las variables nuevas en el modelo de la web: probadas y no adoptadas
+
+La sección anterior mide las variables nuevas en la tabla de municipios (T10). También se
+probaron, el 5 de diciembre de 2026, en el modelo que usa la web (departamento y distrito),
+sin Chronos-2.
+
+| WAPE %, Poisson elegido | 1 mes | 2 meses | 3 meses | 6 meses |
+|---|---|---|---|---|
+| 2024-2025, anterior (el de la web) | 16,9 | 30,9 | 43,5 | 62,0 |
+| 2024-2025, variables nuevas | 16,3 | 28,8 | 39,7 | 55,9 |
+| 2026, anterior (el de la web) | 28,7 | 39,4 | 47,7 | 56,4 |
+| 2026, variables nuevas | 27,8 | 39,4 | 47,4 | 57,7 |
+
+Las pruebas históricas mejoran un poco, pero **el pronóstico a futuro no es creíble**: el país
+pasaría de 18.022 casos en noviembre de 2026 a unos 34.500 en diciembre y a unos 600 en
+noviembre de 2027. La causa es el índice El Niño: en octubre de 2026 vale 2,73, por encima del
+máximo visto al entrenar (2,5), y la regresión de Poisson extrapola. Al quitar solo el ONI,
+diciembre baja a unos 21.400.
+
+**Decisión:** el modelo de la web conserva sus variables anteriores
+(`PRODUCT_COUNT_FEATURES` en `forecast_entities.py`). Las variables nuevas siguen disponibles
+en la tabla de municipios. Para adoptarlas habría que evaluarlas sin ONI, o limitar el ONI al
+rango de entrenamiento, y revisar el pronóstico además del error histórico.

@@ -48,8 +48,6 @@ from dengue_pipeline.forecast_monthly import BASELINES
 from dengue_pipeline.models_monthly import (
     CLIMATE_FEATURES,
     CLIMATE_VARIABLES,
-    COUNT_FEATURES,
-    ENSO_FEATURES,
     MODELS,
     Panel,
     build_rows,
@@ -123,14 +121,30 @@ def lightgbm_factory(num_leaves: int, n_estimators: int) -> Factory:
 
 EntityClimate = dict[str, dict[str, dict[date, float]]]
 
+#: Count features of the product model. models_monthly also builds ONI and longer history
+#: features; they are not used here: with the 2026 El Niño (ONI above anything seen in
+#: training) the Poisson model extrapolated and the national forecast became implausible
+#: (docs/evaluacion_modelos.md).
+PRODUCT_COUNT_FEATURES = (
+    "log_lag0",
+    "log_lag1",
+    "log_lag2",
+    "log_ma3",
+    "log_ma6",
+    "log_ma12",
+    "log_last_year",
+    "log_seasonal_mean",
+    "growth_1",
+    "month_sin",
+    "month_cos",
+    "log_population",
+)
+
 
 def features_of(model: str) -> list[str]:
-    """Count and ONI features, plus lagged climate for the "_clima" variants.
-
-    ONI is a climate state known in advance, so it is not the dengue target month.
-    """
+    """Count features, plus lagged climate for the "_clima" variants (never the target month)."""
     climate = model.endswith(CLIMATE_SUFFIX)
-    return [*COUNT_FEATURES, *ENSO_FEATURES, *(CLIMATE_FEATURES if climate else ())]
+    return [*PRODUCT_COUNT_FEATURES, *(CLIMATE_FEATURES if climate else ())]
 
 
 def load_entity_climate(
