@@ -19,36 +19,54 @@ const Charts = (() => {
   const count = v => v < 0 ? "menos de 5" : Math.round(v).toLocaleString("es-CO");
   const percent = v => `${Math.round(v * 100)} %`;
   const item = (label, v, text, more) => ({label, v:Math.max(v, 0), text, ...more});
-  const monthly = h => h.monthly.map((v, i) => item(MONTHS[i], v, count(v)));
+  /* the months of the selected period; a month without any record is left out, never 0 */
+  const monthly = h => {
+    const s = Report.site(h);
+    return s.months.map((ym, i) => [ym, s.values[i]]).filter(([, v]) => v != null)
+      .map(([ym, v]) => item(s.mode === "fc" ? Period.short(ym) + "*" : MONTHS[+ym.slice(5) - 1], v, count(v), s.mode === "fc" ? {estimate:true, low:v, high:v} : undefined));
+  };
+  /* sex, age and laboratory exist for one year: shown for it and, as a labelled reference,
+     for forecast months */
+  const profiled = (h, rows) => Report.site(h).profile ? rows : [];
+  const profileTitle = (text, h) => { const s = Report.site(h); return !s.profile ? `${text}: sin detalle de ${s.year}` : s.mode === "fc" ? `${text}, ${s.profile} (referencia)` : `${text}, ${s.profile}`; };
 
   /* data a person can pick. types[0] is the default shape; rows() is empty when there is
      not enough information. "dona" is only offered for parts of a whole. */
   const DATASETS = {
-    months: {name:"Casos por mes", types:["columnas","linea"], title:() => `Casos por mes, ${year()}`, rows:monthly},
+    months: {name:"Casos por mes", types:["columnas","linea"], title:h => Report.site(h).monthlyTitle, rows:monthly},
     forecast: {name:"Pronóstico de los próximos meses", types:["columnas","linea"],
-      title:() => `Casos por mes, ${year()}, y pronóstico (* con rango del 80 %)`,
-      /* the same forecast the map shows (period.js), first three forecast months */
-      rows:h => monthly(h).concat(Period.F.forecastMonths.slice(0, 3).map(ym => {
-        const v = Period.hospital(h, ym), [low, high] = Period.range(v, ym) || [v, v];
-        return item(Period.short(ym) + "*", v, count(v), {low, high, estimate:true});
-      }))},
-    sex: {name:"Sexo", types:["dona","barras","columnas"], title:() => `Casos por sexo, ${year()}`,
-      rows:h => h.female == null ? [] : [item("Mujeres", h.female, percent(h.female)), item("Hombres", 1 - h.female, percent(1 - h.female))]},
-    ages: {name:"Edad", types:["barras","columnas","dona"], title:() => `Casos por edad, ${year()}`,
-      rows:h => h.ages ? h.ages.map((v, i) => item(AGES[i], v, count(v), {hidden:v < 0})) : []},
-    severity: {name:"Gravedad y hospitalización", types:["barras","columnas"], title:() => "Gravedad (% de sus casos)", max:1,
-      rows:h => [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]]
-        .filter(r => r[1] != null).map(([l, v]) => item(l, v, percent(v)))},
-    origin: {name:"Municipio de procedencia", types:["barras","columnas"], title:() => "De dónde vienen sus casos (principales)",
-      rows:(h, name) => h.origins.map(([c, v]) => item(name(c).replace(/ \(.*/, ""), v, count(v)))},
-    hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"],
-      title:() => `Casos en ${year()}: hospitales del municipio (resaltado: el suyo)`,
+      title:h => Report.site(h).mode === "fc" ? `Pronóstico desde ${Period.name(Period.get())} (* con rango del 80 %)` : `Sin pronóstico: ${Period.name(Period.get())} es un periodo pasado`,
+      /* the same forecast the map shows (period.js): the selected month and the two after it */
       rows:h => {
-        /* sites added from the catchment data notified no case: no count to compare */
-        const all = DATA.hospitals.filter(x => x.town === h.town && !x.quiet).sort((a, b) => b.cases - a.cases);
+        const all = Period.F.forecastMonths, from = all.indexOf(Period.get());
+        return from < 0 ? [] : all.slice(from, from + 3).map(ym => {
+          const v = Period.hospital(h, ym), [low, high] = Period.range(v, ym) || [v, v];
+          return item(Period.short(ym) + "*", v, count(v), {low, high, estimate:true});
+        });
+      }},
+    sex: {name:"Sexo", types:["dona","barras","columnas"], title:h => profileTitle("Casos por sexo", h),
+      rows:h => profiled(h, h.female == null ? [] : [item("Mujeres", h.female, percent(h.female)), item("Hombres", 1 - h.female, percent(1 - h.female))])},
+    ages: {name:"Edad", types:["barras","columnas","dona"], title:h => profileTitle("Casos por edad", h),
+      rows:h => profiled(h, h.ages ? h.ages.map((v, i) => item(AGES[i], v, count(v), {hidden:v < 0})) : [])},
+    severity: {name:"Gravedad y hospitalización", types:["barras","columnas"], max:null,
+      title:h => Report.site(h).mode === "hosp" ? `Hospitalizados y dengue grave, ${Report.site(h).year} (personas)` : profileTitle("Gravedad (% de sus casos)", h),
+      rows:h => {
+        const s = Report.site(h);
+        if (s.mode === "hosp") return s.history ? [item("Hospitalizados", s.history[0], count(s.history[0])), item("Dengue grave", s.history[1], count(s.history[1]))] : [];
+        return profiled(h, [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]]
+          .filter(r => r[1] != null).map(([l, v]) => item(l, v, percent(v), {share:true})));
+      }},
+    origin: {name:"Municipio de procedencia", types:["barras","columnas"], title:h => Report.site(h).originsTitle,
+      rows:(h, name) => Report.site(h).origins.map(([c, v]) => item(name(c).replace(/ \(.*/, ""), v, count(v)))},
+    hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"],
+      title:h => `${Report.site(h).mode === "fc" ? "Casos esperados" : Report.site(h).mode === "hosp" ? "Hospitalizados" : "Casos notificados"} en ${Period.name(Period.get())}: hospitales del municipio (resaltado: el suyo)`,
+      rows:h => {
+        const mode = Report.site(h).mode, ym = Period.get();
+        const value = x => mode === "hosp" ? window.HOSPITAL_HISTORY?.[x.id]?.[ym]?.[0] ?? null : Period.hospital(x, ym);
+        const all = DATA.hospitals.filter(x => x.town === h.town && value(x) != null).sort((a, b) => value(b) - value(a));
         const top = all.slice(0, 7);
-        if (!top.includes(h)) top.push(h);
-        return top.map(x => item(x.n, x.cases, count(x.cases), {mine:x === h}));
+        if (!top.includes(h) && value(h) != null) top.push(h);
+        return top.map(x => item(x.n, value(x), count(value(x)), {mine:x === h}));
       }}
   };
 
@@ -105,10 +123,10 @@ const Charts = (() => {
     return DATASETS[key].types.filter(t => t !== "dona" || (!rows.some(r => r.hidden) && rows.some(r => r.v > 0)));
   }
   function draw(spec, h, name){
-    const set = DATASETS[spec.data], rows = set.rows(h, name), title = set.title();
-    if (!rows.length) return {title, svg:svg(24, `<text x="0" y="16" fill="${MUTED}">Sin detalle: este hospital tiene pocos casos.</text>`, title)};
+    const set = DATASETS[spec.data], rows = set.rows(h, name), title = set.title(h);
+    if (!rows.length) return {title, svg:svg(24, `<text x="0" y="16" fill="${MUTED}">Sin datos de este hospital para ${esc(Period.name(Period.get()))}.</text>`, title)};
     const types = allowed(spec.data, rows), type = types.includes(spec.type) ? spec.type : types[0];
-    const max = set.max || Math.max(1, ...rows.map(r => Math.max(r.v, r.high || 0)));
+    const max = rows.some(r => r.share) ? 1 : Math.max(1, ...rows.map(r => Math.max(r.v, r.high || 0)));
     const [height, body] = type === "dona" ? donut(rows) : type === "barras" ? sideways(rows, max) : upright(rows, max, type === "linea");
     return {title, svg:svg(height, body, title)};
   }

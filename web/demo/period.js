@@ -151,8 +151,12 @@ const Period = (() => {
 
   /* ---------- time-series chart: observed (solid), forecast (dashed) with its 80 % band ---- */
   function chart(getter, {title, months = 48, wide = false, at = current} = {}){
-    const end = F.timeline.length - 1, start = Math.max(0, end - months - F.forecastMonths.length);
-    const pts = F.timeline.slice(start).map(ym => ({ym, k:kind(ym), v:getter(ym)}));
+    const end = F.timeline.length - 1;
+    let start = Math.max(0, end - months - F.forecastMonths.length), stop = F.timeline.length;
+    /* a date older than the usual window moves it, so the selected month is always drawn */
+    const chosen = ti(at);
+    if (chosen >= 0 && chosen < start){ start = Math.max(0, chosen - months / 2); stop = start + months; }
+    const pts = F.timeline.slice(start, stop).map(ym => ({ym, k:kind(ym), v:getter(ym)}));
     /* wide: a full-width panoramic version for the page; the report keeps 640 x 230 */
     const W = wide ? 1100 : 640, H = wide ? 260 : 230, L = 52, R = 12, T = 14, B = 40;
     const vals = pts.flatMap(p => { const r = p.k === "fc" ? range(p.v, p.ym) : null; return [p.v, r?.[1]]; }).filter(v => v != null && v >= 0);
