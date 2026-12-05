@@ -22,8 +22,10 @@ clínicas y hospitales.
 * **Casos observados** de 2016 a noviembre de 2026 y **pronóstico** de diciembre de 2026 a
   noviembre de 2027, cada mes con su rango del 80 % y una etiqueta de confianza.
 * **Hospitalizaciones esperadas** y, por hospital, de qué municipios llegan sus pacientes.
-* **Reportes** formales por país, departamento, municipio, ciudad u hospital, para imprimir
-  o guardar en PDF.
+* **Reportes** formales por país, departamento, municipio, ciudad u hospital, para descargar
+  en PDF o imprimir.
+* **Asistente de gráficas por hospital:** la persona escribe qué quiere ver y la IA elige las
+  gráficas; las cifras las pone el programa.
 * **Contexto:** casos 2026 de los boletines del INS y titulares recientes de dengue y clima.
   Las noticias **no** cambian el pronóstico.
 
@@ -40,7 +42,7 @@ distrito, usando en cada fecha solo lo que ya se conocía.
 | 3 meses | **43,5 %** | 57,0 % | **47,7 %** | 49,8 % |
 
 En 2024-2025 el error baja cerca de una cuarta parte. **En 2026 la ventaja es pequeña**
-(1 a 2 puntos) y así lo decimos.
+(entre 0,7 y 2,1 puntos) y así lo decimos.
 
 ### Dónde falla
 
@@ -131,7 +133,8 @@ Detalle: [fuentes](docs/fuentes.md) y [diccionario de datos](docs/diccionario_de
 src/dengue_pipeline/   extracción, calidad, modelos y archivos para la web
 sql/                   transformaciones: silver y gold
 data/                  datos crudos agregados, referencias y tablas oro
-web/demo/              la aplicación (HTML, JavaScript y SVG, sin servidor)
+web/demo/              la aplicación (HTML, JavaScript y SVG; las cifras no necesitan servidor)
+proxy/                 servidor mínimo que guarda la clave de Gemini
 tests/                 pruebas automáticas
 docs/                  fuentes, arquitectura, evaluación y guías
 ```

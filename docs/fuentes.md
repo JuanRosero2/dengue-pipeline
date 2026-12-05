@@ -24,7 +24,7 @@ del repositorio y las trampas que **ya encontramos** (con evidencia).
 | Números partidos por el PDF | `Meta 9 504 30,3 0,9 2 139 20 79` (2139 y 2079) |
 | Los distritos van aparte de su departamento | "Valle del Cauca" no incluye a Santiago de Cali ni a Buenaventura |
 | El acumulado puede bajar | Putumayo: 318 (sem. 26) → 309 (sem. 27) |
-| El formato puede variar entre semanas | Solo se verificaron las semanas 26 y 27. Valida cada boletín contra su fila *Total* antes de confiar en él |
+| El formato puede variar entre semanas | En el piloto solo se verificaron las semanas 26 y 27 (la serie completa de 2026 está en la sección 11). Valida cada boletín contra su fila *Total* antes de confiar en él |
 
 ## 2. SIVIGILA · microdatos (INS)
 
@@ -160,7 +160,9 @@ naturales). No se guardan teléfonos, correos, NIT ni barrios.
 
 * **Qué es:** clima diario de reanálisis ([Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api),
   licencia CC BY 4.0) en el punto de referencia DIVIPOLA de cada municipio:
-  temperatura media, precipitación y humedad relativa media, 2016-2025.
+  temperatura media, precipitación y humedad relativa media, 2016-2025. El clima de enero a
+  noviembre de 2026 se descarga aparte (`python -m dengue_pipeline.climate_2026`) y queda en
+  `openmeteo_diario_2026.parquet`.
 * **En el repo:** `data/raw/clima/openmeteo_diario.parquet` (valores diarios originales,
   con la celda de la rejilla usada) y `municipios_prioritarios.csv`. `manifiesto.json`
   registra la regla de selección, las URLs y los SHA-256. Para actualizar:
@@ -274,8 +276,9 @@ El resto del país queda sin clima y así se muestra.
   dengue con población mayor a 100 000 habitantes en riesgo"* de cada boletín de 2026: casos
   acumulados en 2026, incidencia por 100 000 habitantes en riesgo y dos conteos más.
 * **Comando:** `uv run dengue-pipeline extract-bulletin-municipalities` lee los boletines de
-  `datasets/boletines/` y escribe `datasets/sivigila_2026/municipios_boletin_2026.csv` (local,
-  no versionado), con su auditoría y un `LEEME.md`: 184 filas, 37 municipios, 11 boletines.
+  `datasets/boletines/` y escribe `datasets/sivigila_2026/municipios_boletin_2026.csv` (local),
+  con su auditoría y un `LEEME.md`: 184 filas, 37 municipios, 11 boletines. La copia que usa el
+  pronóstico está versionada en `data/raw/boletines_2026/municipios_boletin_2026.csv`.
 
 | Trampa | Evidencia y solución |
 |---|---|

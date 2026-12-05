@@ -17,7 +17,8 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 ```
 
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
-`report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
+`report.js` es el asistente de reportes: arma el texto en el navegador. Solo las gráficas pueden
+pedirse a una IA externa (ver "IA del reporte").
 
 ## Situación 2026
 
@@ -116,7 +117,7 @@ propio alcance (Colombia, por departamento, por municipio o por ciudad: Bogotá,
 de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo y Mompox),
 lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
 reporte es un informe técnico formal: membrete con el logo, código de documento (por
-ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
+ejemplo `DM-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
 firmas y pie con número de página. Se abre en una pestaña con "Descargar PDF" (descarga directa; sus páginas son imágenes), "Imprimir" y "Volver"
 (si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
 descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
@@ -129,7 +130,7 @@ cargados; sexo, edad y gravedad suman los casos de 2025 notificados por las sede
 del territorio (los grupos con menos de 5 casos en una sede no se suman). Las gráficas
 agregadas entran al reporte en "Gráficas complementarias".
 
-**Mapa de hospitales.** El 2D usa Leaflet con teselas de OpenStreetMap (calles y barrios
+**Mapa de hospitales.** El mapa usa Leaflet con teselas de OpenStreetMap (calles y barrios
 al acercar) y un pin azul con cruz anclado por la punta en las coordenadas de la sede; los
 pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre en abanico.
 Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del

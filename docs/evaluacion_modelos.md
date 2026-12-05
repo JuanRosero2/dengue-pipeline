@@ -1,5 +1,11 @@
 # Evaluación de modelos · DengueMonitor
 
+> **Qué está vigente.** La web usa lo descrito en la sección final, "Actualización: clima de
+> 2026, ajuste de hiperparámetros, ensamble y Chronos-2". Las secciones anteriores (líneas base
+> y modelos por municipio, contraste enero-marzo y primera versión por departamento) son el
+> historial de cómo se llegó allí: sus cifras y su "selección para el producto" ya no describen
+> la web.
+
 Este documento reúne las métricas de todos los métodos de pronóstico, evaluados sobre los
 **mismos municipios, meses y horizontes**. Cada modelo nuevo (T09-T11) debe compararse con
 las líneas base de la tarea T08.
