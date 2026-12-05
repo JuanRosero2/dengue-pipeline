@@ -125,7 +125,8 @@ const Report = (() => {
     };
     request.value = "";
     generate.disabled = false;
-    status.textContent = "Elija los datos, escriba qué quiere ver y pulse Generar gráficas.";
+    status.textContent = "Elija los datos, escriba qué quiere ver y pulse Generar gráficas." +
+      (Charts.online ? " Su frase se envía a Gemini (Google): no escriba datos personales." : "");
     generate.onclick = async () => {
       const keys = data.chosen();
       if (!keys.length){ status.textContent = "Marque al menos un dato para las gráficas."; return; }
@@ -134,11 +135,12 @@ const Report = (() => {
       status.textContent = "La IA está armando las gráficas…";
       let next, message;
       try {
-        next = await Charts.plan(keys, request.value.trim());
-        message = `Gráficas elegidas por la IA local (${Charts.model}). Solo usa los datos marcados; las cifras las dibuja el programa.`;
+        const answer = await Charts.plan(keys, request.value.trim());
+        next = answer.charts;
+        message = `Gráficas elegidas por ${answer.by}. Solo usa los datos marcados; las cifras las dibuja el programa.`;
       } catch {
         next = Charts.defaults(keys);
-        message = `La IA no está disponible (requiere Ollama con ${Charts.model}). Se dibujaron las gráficas estándar de los datos marcados.`;
+        message = `La IA no está disponible (${Charts.online ? "ni Gemini ni " : "requiere "}Ollama con ${Charts.model}). Se dibujaron las gráficas estándar de los datos marcados.`;
       }
       if (opened !== current) return;
       specs = next;

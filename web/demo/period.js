@@ -176,7 +176,7 @@ const Period = (() => {
     const band = fcPts.length ? `<path class="band" d="${fcPts.map(([p, i], j) => (j ? "L" : "M") + x(i).toFixed(1) + " " + y(range(p.v, p.ym)[1]).toFixed(1)).join("")}${fcPts.slice().reverse().map(([p, i]) => "L" + x(i).toFixed(1) + " " + y(range(p.v, p.ym)[0]).toFixed(1)).join("")}Z"/>` : "";
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => max * f);
     const grid = ticks.map(t => `<line class="gr" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join("");
-    const xt = pts.map((p, i) => p.ym.endsWith("-01") || i === pts.length - 1 ? `<text class="ax" x="${x(i)}" y="${H - B + 16}" text-anchor="middle">${short(p.ym)}</text>` : "").join("");
+    const xt = pts.map((p, i) => p.ym.endsWith("-01") || i === pts.length - 1 ? `<text class="ax" x="${x(i)}" y="${H - B + 16}" text-anchor="${i === pts.length - 1 ? "end" : "middle"}">${short(p.ym)}</text>` : "").join("");
     const sel = pts.findIndex(p => p.ym === at);
     const marker = sel >= 0 ? `<line class="sel" x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H - B}"/>${pts[sel].v != null ? `<circle class="dot" cx="${x(sel)}" cy="${vy(pts[sel].v)}" r="4.5"/>` : ""}` : "";
     const dots = fcPts.map(([p, i]) => `<circle class="fcdot" cx="${x(i)}" cy="${vy(p.v)}" r="3"><title>${Name(p.ym)}: ${number(p.v)} (pronóstico)</title></circle>`).join("");
@@ -252,7 +252,7 @@ const Period = (() => {
       .toolbar button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid #C9D3DE;background:#fff;cursor:pointer} .toolbar .go{background:#022143;color:#fff;border-color:#022143}
       @media print{.toolbar{display:none} body{padding:0;max-width:none}}
     </style></head><body>
-      <div class="toolbar"><button class="go" onclick="print()">Guardar como PDF o imprimir</button><button id="csv">Descargar tabla (CSV)</button><span style="flex:1"></span><button onclick="close()">Cerrar</button></div>
+      <div class="toolbar"><button class="go" id="pdf" hidden>Descargar PDF</button><button onclick="print()">Imprimir</button><button id="csv" hidden>Descargar tabla (CSV)</button><span style="flex:1"></span><button id="back" hidden>Volver</button></div>
       <div class="letterhead">
         <div class="brand"><img src="${LOGO}" alt="DengueMonitor"><small>Sistema de anticipación de casos de dengue · Colombia</small></div>
         <div class="docbox"><div>INFORME TÉCNICO EPIDEMIOLÓGICO</div><div><span>Código</span><b>${code}</b></div><div><span>Versión</span><b>1.0</b></div><div><span>Emisión</span><b>${now.toLocaleDateString("es-CO")}</b></div></div>
@@ -277,7 +277,30 @@ const Period = (() => {
     w.document.write(html);
     w.document.close();
     const first = (spec.tables || [])[0];
-    w.document.getElementById("csv").onclick = () => first
+    /* these buttons need this page, so they stay hidden in a downloaded copy of the report */
+    const button = id => { const b = w.document.getElementById(id); b.hidden = false; return b; };
+    const pdfButton = button("pdf");
+    pdfButton.onclick = async () => {
+      pdfButton.disabled = true;
+      pdfButton.textContent = "Creando PDF…";
+      try {
+        const a = w.document.createElement("a");
+        a.href = URL.createObjectURL(await Charts.documentPdf(w.document, code, CHART_CSS));
+        a.download = `${file}.pdf`;
+        w.document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        pdfButton.textContent = "Descargar PDF";
+      } catch (error) {
+        console.error(error);
+        pdfButton.textContent = "No se pudo: use Imprimir";
+      }
+      pdfButton.disabled = false;
+    };
+    /* close() inside the page would call document.close(); this goes back to the map */
+    button("back").onclick = () => { window.focus(); w.close(); };
+    button("csv").onclick = () => first
       ? download(`${file}.csv`, csv(first.rows, first.header), "text/csv;charset=utf-8")
       : w.alert("Este reporte no tiene tabla para exportar.");
     return true;
