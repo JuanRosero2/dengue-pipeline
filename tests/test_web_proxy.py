@@ -72,6 +72,31 @@ def test_rejects_without_calling_gemini(body: object, origin: str, key: str, sta
     assert result["sent"] is None
 
 
+def test_uses_the_backup_model_when_the_first_one_fails() -> None:
+    answer = {"candidates": [{"content": {"parts": [{"text": '{"charts":[]}'}]}}]}
+    result = _node(
+        f"""
+        process.env.GEMINI_API_KEY = "k";
+        const asked = [];
+        console.error = () => {{}};
+        globalThis.fetch = async url => {{
+          asked.push(url.split("/models/")[1].split(":")[0]);
+          if (asked.length === 1) return {{ok: false, status: 503, text: async () => "busy"}};
+          return {{ok: true, json: async () => ({json.dumps(answer)})}};
+        }};
+        const {{default: handler}} = await import({json.dumps(PROXY)});
+        let text = "";
+        const response = {{setHeader() {{}}, end(t = "") {{ text = t; }}}};
+        await handler({{method: "POST", headers: {{origin: {json.dumps(PAGE)}}},
+          body: {{data: ["sex"]}}}}, response);
+        console.log(JSON.stringify({{status: response.statusCode, asked, text}}));
+        """
+    )
+    assert result["status"] == 200
+    assert result["asked"] == ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+    assert json.loads(result["text"])["model"] == "gemini-3.5-flash-lite"
+
+
 def test_catalog_matches_the_page() -> None:
     result = _node(
         f"""
