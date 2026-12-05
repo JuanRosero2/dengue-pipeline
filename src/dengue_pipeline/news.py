@@ -1,4 +1,4 @@
-"""Recent dengue headlines per department and municipality, for the web page.
+"""Recent dengue and climate headlines per place, for the web page.
 
 Reads the public Google News RSS search and keeps only headline, outlet, date and link.
 Headlines are context for people: they never change a forecast.
@@ -27,7 +27,20 @@ WINDOW_DAYS = 90
 PAUSE_SECONDS = 0.5
 PER_PLACE = 6
 TOP_TOWNS = 120
-ALERT = re.compile(r"\b(brotes?|alertas?|aumentos?|aumentan?|incrementos?|emergencia|disparan?)\b")
+ALERT = re.compile(
+    r"\b(brotes?|alertas?|aumentos?|aumentan?|incrementos?|emergencia|disparan?|calamidad|"
+    r"muertes?|muertos)\b"
+)
+# Weather that can favour the mosquito. "El Niño" only as the phenomenon, never as a child.
+CLIMATE = re.compile(
+    r"\b(fenomeno (de |del )?(el |la )?nin[oa]|super nino|lluvias?|inundacion(es)?|"
+    r"ola invernal|temporada invernal|sequia|ola de calor|altas temperaturas|"
+    r"racionamiento de agua)\b"
+)
+# Social network posts are not news outlets, and arrive as whole paragraphs.
+SOCIAL = {"facebook", "facebook.com", "instagram", "tiktok", "youtube", "x.com"}
+MAX_TITLE = 200
+COLOMBIAN = re.compile(r"\b(colombia|colombiano|colombiana|ideam)\b")
 # Town names that are also everyday words in headlines: matching them would mislead.
 # Headlines about other countries, or where "dengue" is not the disease.
 OFF_TOPIC = re.compile(
@@ -73,6 +86,19 @@ def words(text: str) -> str:
     return f" {' '.join(re.findall(r'[a-z0-9]+', plain.lower()))} "
 
 
+def is_dengue(title: str) -> bool:
+    return "dengue" in words(title)
+
+
+def is_climate(title: str) -> bool:
+    """Weather news that does not already talk about dengue.
+
+    >>> is_climate("Fenómeno de El Niño se fortalece"), is_climate("El niño que ganó el premio")
+    (True, False)
+    """
+    return not is_dengue(title) and bool(CLIMATE.search(words(title)))
+
+
 def parse_feed(xml: bytes) -> list[Item]:
     items = []
     for node in ET.fromstring(xml).iter("item"):
@@ -82,7 +108,9 @@ def parse_feed(xml: bytes) -> list[Item]:
         if not published or not link.startswith("https://"):
             continue
         title = title.removesuffix(f" - {outlet}").strip()
-        if "dengue" not in words(title) or OFF_TOPIC.search(words(title)):
+        if outlet.lower() in SOCIAL or len(title) > MAX_TITLE:
+            continue
+        if not (is_dengue(title) or is_climate(title)) or OFF_TOPIC.search(words(title)):
             continue
         items.append(Item(title, outlet, parsedate_to_datetime(published).date(), link))
     return items
@@ -175,7 +203,10 @@ def as_rows(items: Sequence[Item]) -> list[dict[str, Any]]:
             "u": item.link,
             "a": bool(ALERT.search(words(item.title))),
         }
-        for item in items[:PER_PLACE]
+        # alerts first, then the newest
+        for item in sorted(
+            items, key=lambda i: (bool(ALERT.search(words(i.title))), i.day), reverse=True
+        )[:PER_PLACE]
     ]
 
 
@@ -189,6 +220,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     departments, towns = places(demo / "geo.js")
     queries = ["dengue Colombia"]
     queries += [f'dengue "{name}"' for name in departments.values()]
+    climate_queries = ["fenómeno del Niño Colombia", "IDEAM lluvias OR sequía OR calor Colombia"]
+    climate_queries += [
+        f'lluvias OR inundaciones OR sequía "{name}" Colombia' for name in departments.values()
+    ]
+    queries += climate_queries
     queries += [
         f'dengue "{towns[code][0]}" {departments[towns[code][1]]}'
         for code in busiest(demo / "data.js", args.towns)
@@ -196,6 +232,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ]
     found: list[Item] = []
     national: list[Item] = []
+    country_climate: list[Item] = []
     failed = 0
     for index, query in enumerate(queries):
         try:
@@ -205,24 +242,39 @@ def main(argv: Sequence[str] | None = None) -> int:
             continue
         found += items
         if index == 0:
-            national = sorted(items, key=lambda item: item.day, reverse=True)
+            national = [item for item in items if is_dengue(item.title)]
+        if query in climate_queries[:2]:
+            country_climate += [
+                item
+                for item in items
+                if is_climate(item.title) and COLOMBIAN.search(words(item.title))
+            ]
         time.sleep(PAUSE_SECONDS)
     if not national:
         print("No se pudo descargar la consulta nacional; se conserva el archivo anterior.")
         return 1
-    by_department, by_town = assign(found, departments, towns)
+    by_department, by_town = assign(
+        [item for item in found if is_dengue(item.title)], departments, towns
+    )
+    weather, _ = assign([item for item in found if is_climate(item.title)], departments, {})
+    country_rows = as_rows(list({item.link: item for item in country_climate}.values()))
     output = {
         "updated": datetime.now().date().isoformat(),
         "days": WINDOW_DAYS,
         "national": as_rows(national),
         "departments": {code: as_rows(items) for code, items in sorted(by_department.items())},
         "towns": {code: as_rows(items) for code, items in sorted(by_town.items())},
+        "climate": {
+            "national": country_rows,
+            "departments": {code: as_rows(items) for code, items in sorted(weather.items())},
+        },
     }
     body = json.dumps(output, ensure_ascii=False, separators=(",", ":"))
     args.out.write_text(f"window.NEWS={body};\n", encoding="utf-8")
     print(
         f"{len(queries)} consultas ({failed} fallidas): {len(by_department)} departamentos y "
-        f"{len(by_town)} municipios con noticias. Archivo: {args.out}"
+        f"{len(by_town)} municipios con noticias de dengue; clima: {len(weather)} departamentos "
+        f"y {len(country_rows)} nacionales. Archivo: {args.out}"
     )
     return 0
 

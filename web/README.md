@@ -21,7 +21,8 @@ Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestr
 
 ## Noticias
 
-`news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, tomados del RSS público de
+`news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
+(lluvias, inundaciones, sequía, calor, fenómeno del Niño), tomados del RSS público de
 Google Noticias (uso personal y no comercial). Para actualizarlo (unos 3 minutos):
 
 ```bash

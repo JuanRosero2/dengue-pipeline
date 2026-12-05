@@ -26,6 +26,14 @@ const Report = (() => {
     const dept = news.departments[town.slice(0, 2)];
     return dept ? {items:dept, scope:"department"} : {items:[], scope:"none"};
   }
+  /* climate headlines of the department first, then national ones */
+  function climateFor(town){
+    const climate = window.NEWS?.climate;
+    if (!climate) return [];
+    const local = (climate.departments[town.slice(0, 2)] || []).slice(0, 2);
+    const seen = new Set(local.map(n => n.u));
+    return local.concat(climate.national.filter(n => !seen.has(n.u))).slice(0, 4);
+  }
   const day = iso => `${+iso.slice(8)} ${MONTH_NAMES[+iso.slice(5, 7) - 1].slice(0, 3)} ${iso.slice(0, 4)}`;
   const year = () => DATA.dataUntil.slice(0, 4);
 
@@ -45,10 +53,12 @@ const Report = (() => {
       `Tendencia: ${TREND[h.trend][1].toLowerCase()}.`,
       ...h.next.map((v, i) => `${monthName(DATA.months[i])} (estimado): ${num(v)} casos, ${range(v, i)}.`)]],
     news: ["Noticias recientes", h => {
-      const {items, scope} = newsFor(h.town);
-      if (!items.length) return ["No se encontraron titulares recientes sobre su municipio o departamento."];
-      return [`Titulares que nombran ${scope === "town" ? "su municipio" : "su departamento"}, descargados el ${day(NEWS.updated)}. No cambian el pronóstico; verifique cada fuente.`,
-        ...items.slice(0, 4).map(n => `${day(n.d)}, ${n.o}: ${n.t}`)];
+      const {items, scope} = newsFor(h.town), weather = climateFor(h.town);
+      if (!items.length && !weather.length) return ["No se encontraron titulares recientes."];
+      const line = n => `${day(n.d)}, ${n.o}: ${n.t}`;
+      return [`Titulares descargados el ${day(NEWS.updated)}. No cambian el pronóstico; verifique cada fuente.`,
+        ...(items.length ? [`Dengue en ${scope === "town" ? "su municipio" : "su departamento"}:`, ...items.slice(0, 3).map(line)] : []),
+        ...(weather.length ? ["Clima que puede influir en el dengue (departamento o país):", ...weather.map(line)] : [])];
     }],
     trust: ["Qué tan confiable es", () => [1, 2].map(k => {
       const q = DATA.quality[k], c = q.chosen;
@@ -97,14 +107,28 @@ const Report = (() => {
     return figure(title, rows.map(([label, v, text]) =>
       `<div class="hbar" title="${esc(label)}: ${esc(text)}"><span>${esc(label)}</span><i><b style="width:${Math.max(v, 0) / top * 100}%"></b></i><em>${esc(text)}</em></div>`).join(""));
   }
-  function charts(h, chosen, name){
-    const has = key => chosen.includes(key), out = [];
-    if (has("load") || has("outlook")) out.push(monthChart(h, has("outlook")));
-    const shares = [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]].filter(r => r[1] != null);
-    if (has("severity") && shares.length) out.push(barList("Gravedad (% de sus casos)", shares.map(([l, v]) => [l, v, pct(v)]), 1));
-    if (has("people") && h.ages) out.push(barList("Casos por edad", h.ages.map((v, i) => [AGES[i], v, shown(v)])));
-    if (has("origin") && h.origins.length) out.push(barList("De dónde vienen sus casos", h.origins.map(([c, v]) => [name(c), v, shown(v)])));
-    return out.join("");
+  /* each chart is chosen on its own; one without enough cases says so instead of vanishing */
+  const missing = title => figure(title, '<p class="small muted">Sin detalle: pocos casos.</p>');
+  const CHARTS = {
+    months: ["Casos por mes y estimación", h => monthChart(h, true)],
+    sex: ["Por sexo", h => h.female == null ? missing("Casos por sexo") :
+      barList(`Casos por sexo, ${year()}`, [["Mujeres", h.female], ["Hombres", 1 - h.female]].map(([l, v]) => [l, v, pct(v)]), 1)],
+    ages: ["Por edad", h => h.ages ? barList(`Casos por edad, ${year()}`, h.ages.map((v, i) => [AGES[i], v, shown(v)])) : missing("Casos por edad")],
+    severity: ["Gravedad", h => {
+      const shares = [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]].filter(r => r[1] != null);
+      return shares.length ? barList("Gravedad (% de sus casos)", shares.map(([l, v]) => [l, v, pct(v)]), 1) : missing("Gravedad");
+    }],
+    origin: ["Procedencia", (h, name) => barList("De dónde vienen sus casos", h.origins.map(([c, v]) => [name(c), v, shown(v)]))]
+  };
+  /* drop-down list of check boxes; the summary shows how many are marked */
+  function menu(box, title, entries, marked){
+    box.innerHTML = `<summary></summary><div>${Object.entries(entries).map(([key, [label]]) =>
+      `<label><input type="checkbox" value="${key}" ${marked.includes(key) ? "checked" : ""}> ${label}</label>`).join("")}</div>`;
+    box.open = false;
+    const chosen = () => [...box.querySelectorAll("input:checked")].map(i => i.value);
+    const count = () => { box.querySelector("summary").textContent = `${title} (${chosen().length} de ${Object.keys(entries).length})`; };
+    count();
+    return {chosen, count};
   }
 
   /* Local model (Ollama). It never receives or writes figures: replies with digits are refused. */
@@ -126,14 +150,15 @@ const Report = (() => {
   function open(h, name){
     const box = document.getElementById("report");
     const text = box.querySelector("pre"), options = box.querySelector(".options");
-    options.innerHTML = Object.entries(SECTIONS).map(([key, [title]]) =>
-      `<label><input type="checkbox" value="${key}" ${["load","severity","outlook","news"].includes(key) ? "checked" : ""}> ${title}</label>`).join("");
+    const sections = menu(box.querySelector("[data-sections]"), "Texto del reporte", SECTIONS, ["load","severity","outlook","news"]);
+    const graphs = menu(box.querySelector("[data-graphs]"), "Gráficas", CHARTS, ["months","sex","ages"]);
     const opened = ++current, ai = box.querySelector("[data-ai]"), status = box.querySelector(".status");
     let extra = "";
     const refresh = () => {
-      const chosen = [...options.querySelectorAll("input:checked")].map(i => i.value);
-      box.querySelector(".charts").innerHTML = charts(h, chosen, name);
-      text.textContent = build(h, chosen, name) + (extra && "\n\n" + extra);
+      sections.count();
+      graphs.count();
+      box.querySelector(".charts").innerHTML = graphs.chosen().map(key => CHARTS[key][1](h, name)).join("");
+      text.textContent = build(h, sections.chosen(), name) + (extra && "\n\n" + extra);
     };
     ai.disabled = false;
     status.textContent = "";
@@ -161,5 +186,5 @@ const Report = (() => {
     box.querySelector("[data-close]").onclick = () => box.close();
     box.showModal();
   }
-  return {open, build, range, monthName, num, pct, newsFor, day, AGES, TREND};
+  return {open, build, range, monthName, num, pct, newsFor, climateFor, day, AGES, TREND};
 })();

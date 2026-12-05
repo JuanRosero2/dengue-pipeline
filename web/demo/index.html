@@ -84,8 +84,12 @@ summary{cursor:pointer;font-weight:600}
 details p{margin-top:6px}
 dialog{width:min(680px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
-.options{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
-.options input{width:auto;margin-right:4px}
+.options{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:flex-start}
+.menu{position:relative}
+.menu summary{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface)}
+.menu[open] summary{border-color:var(--accent)}
+.menu div{position:absolute;z-index:5;left:0;top:calc(100% + 4px);min-width:250px;display:grid;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.options input{width:auto;margin-right:6px}
 dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--line);border-radius:8px;padding:12px}
 dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:600;margin-bottom:6px}
 .charts svg{width:100%;height:auto;font-size:11px} .charts text{text-anchor:middle;fill:var(--ink)} .charts text.axis{fill:var(--muted)}
@@ -174,8 +178,8 @@ dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:
 <div id="tip"></div>
 <dialog id="report" aria-label="Asistente de reportes">
   <h2>Asistente de reportes</h2>
-  <p class="small muted">Marca lo que quieres incluir. El texto se arma con las cifras ya calculadas.</p>
-  <div class="options"></div>
+  <p class="small muted">Abre cada lista y marca lo que quieres incluir. Todo sale de las cifras ya calculadas.</p>
+  <div class="options"><details class="menu" data-sections></details><details class="menu" data-graphs></details></div>
   <div class="charts"></div>
   <pre></pre>
   <p class="status small muted" aria-live="polite"></p>
@@ -518,11 +522,16 @@ function addNews(side){
     const title = scope === "town" ? `Noticias de ${town.n}` : scope === "department" ? `Noticias de ${town.dept.n}` : `Noticias de ${town.n}`;
     const note = scope === "town" ? when : scope === "department" ? `No hay titulares que nombren a ${town.n}; estos nombran al departamento. ${when}` : `No se encontraron titulares recientes. ${when}`;
     side.appendChild(newsCard(title, items, note, (h || m).trend));
+    const weather = Report.climateFor(town.c);
+    if (weather.length) side.appendChild(newsCard("Clima que puede influir", weather,
+      `Lluvias, sequía, calor o fenómeno del Niño en ${town.dept.n} o en el país. Pueden favorecer al mosquito. No cambian el pronóstico.`));
   } else if (d){
     const code = d.m[0].c.slice(0, 2);
     side.appendChild(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
   } else {
     side.appendChild(newsCard("Noticias de Colombia", NEWS.national, when));
+    if (NEWS.climate?.national.length) side.appendChild(newsCard("Clima que puede influir", NEWS.climate.national,
+      "Lluvias, sequía, calor o fenómeno del Niño en el país. Pueden favorecer al mosquito."));
   }
 }
 function drawSide(){
