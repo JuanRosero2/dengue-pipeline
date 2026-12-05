@@ -236,3 +236,97 @@ total nacional) y boletín de fin de mes de 2026 (11 cortes, semanas 4 a 47).
 
 Los departamentos **no incluyen** sus distritos: para el total del Valle del Cauca hay que
 sumar Valle, Cali y Buenaventura.
+
+
+### `gold.facility_catchment` (área de influencia, tarea T07)
+
+De dónde vienen los hospitalizados por dengue que notificó cada sede: una fila por sede,
+periodo (cada año 2016-2025 y el total `2016-2025`), base de origen (`ocurrencia` o
+`residencia`) y municipio de origen. **Llave:** `facility_id` + `period` + `origin_basis` +
+`origin_municipality_code`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id` | texto | Sede notificadora (12 dígitos), igual a `gold.health_facilities.facility_id` |
+| `facility_name`, `provider_name`, `registered_beds` | texto / entero | Datos REPS, si la sede tiene camas |
+| `facility_municipality_code` | texto | Municipio de la sede |
+| `in_reps_with_beds` | booleano | La sede está entre las 1 819 sedes con camas |
+| `period`, `year` | texto / entero | Año de hospitalización, o `2016-2025` (con `year` vacío) |
+| `origin_basis` | texto | `ocurrencia` (donde se infectó, la base de los pronósticos) o `residencia` |
+| `origin_municipality_code`, `origin_municipality_name` | texto | Municipio de origen del paciente |
+| `origin_in_catalog` | booleano | Falso para casos importados (`01…`) o municipios desconocidos (`…000`) |
+| `same_municipality` | booleano | El paciente era del mismo municipio de la sede |
+| `hospitalized` | entero | Hospitalizados notificados por la sede con ese origen |
+| `share_of_facility` | decimal | Parte de los hospitalizados de la sede que vienen de ese origen |
+| `share_of_origin` | decimal | Parte de los hospitalizados del municipio de origen que notificó esta sede: **la proporción histórica para repartir un pronóstico municipal entre hospitales (T12)** |
+| `small_count` | booleano | Menos de 5 hospitalizados: ocultar en vistas públicas |
+
+Es la sede que **notificó**; casi siempre es la que internó al paciente, pero puede haber
+remisiones. Las participaciones suman 1 por sede y por municipio de origen (control de
+calidad "Área de influencia por hospital").
+
+### `gold.facility_catchment_area` (área del 80 %, camino A)
+
+El área de alcance de cada hospital: los municipios que suman el **80 %** de sus
+hospitalizados, ordenados de más a menos e incluyendo el que cruza el 80 %. Sale de
+`gold.facility_catchment` con estas decisiones:
+
+* **Años de hospitalización 2023-2025.** Las sedes abren, cierran y cambian; sumar desde
+  2016 describiría una red que ya no existe.
+* **Municipio de ocurrencia**, la misma base de los pronósticos. Se excluyen los casos
+  importados y los municipios desconocidos.
+* **Solo sedes con camas** (`gold.health_facilities`), las que el mapa puede ubicar.
+
+Una fila por sede con camas y municipio del que recibió hospitalizados (10 328 filas, 1 237
+sedes; 745 con datos suficientes). **Llave:** `facility_id` + `origin_municipality_code`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id`, `facility_name`, `facility_municipality_code`, `care_level`, `registered_beds` | texto / entero | Datos REPS de la sede |
+| `latitude`, `longitude` | decimal | Ubicación de la sede (ver `location_quality` en `gold.health_facilities`) |
+| `origin_municipality_code`, `origin_municipality_name` | texto | Municipio de ocurrencia de los pacientes |
+| `origin_rank` | entero | Puesto del municipio en la sede (1 = el que más pacientes envía; en empate, el menor código) |
+| `hospitalized` | entero | Hospitalizados de ese municipio notificados por la sede, 2023-2025 |
+| `facility_hospitalized` | entero | Total de hospitalizados de la sede, 2023-2025 |
+| `share_of_facility`, `cumulative_share` | decimal | Parte de los pacientes de la sede, sola y acumulada en orden de `origin_rank` |
+| `in_catchment` | booleano | El municipio está dentro del área del 80 % |
+| `enough_data` | booleano | La sede tiene al menos 20 hospitalizados; si no, el mapa dice "sin datos suficientes" |
+| `small_count` | booleano | Menos de 5 hospitalizados: ocultar en vistas públicas |
+
+En pantalla: "Según pacientes registrados". Ejemplo: el área de la Clínica Infantil Club Noel
+(Cali) es Cali, Candelaria y Jamundí (3 958 de 4 725 hospitalizados). En 416 de los 745
+hospitales con datos suficientes, el área es solo su propio municipio. El control de calidad
+"Área del 80 % por hospital" verifica que cada área llegue al 80 % y no incluya municipios de
+más.
+
+### `gold.municipality_hospital_split` (reparto municipio → hospital, caminos A y B)
+
+A qué hospitales van los pacientes de cada municipio. Sirve para pasar del pronóstico
+municipal a pacientes por hospital: pacientes esperados del hospital *h* = Σ casos esperados
+del municipio *m* × `weight`(*m*, *h*). **Todos** los municipios del catálogo tienen reparto
+y sus pesos suman 1, así que ningún paciente se cuenta dos veces ni se pierde (control de
+calidad crítico "Reparto municipio -> hospital").
+
+* **`según pacientes registrados` (camino A):** municipios con al menos 10 hospitalizados en
+  sedes con camas en 2023-2025 (706 municipios). El peso es la parte de esos pacientes que
+  notificó cada sede. Con varios hospitales en la misma ciudad decide la historia real, no
+  la distancia.
+* **`estimado` (camino B):** el resto (416 municipios). Los 3 hospitales con camas más
+  cercanos en línea recta, con peso proporcional a camas ÷ (km + 5)². Los 5 km evitan que
+  un hospital en el mismo punto se lleve todo. Las sedes sin coordenadas o lejos de su
+  municipio usan el punto del municipio.
+
+**Llave:** `municipality_code` + `facility_id`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code`, `municipality_name`, `department_code` | texto | Municipio de los pacientes |
+| `facility_id`, `facility_name`, `facility_municipality_code`, `registered_beds` | texto / entero | Sede con camas |
+| `method` | texto | `según pacientes registrados` o `estimado` |
+| `hospitalized`, `municipality_hospitalized` | entero | Solo camino A: pacientes del municipio en la sede y en todas las sedes con camas |
+| `distance_km` | decimal | Distancia en línea recta del municipio a la sede (no es la ruta) |
+| `weight` | decimal | Parte de los pacientes del municipio que va a la sede; suma 1 por municipio |
+| `facility_rank` | entero | 1 = la sede que más pacientes recibe |
+
+El reparto usa todas las sedes con camas de REPS. Algunas no notificaron casos en 2025 y por
+eso no aparecen como hospital en el mapa; la web lo indica.

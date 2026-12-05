@@ -25,6 +25,31 @@ Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestr
 `uv run python -m dengue_pipeline.bulletin_web`. Es por departamento o distrito y no entra en el
 pronóstico.
 
+## Área de alcance de cada hospital
+
+`catchment.js` trae, para cada hospital, los municipios de su área (los que suman el 80 % de
+sus hospitalizados en 2023-2025, o un área estimada por distancia y camas) y, para cada
+municipio, a qué hospitales van sus pacientes. Sale de las tablas oro
+`facility_catchment_area` y `municipality_hospital_split`, así que no necesita los microdatos:
+
+```bash
+uv run dengue-pipeline run
+uv run python -m dengue_pipeline.catchment_web
+```
+
+Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
+"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
+3D todavía no dibuja el área.
+
+**Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
+cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
+cada sede. Los pesos suman 1 por municipio, así que la suma de los hospitales es igual a la
+de los municipios. `report_data.py` usa el mismo reparto al regenerar `data.js`.
+
+`catchment.js` también agrega las sedes con camas que reciben pacientes en el reparto pero no
+notificaron casos el último año (por ejemplo, el hospital de Urrao): aparecen en el mapa con
+sus casos esperados, sin el detalle de casos notificados.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
