@@ -21,7 +21,8 @@ def _find(origin: dict[str, object], sites: list[dict[str, object]]) -> dict[str
         f"const N=require({json.dumps(str(DEMO / 'nearby.js'))});"
         f"const r=N.find({json.dumps(origin)},{json.dumps(sites)},20);"
         "process.stdout.write(JSON.stringify({near:r.near.map(x=>x.site.id),"
-        "fallback:r.fallback,same:r.sameTown.map(s=>s.id)}))"
+        "fallback:r.fallback,same:r.sameTown.map(s=>s.id),"
+        "estimated:r.estimated.map(x=>x.site.id)}))"
     )
     result = subprocess.run([node, "-e", code], capture_output=True, text=True, check=True)
     parsed: dict[str, object] = json.loads(result.stdout)
@@ -36,19 +37,36 @@ def test_lists_sites_inside_the_radius_closest_first() -> None:
     origin = _site("a", -76.0)
     sites = [origin, _site("far", -75.0), _site("c", -75.9), _site("b", -75.95)]
     sites.append(_site("never", -75.99, unused=True))
-    assert _find(origin, sites) == {"near": ["b", "c"], "fallback": False, "same": []}
+    assert _find(origin, sites) == {
+        "near": ["b", "c"],
+        "fallback": False,
+        "same": [],
+        "estimated": [],
+    }
 
 
 def test_shows_only_the_closest_when_none_is_inside_the_radius() -> None:
     origin = _site("a", -76.0)
     sites = [_site("b", -74.0), _site("c", -75.0)]
-    assert _find(origin, sites) == {"near": ["c"], "fallback": True, "same": []}
+    assert _find(origin, sites) == {"near": ["c"], "fallback": True, "same": [], "estimated": []}
 
 
 def test_does_not_measure_inside_a_town_without_exact_location() -> None:
     origin = _site("a", -76.0)
     twin = _site("b", -76.0, town="a", approx=True)
-    assert _find(origin, [twin]) == {"near": [], "fallback": False, "same": ["b"]}
+    assert _find(origin, [twin]) == {"near": [], "fallback": False, "same": ["b"], "estimated": []}
+
+
+def test_keeps_sites_without_registered_patients_apart() -> None:
+    origin = _site("a", -76.0)
+    sites = [_site("guess", -75.99, registered=False), _site("far", -74.0)]
+    sites.append(_site("away", -73.0, registered=False))
+    assert _find(origin, sites) == {
+        "near": ["far"],
+        "fallback": True,
+        "same": [],
+        "estimated": ["guess"],
+    }
 
 
 def test_outline_drops_the_shared_border() -> None:

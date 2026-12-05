@@ -22,7 +22,9 @@ WITH rows AS (
         ) AS entity_key,
         cast(total_cases AS INTEGER) AS cumulative_cases,
         cast(warning_signs_pct AS DOUBLE) AS warning_signs_pct,
-        cast(severe_pct AS DOUBLE) AS severe_pct
+        cast(severe_pct AS DOUBLE) AS severe_pct,
+        try_cast(expected_cases AS INTEGER) AS expected_cases,
+        try_cast(observed_cases AS INTEGER) AS observed_cases
     FROM bronze.bulletins_current
 ),
 

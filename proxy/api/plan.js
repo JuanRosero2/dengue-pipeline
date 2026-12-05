@@ -32,7 +32,7 @@ export function prompt(keys, request){
     "Si pide solo algunos datos, incluye solo esos; si no, incluye una gráfica por cada dato disponible.";
 }
 
-function body(request){
+export function body(request){
   try {
     const raw = request.body;
     return typeof raw === "string" ? JSON.parse(raw) : raw || {};
@@ -40,7 +40,9 @@ function body(request){
   catch { return {}; }
 }
 
-export default async function handler(request, response){
+/* common checks of every route. check(input) gives the Gemini prompt, schema and how to read
+   its answer, or null for an invalid input */
+export async function serve(request, response, check){
   const send = (status, data) => {
     response.statusCode = status;
     response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -55,9 +57,8 @@ export default async function handler(request, response){
   if (request.method === "OPTIONS"){ response.statusCode = 204; return response.end(); }
   if (request.method !== "POST") return send(405, {error:"use POST"});
 
-  const {data, request:asked = ""} = body(request);
-  const keys = Array.isArray(data) ? [...new Set(data)].filter(k => Object.hasOwn(DATASETS, k)) : [];
-  if (!keys.length || typeof asked !== "string" || asked.length > MAX_REQUEST) return send(400, {error:"invalid input"});
+  const task = check(body(request));
+  if (!task) return send(400, {error:"invalid input"});
   const key = process.env.GEMINI_API_KEY;
   if (!key) return send(503, {error:"GEMINI_API_KEY is not set"});
   const now = Date.now();
@@ -65,23 +66,33 @@ export default async function handler(request, response){
   if (calls.length >= PER_MINUTE) return send(429, {error:"too many requests"});
   calls.push(now);
 
-  const schema = {type:"object", required:["charts"], properties:{charts:{type:"array", items:{type:"object", required:["data","type"],
-    properties:{data:{type:"string", enum:keys}, type:{type:"string", enum:Object.keys(TYPES)}}}}}};
   for (const model of new Set([process.env.GEMINI_MODEL || MODEL, BACKUP])) try {
     const reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method:"POST", signal:AbortSignal.timeout(8000),
       headers:{"Content-Type":"application/json", "x-goog-api-key":key},
-      body:JSON.stringify({contents:[{parts:[{text:prompt(keys, asked.trim())}]}],
+      body:JSON.stringify({contents:[{parts:[{text:task.prompt}]}],
         /* a simple choice: the lowest thinking level the models share keeps it fast */
         generationConfig:{thinkingConfig:{thinkingLevel:"LOW"},
-          responseFormat:{text:{mimeType:"APPLICATION_JSON", schema}}}})});
+          responseFormat:{text:{mimeType:"APPLICATION_JSON", schema:task.schema}}}})});
     if (!reply.ok) throw new Error(`answered ${reply.status}: ${(await reply.text()).slice(0, 500)}`);
     const parts = (await reply.json()).candidates?.[0]?.content?.parts || [];
-    const charts = JSON.parse(parts.filter(p => !p.thought).map(p => p.text || "").join("")).charts;
-    if (!Array.isArray(charts)) throw new Error("no charts in the answer");
-    return send(200, {charts, model});
+    const answer = task.read(JSON.parse(parts.filter(p => !p.thought).map(p => p.text || "").join("")));
+    return send(200, {...answer, model});
   } catch (error) {
     console.error("Gemini", model, error.message);
   }
   return send(502, {error:"Gemini did not answer"});
+}
+
+export default function handler(request, response){
+  return serve(request, response, ({data, request:asked = ""}) => {
+    const keys = Array.isArray(data) ? [...new Set(data)].filter(k => Object.hasOwn(DATASETS, k)) : [];
+    if (!keys.length || typeof asked !== "string" || asked.length > MAX_REQUEST) return null;
+    const schema = {type:"object", required:["charts"], properties:{charts:{type:"array", items:{type:"object", required:["data","type"],
+      properties:{data:{type:"string", enum:keys}, type:{type:"string", enum:Object.keys(TYPES)}}}}}};
+    return {prompt:prompt(keys, asked.trim()), schema, read:out => {
+      if (!Array.isArray(out.charts)) throw new Error("no charts in the answer");
+      return {charts:out.charts};
+    }};
+  });
 }

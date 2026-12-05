@@ -1,5 +1,8 @@
 # Datasets descargados
 
+> Inventario de las descargas grandes del equipo. Lo que usa el producto y de dónde sale está en
+> [`docs/fuentes.md`](../docs/fuentes.md).
+
 Esta carpeta reúne las fuentes crudas y descargas grandes que alimentan el pipeline
 nacional. Los archivos descargados **no se versionan** en Git: solo este documento se
 mantiene en el repositorio. La regla está en `.gitignore`.
@@ -11,21 +14,21 @@ para que los tests y el notebook funcionen sin descargar nada.
 
 | Dataset | Fuente | Link de descarga | Archivo local | Formato | Cobertura | Estado |
 |---|---|---|---|---|---|---|
-| Boletín Epidemiológico Semanal (BES) | INS | <https://www.ins.gov.co/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx> | `datasets/boletines/` | PDF | Semanas de 2026 | Pendiente de descarga |
+| Boletín Epidemiológico Semanal (BES) | INS | <https://www.ins.gov.co/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx> | `datasets/boletines/` | PDF | Semanas de 2026 | Descargado (11 boletines de 2026) |
 | SIVIGILA · Dengue (210) | INS | <https://portalsivigila.ins.gov.co/> | `datasets/sivigila/Datos_AAAA_210.xlsx` | XLSX | 2007–2025 | Descargado |
 | SIVIGILA · Dengue grave (220) | INS | <https://portalsivigila.ins.gov.co/> | `datasets/sivigila/Datos_AAAA_220.xlsx` | XLSX | 2007–2025 | Descargado |
 | SIVIGILA nacional preparado | INS | API Microdatos | `datasets/sivigila/sivigila_dengue_nacional.parquet` | Parquet | 2007–2025 | Generado |
 | Lluvia IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/s54a-sgyg.json> | `datasets/ideam/precipitacion/precipitacion_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
 | Temperatura IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/sbwg-7ju4.json> | `datasets/ideam/temperatura/temperatura_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
 | Humedad IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/uext-mhny.json> | `datasets/ideam/humedad/humedad_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
-| Clima histórico (lluvia, temperatura, humedad) | Open-Meteo (ERA5) | <https://archive-api.open-meteo.com/v1/archive> | `datasets/open_meteo/` | Parquet | Nacional | Pendiente de descarga |
+| Clima histórico (lluvia, temperatura, humedad) | Open-Meteo (ERA5) | <https://archive-api.open-meteo.com/v1/archive> | `datasets/open_meteo/` | Parquet | Nacional | Descargado para 106 municipios (en `data/raw/clima/`) |
 | DIVIPOLA | DANE | <https://www.datos.gov.co/resource/gdxc-w37w.json> | `datasets/referencias/divipola_nacional.csv` | CSV | 1.122 municipios | Descargado |
 | Entidades territoriales | DANE + INS | derivado de DIVIPOLA | `datasets/referencias/entidades_territoriales_nacional.csv` | CSV | 33 departamentos + 6 distritos | Generado |
 | Alias IDEAM → DIVIPOLA | IDEAM + DANE | derivado | `datasets/referencias/alias_municipios_ideam_nacional.csv` | CSV | Inicial | Generado |
 | Límites departamentales | DANE MGN 2018 | <https://raw.githubusercontent.com/caticoa3/colombia_mapa/master/co_2018_MGN_DPTO_POLITICO.geojson> | `datasets/geo/departamentos.geojson` | GeoJSON | 33 departamentos | Descargado |
 | Límites municipales | DANE MGN 2018 | <https://raw.githubusercontent.com/caticoa3/colombia_mapa/master/co_2018_MGN_MPIO_POLITICO.geojson> | `datasets/geo/municipios.geojson` | GeoJSON | Municipios | Descargado |
 | Proyecciones de población | DANE | <https://www.dane.gov.co/files/censo2018/proyecciones-de-poblacion/Municipal/PPED-AreaMun-2018-2042_VP.xlsx> | `datasets/poblacion/proyecciones_poblacion_municipal_2018_2042.xlsx` | XLSX | Municipal, 2018–2042 | Descargado |
-| Hospitales y capacidad instalada | REPS · MinSalud | <https://www.datos.gov.co/Salud-y-Protecci-n-Social/Relaci-n-de-IPS-p-blicas-y-privadas-seg-n-el-nivel/s2ru-bqt6> | `datasets/futuro_hospitales/` | CSV / XLSX | Pendiente | Por recibir del equipo |
+| Hospitales y capacidad instalada | REPS · SISPRO (MinSalud) | <https://sig.sispro.gov.co/arcgis_msp/rest/services/Visor/ConsultasSISPRO/MapServer/2> | `data/reference/hospitales/` | CSV | 1.819 sedes con camas, corte 2023 | Descargado |
 
 ## Descripciones
 
@@ -36,8 +39,8 @@ de dengue cambia de número, página y lado de la página entre semanas. Se desc
 patrones de URL conocidos y se valida cada boletín contra su fila `Total`.
 
 - **Uso en el pipeline:** casos acumulados del año en curso y señal esperado/observado.
-- **Estado:** pendiente de descarga en esta rama; el descargador se implementa en la
-  siguiente tarea.
+- **Estado:** descargados con `uv run dengue-pipeline download-bulletins`; ver
+  `docs/fuentes.md`, sección 11.
 - **Trampas:** números partidos por el PDF, formato colombiano (`9 504`, `30,3`), distritos
   reportados aparte de su departamento y acumulados que pueden bajar por reclasificación.
 
@@ -159,14 +162,9 @@ descargada.
 
 ### Hospitales y capacidad instalada
 
-Aún no forma parte de este repositorio. Cuando el equipo entregue los datos de REPS o de
-capacidad instalada, se guardarán en `datasets/futuro_hospitales/` y se unirán por
-`municipality_code` usando el contrato de `docs/esquema_datos.md`.
-
-- **Fuente prevista:** REPS (Socrata `s2ru-bqt6` o `fa2g-cdft`) y datos georreferenciados
-  de sedes.
-- **Nota:** el pipeline no inventará coordenadas ni capacidad; si faltan, quedarán vacías
-  y documentadas.
+Ya forman parte del repositorio: `data/reference/hospitales/sispro_sedes_con_camas.csv`
+(1.819 sedes con camas, REPS vía SISPRO, corte 2023). Detalle en
+[`docs/fuentes.md`](../docs/fuentes.md), sección 7.
 
 ## Regenerar las descargas
 
