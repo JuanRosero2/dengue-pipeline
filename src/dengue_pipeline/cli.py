@@ -9,6 +9,8 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+import polars as pl
+
 from dengue_pipeline import lag_analysis, nowcast, quality, warehouse
 from dengue_pipeline.config import (
     CLIMATE_PRIORITY_LIMIT,
@@ -157,6 +159,29 @@ def _cmd_extract_bulletins(args: argparse.Namespace, paths: Paths) -> int:
     table = paths.bulletins_current_table.relative_to(paths.root)
     print(f"{manifest['rows']} filas guardadas en {table}")
     return 0
+
+
+def _cmd_extract_bulletin_municipalities(args: argparse.Namespace, paths: Paths) -> int:
+    from dengue_pipeline.extract import bulletin_municipal
+
+    pdfs = sorted(paths.bulletin_pdfs.glob(f"{args.year}_Boletin_epidemiologico_semana_*.pdf"))
+    if not pdfs:
+        print(f"No hay boletines {args.year} en {paths.bulletin_pdfs}.", file=sys.stderr)
+        return 2
+    rows, audit = bulletin_municipal.extract(
+        pdfs,
+        pl.read_parquet(paths.data / "gold" / "municipalities.parquet"),
+        pl.read_parquet(paths.data / "gold" / "municipality_population.parquet"),
+    )
+    target = paths.root / "datasets" / f"sivigila_{args.year}"
+    target.mkdir(parents=True, exist_ok=True)
+    rows.write_csv(target / f"municipios_boletin_{args.year}.csv")
+    audit.write_csv(target / f"municipios_boletin_{args.year}_auditoria.csv")
+    unmatched = int(rows["cod_mun_o"].null_count())
+    municipalities = rows["cod_mun_o"].n_unique()
+    print(f"{rows.height} filas de {audit.height} boletines, {municipalities} municipios")
+    print(f"Filas sin código DIVIPOLA: {unmatched}. Guardado en {target.relative_to(paths.root)}")
+    return 0 if unmatched == 0 else 1
 
 
 def _cmd_aggregate_sivigila(args: argparse.Namespace, paths: Paths) -> int:
@@ -343,6 +368,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     extract_b.add_argument("--year", type=int, default=2026)
     extract_b.set_defaults(func=_cmd_extract_bulletins)
+
+    municipal_b = sub.add_parser(
+        "extract-bulletin-municipalities",
+        help="Extract the municipal dengue table of the bulletins into datasets/ (local only).",
+    )
+    municipal_b.add_argument("--year", type=int, default=2026)
+    municipal_b.set_defaults(func=_cmd_extract_bulletin_municipalities)
 
     aggregate = sub.add_parser(
         "aggregate-sivigila",
