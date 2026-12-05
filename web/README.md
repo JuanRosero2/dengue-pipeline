@@ -19,6 +19,22 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
 `report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
 
+## Área de alcance de cada hospital
+
+`catchment.js` trae, para cada hospital, los municipios de su área (los que suman el 80 % de
+sus hospitalizados en 2023-2025, o un área estimada por distancia y camas) y, para cada
+municipio, a qué hospitales van sus pacientes. Sale de las tablas oro
+`facility_catchment_area` y `municipality_hospital_split`, así que no necesita los microdatos:
+
+```bash
+uv run dengue-pipeline run
+uv run python -m dengue_pipeline.catchment_web
+```
+
+Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
+"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
+3D todavía no dibuja el área.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
