@@ -138,3 +138,25 @@ def test_bulletin_checks(bulletin_warehouse: Warehouse) -> None:
     corrections = quality.bulletins_current_corrections(con)
     assert not corrections.critical
     assert "archivo 16 dice semana 15" in corrections.details
+
+
+def test_text_parser_joins_a_wrapped_entity_name() -> None:
+    """2026 week 12: San Andrés wraps over three lines; without joining, 7 cases are lost."""
+    text = "\n".join(
+        [
+            "Guainía 3 33,3 0,0 0 2",
+            "Archipiélago de San Andrés y",
+            "7 14,3 0,0 0 7",
+            "Providencia",
+            "Total 10 38,7 1,0 8 582 10 664",
+        ]
+    )
+    rows = bulletin._parse_text(text)
+    assert [r.total_cases for r in rows] == [3, 7, 10]
+    assert bulletin._rows_add_up(rows)
+
+
+def test_rows_add_up_requires_a_matching_total() -> None:
+    rows = [r for r in map(bulletin.parse_row, ["Meta 5 1,0 1,0 1 1", "Total 6 1,0 1,0 1 1"]) if r]
+    assert not bulletin._rows_add_up(rows)
+    assert not bulletin._rows_add_up(rows[:1])  # no total row

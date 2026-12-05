@@ -247,6 +247,33 @@ def _parse_words(words: list[dict[str, Any]]) -> list[BulletinRow]:
     return rows
 
 
+def _rows_add_up(rows: list[BulletinRow]) -> bool:
+    """True when the entity rows add up to the table's own total row."""
+    total = next((row.total_cases for row in rows if row.is_total), None)
+    return total is not None and total == sum(r.total_cases for r in rows if not r.is_total)
+
+
+def _parse_text(text: str) -> list[BulletinRow]:
+    """Parse the table line by line, joining a wrapped entity name with its numbers."""
+    rows: list[BulletinRow] = []
+    pending_label = ""
+    for line in text.splitlines():
+        row = parse_row(line)
+        if row is None and pending_label and line.strip()[:1].isdigit():
+            # A long name can wrap above its numbers ("Archipiélago de San Andrés y" /
+            # "7 14,3 0,0 0 7" / "Providencia"): join the label with the numbers.
+            row = parse_row(f"{pending_label} {line}")
+        if row is None:
+            stripped = line.strip()
+            pending_label = stripped if stripped[:1].isalpha() else ""
+            continue
+        pending_label = ""
+        rows.append(row)
+        if row.is_total:
+            break
+    return rows
+
+
 def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
     """Extract dengue cases by territorial entity from one bulletin."""
     path = Path(pdf_path)
@@ -261,23 +288,13 @@ def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
         raise TableNotFoundError(f"Could not find the epidemiological week in {path.name}.")
 
     rows: list[BulletinRow] = _parse_words(words)
-    if not any(row.is_total for row in rows):
-        rows = []
-        pending_label = ""
-        for line in text.splitlines():
-            row = parse_row(line)
-            if row is None and pending_label and line.strip()[:1].isdigit():
-                # A long name can wrap above its numbers ("Archipiélago de San Andrés y" /
-                # "7 14,3 0,0 0 7" / "Providencia"): join the label with the numbers.
-                row = parse_row(f"{pending_label} {line}")
-            if row is None:
-                stripped = line.strip()
-                pending_label = stripped if stripped[:1].isalpha() else ""
-                continue
-            pending_label = ""
-            rows.append(row)
-            if row.is_total:
-                break
+    if not _rows_add_up(rows):
+        # The word-position parser can miss a row whose name wraps over several lines
+        # (2026 week 12: "Archipiélago de San Andrés y" / "7 14,3 0,0 0 7" / "Providencia").
+        # Try the text parser and keep whichever result adds up to its own total row.
+        text_rows = _parse_text(text)
+        if _rows_add_up(text_rows) or not any(row.is_total for row in rows):
+            rows = text_rows
 
     if not rows:
         raise TableNotFoundError(f"Found the title but no rows in {path.name}.")
