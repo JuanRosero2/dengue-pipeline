@@ -55,7 +55,10 @@ sus casos esperados, sin el detalle de casos notificados.
 `outline.js` es el borde del país (DANE MGN 2025): lo escribe `prepare_geo.py` con las líneas
 que pertenecen a un solo departamento. El mapa tapa todo lo de fuera y no deja salir de Colombia.
 
-## Clínicas cercanas
+## Clínicas cercanas (oculta)
+
+**No se muestra en la página** (`SHOW_NEARBY = false` en `index.html`): las distancias de las
+sedes sin ubicación exacta están mal calculadas y se corrigen aparte.
 
 En la ficha de un hospital, `nearby.js` lista hasta 5 sedes dentro del radio elegido (10, 20 o
 30 km; 20 por defecto). Si no hay ninguna, muestra solo la más cercana. Las distancias son en

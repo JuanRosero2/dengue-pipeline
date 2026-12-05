@@ -595,6 +595,8 @@ function drawReach(h){
   return towns;
 }
 /* other clinics for a hospital with no room: a straight line and its distance to each one */
+/* hidden until its distances are fixed (see web/README.md) */
+const SHOW_NEARBY = false;
 let nearShown = null, nearRadius = Nearby.RADIUS;
 const nearOf = h => Nearby.find(h, DATA.hospitals, nearRadius);
 function nearPoint(h, label, selected){
@@ -781,7 +783,7 @@ function hospitalPanel(h){
   const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
   Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
-  Panel.wide(nearbyCard(h));
+  if (SHOW_NEARBY) Panel.wide(nearbyCard(h));
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
     Panel.tile(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
