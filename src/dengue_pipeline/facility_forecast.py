@@ -19,7 +19,6 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-import duckdb
 import polars as pl
 
 from dengue_pipeline.config import Paths
@@ -85,19 +84,17 @@ def assign_to_facilities(municipal_hospitalized: pl.DataFrame, split: pl.DataFra
 
 
 def build(paths: Paths, directory: Path | None = None) -> pl.DataFrame:
-    """Read the gold tables and return the facility forecast (does not write by default)."""
-    con = duckdb.connect(str(paths.database), read_only=True)
-    try:
-        forecast = con.sql("SELECT entity, month_start, predicted FROM gold.entity_forecast").pl()
-        shares = con.sql(
-            "SELECT entity, municipality_code, share, hospitalization_rate "
-            "FROM gold.municipal_shares"
-        ).pl()
-        split = con.sql(
-            "SELECT municipality_code, facility_id, weight FROM gold.municipality_hospital_split"
-        ).pl()
-    finally:
-        con.close()
+    """Read the forecast files and return the facility forecast (does not write by default)."""
+    forecasts = paths.gold / "forecasts"
+    forecast = pl.read_parquet(forecasts / "entity_forecast.parquet").select(
+        "entity", "month_start", "predicted"
+    )
+    shares = pl.read_parquet(forecasts / "municipal_shares.parquet").select(
+        "entity", "municipality_code", "share", "hospitalization_rate"
+    )
+    split = pl.read_parquet(paths.gold / "municipality_hospital_split.parquet").select(
+        "municipality_code", "facility_id", "weight"
+    )
     municipal = hospitalize(distribute_entity_cases(forecast, shares), shares)
     result = assign_to_facilities(
         municipal.select("municipality_code", "month_start", "hospitalized"), split

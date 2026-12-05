@@ -589,8 +589,9 @@ de esos municipios, pero no permite un pronóstico municipal propio.
   (`oni_lag0..2`, `oni_mean3`). Se conoce con antelación, nunca se usa el ONI del mes
   pronosticado como si fuera observado.
 - **Variables de historia:** se agregaron lags 3 y 6, crecimiento a 3 meses, relación
-  media móvil 3 / 12 y el segundo armónico del mes. Todas se calculan solo con meses hasta el
-  origen (pruebas de no-fuga actualizadas).
+  media móvil 3 / 12, el segundo armónico del mes y el **nivel de la entidad** (media de sus
+  meses hasta el origen, como intercepto jerárquico aproximado). Todas se calculan solo con
+  meses hasta el origen (pruebas de no-fuga actualizadas).
 - **Evaluación:** el arnés `dengue_pipeline.model_eval` resume MAE, RMSE, WAPE, sesgo, MASE y
   cobertura por horizonte, año, régimen, tamaño y entidad; incluye bandas empíricas y métricas
   de alerta (precisión/recall).
@@ -601,9 +602,9 @@ Casos, WAPE % (MAE entre paréntesis), rezago 0:
 
 | Método | 1 mes | 2 meses | 3 meses |
 |---|---|---|---|
-| Poisson con clima (nuevo) | **23,1 %** | **38,9 %** | **50,9 %** |
+| Poisson con clima (nuevo) | **22,8 %** | **38,3 %** | **50,3 %** |
 | Poisson con clima (anterior) | 24,4 % | 41,9 % | 54,9 % |
-| LightGBM con clima (nuevo) | 25,4 % | 38,9 % | 49,2 % |
+| LightGBM con clima (nuevo) | 25,1 % | 39,2 % | 50,0 % |
 | LightGBM con clima (anterior) | 27,0 % | 43,5 % | 57,1 % |
 | Persistencia (línea base) | 29,5 % | 51,6 % | 69,3 % |
 
@@ -611,13 +612,13 @@ Casos, WAPE %, rezago de 1 mes:
 
 | Método | 1 mes | 2 meses | 3 meses |
 |---|---|---|---|
-| Poisson con clima (nuevo) | **38,9 %** | **50,9 %** | **58,9 %** |
+| Poisson con clima (nuevo) | **38,3 %** | **50,3 %** | **58,2 %** |
 | Poisson con clima (anterior) | 41,9 % | 54,9 % | 63,4 % |
-| LightGBM con clima (nuevo) | **38,9 %** | **49,2 %** | 58,3 % |
+| LightGBM con clima (nuevo) | 39,2 % | 50,0 % | 58,7 % |
 | LightGBM con clima (anterior) | 43,5 % | 57,1 % | 64,0 % |
 
-Hospitalizados, WAPE %, rezago 0: Poisson con clima **26,4 % / 40,7 % / 52,0 %** (antes
-27,5 % / 43,2 % / 55,0 %); LightGBM con clima 27,5 % / 41,0 % / 52,0 % (antes
+Hospitalizados, WAPE %, rezago 0: Poisson con clima **26,2 % / 40,4 % / 52,0 %** (antes
+27,5 % / 43,2 % / 55,0 %); LightGBM con clima 27,2 % / 40,6 % / 53,2 % (antes
 30,0 % / 44,7 % / 58,2 %).
 
 **Lectura.** Las variables nuevas mejoran a Poisson entre 1,3 y 4,0 puntos de WAPE en casos y
