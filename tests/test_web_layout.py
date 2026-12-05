@@ -52,6 +52,18 @@ def test_map_never_captures_the_page_scroll() -> None:
     assert "scrollWheelZoom:false" in text, "Leaflet's own wheel zoom would capture the scroll"
 
 
+def test_nearby_overlay_is_clean_and_enabled() -> None:
+    """Nearby clinics: only exact pins, no lines/permanent labels, no fake town-centre points."""
+    script = _script()
+    assert "const SHOW_NEARBY = true;" in script
+    start = script.index("function nearPoint(")
+    end = script.index("function nearbyCard(")
+    block = script[start:end]
+    for banned in ("polyline", "permanent:true", "circleMarker", "dashArray", "kmtag"):
+        assert banned not in block, f"the nearby overlay must not use {banned}"
+    assert "if (!h.exact) return" in block, "approximate sites must not be drawn"
+
+
 def test_layout_values_come_from_the_tokens() -> None:
     text = PAGE.read_text(encoding="utf-8")
     for token in ("--gap", "--radius", "--pad", "--tile-min", "--page"):

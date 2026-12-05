@@ -77,6 +77,16 @@ En `:root` están `--gap` (espacio entre bloques), `--radius`, `--pad`, `--tile-
 | **Textos de la interfaz en español**, sin tecnicismos; el código en inglés | `AGENTS.md` | Revisión |
 | **Cada control con nombre accesible** (`aria-label` o `<label>`) | Lectores de pantalla | Revisión |
 
+## Overlay de clínicas cercanas
+
+- En el mapa solo se dibujan sedes con **coordenadas exactas**; las aproximadas quedan en la
+  lista de la ficha (nunca en el centro del municipio).
+- Sin líneas, sin etiquetas permanentes y sin círculos punteados: las distancias se leen en la
+  ficha.
+- Si la clínica elegida no tiene ubicación exacta, **no se mueve la vista** ni se marca un pin
+  falso.
+- El overlay se activa solo con el botón «Ver distancias en el mapa».
+
 ## 5. Las mismas cifras en todas partes
 
 - Todo valor de casos sale de **`period.js`**: `Period.muni`, `Period.dept`,
