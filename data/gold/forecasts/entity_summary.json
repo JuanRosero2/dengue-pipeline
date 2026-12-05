@@ -1,0 +1,114 @@
+{
+  "origin": "2026-11-01",
+  "horizons": {
+    "1": {
+      "model": "poisson",
+      "wape_a": 0.17538510748160507,
+      "baseline": "persistencia",
+      "baseline_wape_a": 0.23175121234216406,
+      "wape_b": 0.2993061306515353,
+      "baseline_wape_b": 0.29354646461985645,
+      "status": "con advertencia",
+      "low_ratio": 0.5454504350218862,
+      "high_ratio": 1.6395098233550627,
+      "coverage_a": 0.8530701754385965,
+      "coverage_b": 0.6805896805896806
+    },
+    "2": {
+      "model": "poisson",
+      "wape_a": 0.33067840191462583,
+      "baseline": "persistencia",
+      "baseline_wape_a": 0.420321053667118,
+      "wape_b": 0.4078215028941907,
+      "baseline_wape_b": 0.41369006163875816,
+      "status": "disponible",
+      "low_ratio": 0.376217576151768,
+      "high_ratio": 2.0423442006506063,
+      "coverage_a": 0.8344298245614035,
+      "coverage_b": 0.7223587223587223
+    },
+    "3": {
+      "model": "poisson",
+      "wape_a": 0.4606268112062905,
+      "baseline": "persistencia",
+      "baseline_wape_a": 0.5697116998252375,
+      "wape_b": 0.4765819025855206,
+      "baseline_wape_b": 0.4979463831853824,
+      "status": "disponible",
+      "low_ratio": 0.30403088423396957,
+      "high_ratio": 2.228534644727381,
+      "coverage_a": 0.8179824561403509,
+      "coverage_b": 0.7592137592137592
+    },
+    "4": {
+      "model": "poisson",
+      "wape_a": 0.5395765703375448,
+      "baseline": "persistencia",
+      "baseline_wape_a": 0.6989548973993959,
+      "wape_b": 0.5087962195572482,
+      "baseline_wape_b": 0.5447726725854364,
+      "status": "con advertencia",
+      "low_ratio": 0.26360732725676883,
+      "high_ratio": 2.429605567034624,
+      "coverage_a": 0.8125,
+      "coverage_b": 0.7714987714987716
+    },
+    "5": {
+      "model": "poisson",
+      "wape_a": 0.5960744439264632,
+      "baseline": "promedio_estacional",
+      "baseline_wape_a": 0.724069798245174,
+      "wape_b": 0.5464329293253323,
+      "baseline_wape_b": 0.5729711418365373,
+      "status": "con advertencia",
+      "low_ratio": 0.24290097041716407,
+      "high_ratio": 2.9575635471085104,
+      "coverage_a": 0.8135964912280702,
+      "coverage_b": 0.769041769041769
+    },
+    "6": {
+      "model": "poisson",
+      "wape_a": 0.6404197535752149,
+      "baseline": "promedio_estacional",
+      "baseline_wape_a": 0.724069798245174,
+      "wape_b": 0.5671832428439556,
+      "baseline_wape_b": 0.5887281787870121,
+      "status": "con advertencia",
+      "low_ratio": 0.22808887899238323,
+      "high_ratio": 3.2022122959576267,
+      "coverage_a": 0.8015350877192983,
+      "coverage_b": 0.7960687960687961
+    },
+    "9": {
+      "model": "poisson",
+      "wape_a": 0.7163890223857654,
+      "baseline": "promedio_estacional",
+      "baseline_wape_a": 0.724069798245174,
+      "wape_b": 0.5968599930462143,
+      "baseline_wape_b": 0.6652296859828254,
+      "status": "con advertencia",
+      "low_ratio": 0.18742107403769348,
+      "high_ratio": 3.69870810907352,
+      "coverage_a": 0.7982456140350878,
+      "coverage_b": 0.8034398034398035
+    },
+    "12": {
+      "model": "poisson",
+      "wape_a": 0.707758907724317,
+      "baseline": "promedio_estacional",
+      "baseline_wape_a": 0.724069798245174,
+      "wape_b": 0.6368089767561055,
+      "baseline_wape_b": 0.7483254257020132,
+      "status": "con advertencia",
+      "low_ratio": 0.18044197642236365,
+      "high_ratio": 3.864717120149344,
+      "coverage_a": 0.7949561403508771,
+      "coverage_b": 0.8108108108108109
+    }
+  },
+  "shares": {
+    "wape": 0.5135711918548647,
+    "rows": 13464
+  },
+  "entities": 37
+}
