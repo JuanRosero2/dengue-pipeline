@@ -527,6 +527,33 @@ def bulletins_current_corrections(con: duckdb.DuckDBPyConnection) -> CheckResult
     )
 
 
+def facility_catchment_consistent(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Catchment totals match the site table and shares add up to 1."""
+    rows = con.execute(
+        """
+        SELECT
+            (SELECT sum(hospitalized) FROM gold.facility_catchment
+             WHERE period = '2016-2025' AND origin_basis = 'ocurrencia'),
+            (SELECT sum(total_hospitalized) FROM gold.facility_monthly_hospitalizations),
+            (SELECT count(*) FROM (
+                SELECT facility_id, period, origin_basis FROM gold.facility_catchment
+                GROUP BY ALL HAVING abs(sum(share_of_facility) - 1) > 0.01)),
+            (SELECT count(*) FROM (
+                SELECT origin_municipality_code, period, origin_basis
+                FROM gold.facility_catchment
+                GROUP BY ALL HAVING abs(sum(share_of_origin) - 1) > 0.01))
+        """
+    ).fetchall()
+    catchment, sites, bad_facility, bad_origin = (int(v or 0) for v in rows[0])
+    ok = catchment == sites and bad_facility == 0 and bad_origin == 0
+    return CheckResult(
+        "Área de influencia por hospital",
+        ok and catchment > 0,
+        f"{catchment} hospitalizados = {sites} en la tabla por sede; "
+        f"participaciones que no suman 1: {bad_facility} por sede, {bad_origin} por origen",
+    )
+
+
 CHECKS = (
     unique_key,
     complete_entities,
@@ -549,6 +576,7 @@ CHECKS = (
     facility_hospitalizations_match,
     bulletins_current_consistent,
     bulletins_current_corrections,
+    facility_catchment_consistent,
 )
 
 

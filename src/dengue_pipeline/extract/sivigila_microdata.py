@@ -6,7 +6,9 @@ git-ignored ``datasets/sivigila/``. Only aggregated counts leave this module:
 
 * municipality (occurrence) x symptom-onset month x event: cases and hospitalized cases;
 * reporting site (UPGD, ``cod_pre`` + ``cod_sub``) x hospitalization month x event:
-  hospitalized cases.
+  hospitalized cases;
+* reporting site x hospitalization year x municipality of occurrence x municipality of
+  residence x event: hospitalized cases (where each site's patients come from, task T07).
 
 Only the columns needed are read, as text, so the 200 MB files fit in memory.
 
@@ -39,6 +41,8 @@ COLUMNS: tuple[str, ...] = (
     "ajuste",
     "cod_dpto_o",
     "cod_mun_o",
+    "cod_dpto_r",
+    "cod_mun_r",
     "cod_pre",
     "cod_sub",
 )
@@ -85,6 +89,22 @@ FACILITY_SQL = """
 SELECT
     lpad(clean_code(cod_pre), 10, '0') || lpad(clean_code(cod_sub), 2, '0') AS codigo_sede,
     strftime(date_trunc('month', parse_date_text(fec_hos)), '%Y-%m-%d') AS mes_hospitalizacion,
+    clean_code(cod_eve) AS cod_eve,
+    count(*) AS hospitalizados
+FROM microdata
+WHERE upper(clean_code(coalesce(ajuste, '0'))) NOT IN ('6', 'D')
+  AND clean_code(pac_hos) = '1'
+  AND parse_date_text(fec_hos) IS NOT NULL
+GROUP BY ALL
+ORDER BY ALL
+"""
+
+CATCHMENT_SQL = """
+SELECT
+    lpad(clean_code(cod_pre), 10, '0') || lpad(clean_code(cod_sub), 2, '0') AS codigo_sede,
+    year(parse_date_text(fec_hos)) AS anio_hospitalizacion,
+    municipality_code(cod_dpto_o, cod_mun_o) AS cod_mun_o,
+    municipality_code(cod_dpto_r, cod_mun_r) AS cod_mun_r,
     clean_code(cod_eve) AS cod_eve,
     count(*) AS hospitalizados
 FROM microdata

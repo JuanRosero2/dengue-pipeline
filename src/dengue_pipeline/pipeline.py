@@ -323,6 +323,7 @@ def load_microdata_counts_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -
     files = {
         "bronze.microdata_municipality_month": paths.municipality_monthly_counts,
         "bronze.microdata_facility_month": paths.facility_monthly_counts,
+        "bronze.microdata_facility_origin": paths.facility_origin_counts,
     }
     missing = [p.name for p in files.values() if not p.is_file()]
     if missing:
@@ -347,6 +348,7 @@ def aggregate_sivigila_microdata(paths: Paths, files: list[Path]) -> dict[str, A
         con.register("microdata", data)
         municipal = con.sql(sivigila_microdata.MUNICIPALITY_SQL).pl()
         facility = con.sql(sivigila_microdata.FACILITY_SQL).pl()
+        origin = con.sql(sivigila_microdata.CATCHMENT_SQL).pl()
         per_file = con.sql(sivigila_microdata.QUALITY_SQL).pl()
     finally:
         con.close()
@@ -354,6 +356,7 @@ def aggregate_sivigila_microdata(paths: Paths, files: list[Path]) -> dict[str, A
     target.mkdir(parents=True, exist_ok=True)
     municipal.write_parquet(paths.municipality_monthly_counts, compression="zstd")
     facility.write_parquet(paths.facility_monthly_counts, compression="zstd")
+    origin.write_parquet(paths.facility_origin_counts, compression="zstd")
     manifest: dict[str, Any] = {
         "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "source": "INS - SIVIGILA microdatos (portal Microdatos), eventos 210 y 220",
@@ -366,6 +369,13 @@ def aggregate_sivigila_microdata(paths: Paths, files: list[Path]) -> dict[str, A
             paths.facility_monthly_counts.name: {
                 "grain": "sede notificadora (cod_pre + cod_sub) x mes de hospitalización x evento",
                 "rows": facility.height,
+            },
+            paths.facility_origin_counts.name: {
+                "grain": (
+                    "sede notificadora x año de hospitalización x municipio de ocurrencia"
+                    " x municipio de residencia x evento"
+                ),
+                "rows": origin.height,
             },
         },
     }
@@ -582,6 +592,7 @@ CASES_TABLES = (
     "gold.municipality_monthly_cases",
     "gold.facility_monthly_hospitalizations",
     "gold.bulletin_2026_entities",
+    "gold.facility_catchment",
 )
 
 
