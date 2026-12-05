@@ -14,7 +14,7 @@ export const DATASETS = {
   origin: {name:"Municipio de procedencia", types:["barras","columnas"]},
   hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"]}
 };
-const MODEL = "gemini-3.5-flash-lite";
+const MODEL = "gemini-4-hydrogen";
 const ORIGINS = ["https://juanrosero2.github.io", "http://127.0.0.1:8000", "http://localhost:8000"];
 export const MAX_REQUEST = 200;
 /* best effort: each server instance counts on its own. Without billing on the key,
@@ -69,7 +69,9 @@ export default async function handler(request, response){
       method:"POST", signal:AbortSignal.timeout(15000),
       headers:{"Content-Type":"application/json", "x-goog-api-key":key},
       body:JSON.stringify({contents:[{parts:[{text:prompt(keys, asked.trim())}]}],
-        generationConfig:{responseFormat:{text:{mimeType:"APPLICATION_JSON", schema}}}})});
+        /* a simple choice: the lowest thinking level the model allows keeps it fast */
+        generationConfig:{thinkingConfig:{thinkingLevel:"LOW"},
+          responseFormat:{text:{mimeType:"APPLICATION_JSON", schema}}}})});
     if (!reply.ok){
       console.error("Gemini", reply.status, (await reply.text()).slice(0, 500));
       return send(502, {error:`Gemini answered ${reply.status}`});

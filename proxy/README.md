@@ -20,7 +20,7 @@ deben escribir datos personales en la frase.
 2. En el proyecto, añadir la variable de entorno `GEMINI_API_KEY`.
 3. Poner la dirección publicada (`https://…vercel.app/api/plan`) en `PROXY_URL`.
 
-`GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`).
+`GEMINI_MODEL` es opcional (por defecto `gemini-4-hydrogen`).
 
 ## Límites
 
