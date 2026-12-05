@@ -65,3 +65,31 @@ dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si O
 ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
 
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
+
+## Periodo, pronóstico y reportes
+
+`forecast.js` alimenta el selector de mes y año, los indicadores, la gráfica de predicciones,
+el clima y los reportes. Mapa, paneles y reportes leen los mismos valores (`period.js`), así
+que la suma de los municipios es igual a la del departamento y la de los hospitales.
+
+```bash
+uv run dengue-pipeline run
+uv run --extra ml python -m dengue_pipeline.forecast_entities   # evalúa y pronostica
+uv run python -m dengue_pipeline.forecast_web                    # escribe forecast.js
+```
+
+- **2016-2025:** casos observados por municipio.
+- **Enero a noviembre de 2026:** casos de los boletines del INS, solo por departamento y país.
+- **Diciembre de 2026 a noviembre de 2027:** pronóstico, con su horizonte, modelo, rango y
+  estado ("disponible" o "con advertencia"). Los meses sin evaluar no se ofrecen.
+
+**Reportes.** "Crear reporte" genera el reporte del nivel en el que estás (Colombia,
+departamento, municipio u hospital) para el periodo elegido. Abre una vista previa con el
+botón "Guardar como PDF o imprimir"; el nombre del archivo es, por ejemplo,
+`DengueReady_Valle-del-Cauca_2027-04`. La tabla principal también se descarga en CSV.
+
+**Mapa de hospitales.** Los marcadores se dibujan en píxeles y se agrupan con un número
+cuando se tocan. Al acercar se separan; un grupo en un mismo edificio abre la lista de
+sedes. Las coordenadas salen de `catchment.js` (REPS más OpenStreetMap). Las sedes
+ubicadas en el centro del municipio se ven translúcidas y su ficha dice "ubicación
+aproximada".

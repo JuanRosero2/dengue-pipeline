@@ -48,9 +48,10 @@ const Report = (() => {
     people: ["Pacientes por edad y sexo", h => h.ages ? [
       ...h.ages.map((v, i) => `${AGES[i]}: ${num(v)}.`), `Mujeres: ${pct(h.female)}.`] : ["Sin detalle: pocos casos."]],
     origin: ["De dónde vienen", (h, name) => h.origins.map(([code, v]) => `${name(code)}: ${num(v)} casos.`)],
-    outlook: ["Pronóstico y tendencia", h => [
-      `Tendencia: ${TREND[h.trend][1].toLowerCase()}.`,
-      ...h.next.map((v, i) => `${monthName(DATA.months[i])} (estimado): ${num(v)} casos, ${range(v, i)}.`)]],
+    outlook: ["Pronóstico", h => Period.F.forecastMonths.slice(0, 3).map(ym => {
+      const v = Period.hospital(h, ym), r = Period.range(v, ym), info = Period.info(ym);
+      return `${Period.Name(ym)} (${info.status}): ${num(v)} casos esperados${r ? `, entre ${num(r[0])} y ${num(r[1])}` : ""}.`;
+    })],
     news: ["Noticias recientes", h => {
       const {items, scope} = newsFor(h.town), weather = climateFor(h.town);
       if (!items.length && !weather.length) return ["No se encontraron titulares recientes."];
@@ -59,13 +60,12 @@ const Report = (() => {
         ...(items.length ? [`Dengue en ${scope === "town" ? "su municipio" : "su departamento"}:`, ...items.slice(0, 3).map(line)] : []),
         ...(weather.length ? ["Clima que puede influir en el dengue (departamento o país):", ...weather.map(line)] : [])];
     }],
-    trust: ["Qué tan confiable es", () => [1, 2].map(k => {
-      const q = DATA.quality[k], c = q.chosen;
-      return `A ${k} mes${k > 1 ? "es" : ""}: error de ${pct(c.relative_error)} sobre el volumen de casos; ` +
-        `detectó ${pct(c.detected)} de los brotes y ${pct(c.false_alarms)} de sus alertas fueron falsas (por municipio, 2022-2025).`;
+    trust: ["Qué tan confiable es", () => Period.F.forecastMonths.slice(0, 3).map(ym => {
+      const i = Period.info(ym);
+      return `${Period.Name(ym)} (a ${i.h} ${i.h === 1 ? "mes" : "meses"}): error histórico de ${pct(i.wape_a)} en 2024-2025 y ${pct(i.wape_b)} en 2026; ${i.status}.`;
     })]
   };
-  const NOTE = () => `Fuente: SIVIGILA (INS) hasta ${monthName(DATA.dataUntil)}. Las cifras corresponden a la institución que notificó cada caso, no necesariamente donde se atendió. ` +
+  const NOTE = () => `Fuente: SIVIGILA (INS) hasta ${monthName(DATA.dataUntil)} y boletines del INS hasta ${monthName(Period.F.observedUntil)}. Las cifras corresponden a la institución que notificó cada caso, no necesariamente donde se atendió. ` +
     "Los pronósticos son estimaciones y no reemplazan el criterio del equipo de salud.";
 
   function build(h, chosen, name){

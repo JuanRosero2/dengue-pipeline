@@ -11,9 +11,13 @@ Reads three exported gold tables (``facility_catchment_area``,
 * ``split``: per municipality, ``m`` as above and ``w`` = every hospital that receives its
   patients as ``[site id, weight]``, largest first. Weights add up to 1, so the page turns
   each municipality's expected cases into expected cases per hospital without losing any.
-* ``sites``: every site in ``split``: ``n`` name, ``t`` municipality, ``p`` ``[lon, lat]``
-  (``null`` when REPS has no usable coordinates) and ``b`` installed beds. Some notified no
-  case in the last year and are missing from ``data.js``.
+* ``sites``: every site with beds: ``n`` name, ``t`` municipality, ``b`` installed beds and
+  ``r`` = 1 when it receives patients in ``split``. Sites that notified no case in the last
+  year are missing from ``data.js``; the page adds them from here.
+* ``places``: every site with beds: ``[lon, lat, approximate]``. ``approximate`` is 1 when
+  the point is the municipality's reference point; ``[null, null, 1]`` when REPS puts the
+  site far from its town or gives no coordinates (the page uses the town's point). These
+  coordinates include the OpenStreetMap geocoding and are the only ones the map uses.
 
 Run: ``uv run python -m dengue_pipeline.catchment_web``.
 """
@@ -77,26 +81,37 @@ def build(area: pl.DataFrame, split: pl.DataFrame, facilities: pl.DataFrame) -> 
                 [site, round(w, 5)] for site, w in rows.select("facility_id", "weight").iter_rows()
             ],
         }
-    used = sorted({site for town in towns.values() for site, _ in town["w"]})
+    used = {town_site for town in towns.values() for town_site, _ in town["w"]}
     sites: dict[str, dict[str, Any]] = {}
-    chosen = facilities.filter(pl.col("facility_id").is_in(used)).sort("facility_id")
-    for site, name, town, lat, lon, beds, quality in chosen.select(
-        "facility_id",
-        "facility_name",
-        "municipality_code",
-        "latitude",
-        "longitude",
-        "registered_beds",
-        "location_quality",
-    ).iter_rows():
-        placed = quality in GOOD_LOCATION and lat is not None and lon is not None
-        sites[site] = {
-            "n": name,
-            "t": town,
-            "p": [round(lon, 5), round(lat, 5)] if placed else None,
-            "b": beds,
-        }
-    return {"period": "2023-2025", "areas": _areas(area, split), "split": towns, "sites": sites}
+    places: dict[str, list[Any]] = {}
+    for site, name, town, lat, lon, beds, quality in (
+        facilities.sort("facility_id")
+        .select(
+            "facility_id",
+            "facility_name",
+            "municipality_code",
+            "latitude",
+            "longitude",
+            "registered_beds",
+            "location_quality",
+        )
+        .iter_rows()
+    ):
+        # Far from its town or without coordinates: the page draws it at the town's point.
+        usable = quality in GOOD_LOCATION and lat is not None and lon is not None
+        approximate = quality != "precisa"
+        places[site] = (
+            [round(lon, 5), round(lat, 5), int(approximate)] if usable else [None, None, 1]
+        )
+        # Every site with beds, so the map shows all of them, not only those with patients.
+        sites[site] = {"n": name, "t": town, "b": beds, "r": int(site in used)}
+    return {
+        "period": "2023-2025",
+        "areas": _areas(area, split),
+        "split": towns,
+        "sites": sites,
+        "places": places,
+    }
 
 
 def write(paths: Paths, target: Path | None = None) -> Path:

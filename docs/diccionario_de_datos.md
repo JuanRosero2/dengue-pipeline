@@ -330,3 +330,42 @@ calidad crítico "Reparto municipio -> hospital").
 
 El reparto usa todas las sedes con camas de REPS. Algunas no notificaron casos en 2025 y por
 eso no aparecen como hospital en el mapa; la web lo indica.
+
+## Ubicación de sedes con OpenStreetMap
+
+`data/reference/hospitales/geocodificacion_osm.csv` (versionado; se crea con
+`uv run python -m dengue_pipeline.extract.geocode`, requiere internet). Cubre las sedes
+con camas que REPS ubica en el centro de su municipio, lejos de él o sin coordenadas.
+
+Para cada una se busca en Nominatim (OpenStreetMap), primero por nombre y luego por
+dirección. Solo se acepta un resultado de calle, edificio o lugar con nombre
+(`place_rank` ≥ 26) **que caiga dentro del polígono MGN 2025 de su propio municipio**.
+Cuando se acepta, `silver.health_facilities` usa ese punto, y `location_method` dice
+`OpenStreetMap (Nominatim)`. Las demás sedes conservan su punto de REPS y el mapa las marca
+como "ubicación aproximada".
+
+| Columna | Descripción |
+|---|---|
+| `facility_id`, `municipality_code` | Sede y su municipio |
+| `status` | `ubicada`, `fuera del municipio` (OSM la ubicó en otro municipio: se descarta) o `sin resultado` |
+| `latitude`, `longitude` | Punto aceptado (WGS84), vacío si no se ubicó |
+| `query`, `osm_name` | Consulta usada y nombre que devolvió OpenStreetMap |
+| `geocoded_at` | Fecha de la consulta |
+
+Licencia de los puntos: ODbL, © colaboradores de OpenStreetMap.
+
+## Pronóstico por departamento y distrito (`data/gold/forecasts/`)
+
+Lo genera `dengue_pipeline.forecast_entities`; ver `docs/evaluacion_modelos.md`.
+
+| Archivo | Contenido |
+|---|---|
+| `entity_bulletin_months.parquet` | `entity`, `month_start`, `cases`: casos de 2026 por entidad y mes, tomados de los boletines y escalados a los días del mes |
+| `entity_scores.parquet` | MAE, RMSE, WAPE, sesgo y MASE por evaluación (A: 2024-2025; B: 2026), horizonte y modelo |
+| `entity_forecast.parquet` | Pronóstico por entidad y mes objetivo, con horizonte, modelo, razones del rango del 80 % (`low_ratio`, `high_ratio`) y estado |
+| `municipal_shares.parquet` | Parte de cada municipio en los casos de su entidad (2023-2025) y su tasa de hospitalización |
+| `entity_summary.json` | Resumen por horizonte (modelo elegido, errores, línea base, cobertura del rango) y error del reparto municipal |
+
+Una **entidad** es un departamento sin sus distritos, o un distrito (Barranquilla,
+Cartagena, Santa Marta, Cali, Buenaventura). En la web, cada departamento suma sus
+distritos.

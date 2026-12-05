@@ -22,10 +22,11 @@ const Charts = (() => {
   const DATASETS = {
     months: {name:"Casos por mes", types:["columnas","linea"], title:() => `Casos por mes, ${year()}`, rows:monthly},
     forecast: {name:"Pronóstico de los próximos meses", types:["columnas","linea"],
-      title:() => `Casos por mes, ${year()}, y estimación (* con rango del 80 %)`,
-      rows:h => monthly(h).concat(h.next.map((v, i) => {
-        const [low, high] = Report.bounds80(v, i);
-        return item(MONTHS[+DATA.months[i].slice(5) - 1] + "*", v, count(v), {low, high, estimate:true});
+      title:() => `Casos por mes, ${year()}, y pronóstico (* con rango del 80 %)`,
+      /* the same forecast the map shows (period.js), first three forecast months */
+      rows:h => monthly(h).concat(Period.F.forecastMonths.slice(0, 3).map(ym => {
+        const v = Period.hospital(h, ym), [low, high] = Period.range(v, ym) || [v, v];
+        return item(Period.short(ym) + "*", v, count(v), {low, high, estimate:true});
       }))},
     sex: {name:"Sexo", types:["dona","barras","columnas"], title:() => `Casos por sexo, ${year()}`,
       rows:h => h.female == null ? [] : [item("Mujeres", h.female, percent(h.female)), item("Hombres", 1 - h.female, percent(1 - h.female))]},
