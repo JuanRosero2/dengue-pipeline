@@ -23,6 +23,8 @@ const Period = (() => {
   const info = ym => F.horizons[ym] || null;
   /* readable name of each evaluated model */
   const MODEL_NAMES = {poisson:"regresión de Poisson", lightgbm:"LightGBM", ensamble:"ensamble (Poisson + LightGBM)", chronos2:"Chronos-2"};
+  const SHORT = {poisson:"Poisson", lightgbm:"LightGBM", ensamble:"Ensamble", chronos2:"Chronos-2"};
+  const modelShort = m => m.endsWith("_clima") ? `${SHORT[m.slice(0, -6)] || m} + clima` : SHORT[m] || m;
   const modelName = m => m.endsWith("_clima") ? `${MODEL_NAMES[m.slice(0, -6)] || m} con clima` : MODEL_NAMES[m] || m;
   let current = F.forecastMonths[0];
   const listeners = [];
@@ -252,6 +254,6 @@ const Period = (() => {
     "Ministerio de Salud: REPS (sedes con camas, corte 2023) vía SISPRO; ubicaciones corregidas con OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).",
     "Open-Meteo: clima histórico de 106 municipios prioritarios.",
   ];
-  return {get, set, onChange, kind, info, label, modelName, note, name, Name, short, muni, dept, nation, hospital,
+  return {get, set, onChange, kind, info, label, modelName, modelShort, note, name, Name, short, muni, dept, nation, hospital,
           hospitalizationRate, population, range, number, pct, selector, chart, report, CHART_CSS, F};
 })();

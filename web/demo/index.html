@@ -53,6 +53,7 @@ svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
 .cluster{cursor:pointer} .cluster circle{fill:#1f6fe0;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
 .wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
+.btn.linkish{display:none;border:0;background:none;color:var(--accent);padding:0 0 6px;font-size:13px;text-decoration:underline}
 .twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
 .brandmini svg{width:28px;height:26px}
@@ -74,8 +75,11 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:5px 8px;font-size:13px;display:none;z-index:30}
 .topnav{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line)}
-.topnav div,.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.topnav div{max-width:1240px;margin:0 auto;padding:8px 16px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.navin{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.navsec{display:flex;gap:2px;flex:1 1 auto;min-width:0}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+main>*,.twocol>*,.kpis>*{min-width:0}
 .toolbar{margin-bottom:8px}
 .btn.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .btn.nav:disabled{opacity:.45;font-weight:400;cursor:default}
@@ -83,7 +87,8 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 #view3d{position:relative;height:600px;display:none}
 .is3d #view3d{display:block} .is3d svg#map{display:none}
 .only3d{display:none} .is3d .only3d{display:block}
-[id]{scroll-margin-top:56px}
+[id]{scroll-margin-top:104px}
+@media (max-width:860px){[id]{scroll-margin-top:12px}}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 aside{display:grid;gap:10px}
@@ -127,20 +132,36 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 @media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;overflow:visible;width:100%} dialog pre{border:0} .options,.ask,.actions,.status,dialog .muted,dialog h2,figcaption .btn{display:none!important}}
 @media (max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)} .kpi.main{grid-column:1/-1}}
+@media (max-width:1200px){.twocol{grid-template-columns:1fr}}
+@media (max-width:860px){
+  .topnav{position:static}
+  .navin{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .brandmini{grid-row:1;grid-column:1} #reportBtn{grid-row:1;grid-column:2}
+  .period{grid-row:2;grid-column:1/-1} .period select{flex:1 1 auto;min-width:0} #pmonth{flex:2 1 auto}
+  .navsec{grid-row:3;grid-column:1/-1;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+  .navsec::-webkit-scrollbar{display:none} .navsec .btn{white-space:nowrap}
+  .kpi.main b{font-size:26px} .kpi b{font-size:21px}
+  .period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .period .chip{order:3}
+  .pnote:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:0;border-bottom:8px solid var(--warn-bg)}
+  .btn.linkish{display:inline-block}
+}
+@media (pointer:coarse){.btn,select,input,.row{min-height:44px} .brandmini{min-height:44px}}
 @media (max-width:860px){main,.search,.twocol{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<nav class="topnav" aria-label="Navegación principal"><div>
+<nav class="topnav" aria-label="Navegación principal"><div class="navin">
   <button class="brandmini" id="navHome" aria-label="DengueReady, ir al inicio"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>DengueReady</button>
-  <button class="btn ghost" data-go="summary">Resumen</button>
-  <button class="btn ghost" data-go="mapcard">Mapa y hospitales</button>
-  <button class="btn ghost" data-go="series">Predicciones</button>
-  <button class="btn ghost" data-go="climate">Clima</button>
-  <button class="btn ghost" data-go="method">Metodología</button>
-  <span class="spacer"></span>
+  <div class="navsec" aria-label="Secciones">
+    <button class="btn ghost" data-go="summary">Resumen</button>
+    <button class="btn ghost" data-go="mapcard">Mapa y hospitales</button>
+    <button class="btn ghost" data-go="series">Predicciones</button>
+    <button class="btn ghost" data-go="climate">Clima</button>
+    <button class="btn ghost" data-go="method">Metodología</button>
+  </div>
   <div class="period" role="group" aria-label="Periodo consultado">
     <label for="pmonth">Periodo</label>
     <select id="pmonth" aria-label="Mes"></select><select id="pyear" aria-label="Año"></select>
@@ -152,6 +173,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   <h1>Dengue en Colombia: cuántos casos se esperan y dónde</h1>
   <p class="muted">Para secretarías de salud, epidemiólogos y hospitales: casos observados y esperados por departamento, municipio y hospital. Elige el periodo arriba y el lugar en el mapa o el buscador.</p>
   <p class="pnote small" id="pnote" aria-live="polite"></p>
+  <button class="btn linkish" id="pnoteMore" aria-controls="pnote" aria-expanded="false">Ver más sobre este periodo</button>
   <div class="search" id="search">
     <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
     <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
@@ -844,13 +866,13 @@ function drawSeries(){
     Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;
   const rows = Period.F.forecastMonths.map(ym => {
     const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
-    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td>${Period.modelName(i.model)}</td>` +
+    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td title="${Period.modelName(i.model)}">${Period.modelShort(i.model)}</td>` +
       `<td class="st ${i.status === "disponible" ? "ok" : "warn"}">${i.status}</td>` +
       `<td>${Period.pct(i.wape_a)} <span class="muted">(${Period.pct(i.baseline_wape_a)})</span></td>` +
       `<td>${Period.pct(i.wape_b)} <span class="muted">(${base})</span></td><td>${Period.pct(i.coverage_b)}</td></tr>`;
   }).join("");
   $("horizonCard").innerHTML = `<h2>Qué tan confiable es cada mes</h2>
-    <table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tablewrap" tabindex="0" aria-label="Tabla desplazable"><table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="small muted" style="margin-top:8px">Error (WAPE) por departamento y distrito del modelo elegido para cada mes y, entre paréntesis, de la mejor línea base. <b>Disponible</b>: supera a la línea base en las dos evaluaciones y erra menos del 50 %. <b>Con advertencia</b>: solo da el orden de magnitud. Repartir a municipios añade error (${Period.pct(Period.F.shareError)} en 2025 aun conociendo el total real). Se compararon Poisson, LightGBM, su ensamble (con y sin clima), Chronos-2, persistencia, promedio móvil y dos referencias estacionales.</p>`;
 }
 function drawClimate(){
@@ -963,6 +985,11 @@ const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(
 const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
 $("home").onclick = () => go(null, null, null);
 $("reportBtn").onclick = () => openReport();
+$("pnoteMore").onclick = () => {
+  const open = $("pnote").classList.toggle("open");
+  $("pnoteMore").setAttribute("aria-expanded", open);
+  $("pnoteMore").textContent = open ? "Ver menos" : "Ver más sobre este periodo";
+};
 $("navHome").onclick = () => { go(null, null, null); scrollTo({top:0, behavior:"smooth"}); };
 $("back").onclick = goBack;
 $("up").onclick = goUp;
