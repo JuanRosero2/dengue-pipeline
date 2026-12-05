@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from dengue_pipeline import quality, warehouse
+from dengue_pipeline import lag_analysis, nowcast, quality, warehouse, weeks
 from dengue_pipeline.config import (
     CLIMATE_PRIORITY_LIMIT,
     NATIONAL_START_DATE,
@@ -18,7 +18,13 @@ from dengue_pipeline.config import (
     Paths,
     departments_for,
 )
-from dengue_pipeline.extract import bulletin, references, sivigila, sivigila_portal
+from dengue_pipeline.extract import (
+    bulletin,
+    bulletin_download,
+    references,
+    sivigila,
+    sivigila_portal,
+)
 from dengue_pipeline.pipeline import (
     download_climate,
     download_geography,
@@ -49,6 +55,7 @@ def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
         *summary.hospital_exports,
         *summary.climate_exports,
         *summary.cases_exports,
+        *summary.retos_exports,
     ]
     for path in exported:
         print(f"\nExported: {path.relative_to(paths.root)}")
@@ -194,6 +201,48 @@ def _cmd_bulletin(args: argparse.Namespace, _paths: Paths) -> int:
     return 0 if table.totals_match() else 1
 
 
+def _cmd_download_bulletins(args: argparse.Namespace, paths: Paths) -> int:
+    current_year, current_week = weeks.epidemiological_week(date.today())
+    year = args.year or current_year
+    end_week = args.end_week or (current_week if year == current_year else 52)
+    results = bulletin_download.download_year(
+        year, range(args.start_week, end_week + 1), paths.bulletins
+    )
+    report = bulletin_download.write_report(results, paths.bulletins / "download_report.csv")
+    downloaded = sum(1 for result in results if result.status in {"downloaded", "cached"})
+    print(f"{downloaded} de {len(results)} boletines disponibles. Reporte: {report}")
+    return 0 if downloaded else 1
+
+
+def _cmd_nowcast(args: argparse.Namespace, paths: Paths) -> int:
+    database = args.db or paths.database
+    if not Path(database).is_file():
+        print(f"Missing {database}. Run the pipeline first.", file=sys.stderr)
+        return 2
+    con = warehouse.connect(database)
+    try:
+        result = nowcast.build_nowcast(con)
+    finally:
+        con.close()
+    print(f"gold.bulletin_nowcast -> {result.height:,} filas")
+    return 0
+
+
+def _cmd_analyze_lag(args: argparse.Namespace, paths: Paths) -> int:
+    lag_analysis.require_real_data(paths)
+    database = args.db or paths.database
+    if not Path(database).is_file():
+        print(f"Missing {database}. Run the pipeline first.", file=sys.stderr)
+        return 2
+    con = warehouse.connect(database)
+    try:
+        result = lag_analysis.build_lag_table(con, max_lag=args.max_lag)
+    finally:
+        con.close()
+    print(f"gold.rainfall_case_lag -> {result.height:,} filas")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dengue-pipeline",
@@ -293,6 +342,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--events", nargs="+", default=["210", "220"], help="INS event codes."
     )
     sivigila_download.set_defaults(func=_cmd_download_sivigila)
+
+    bulletins = sub.add_parser("download-bulletins", help="Download every INS bulletin of a year.")
+    bulletins.add_argument("--year", type=int, default=None)
+    bulletins.add_argument("--start-week", type=int, default=1)
+    bulletins.add_argument("--end-week", type=int, default=None)
+    bulletins.set_defaults(func=_cmd_download_bulletins)
+
+    nowcast_cmd = sub.add_parser(
+        "nowcast", help="Build the reporting-delay curve and bulletin nowcast."
+    )
+    nowcast_cmd.add_argument("--db", type=Path)
+    nowcast_cmd.set_defaults(func=_cmd_nowcast)
+
+    lag_cmd = sub.add_parser("analyze-lag", help="Estimate climate-case correlations by week lag.")
+    lag_cmd.add_argument("--db", type=Path)
+    lag_cmd.add_argument("--max-lag", type=int, default=16)
+    lag_cmd.set_defaults(func=_cmd_analyze_lag)
 
     read_bulletin = sub.add_parser("bulletin", help="Extract the dengue table from a PDF.")
     read_bulletin.add_argument("pdf", type=Path)

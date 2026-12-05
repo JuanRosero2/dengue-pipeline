@@ -135,7 +135,8 @@ def build_territorial_entities(divipola_path: Path, destination: Path) -> pl.Dat
     )
 
     departments = (
-        divipola.select(
+        divipola.filter(pl.col("cod_dpto") != "11")
+        .select(
             pl.col("dpto").alias("entidad_territorial"),
             pl.lit("departamento").alias("tipo"),
             pl.col("cod_dpto"),

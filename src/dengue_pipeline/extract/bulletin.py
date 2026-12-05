@@ -46,6 +46,8 @@ class BulletinRow:
     warning_signs_pct: float
     severe_pct: float
     raw_variation: str
+    expected_cases: int | None = None
+    observed_cases: int | None = None
 
     @property
     def is_total(self) -> bool:
@@ -85,6 +87,8 @@ class BulletinTable:
                     "total_cases": f.total_cases,
                     "warning_signs_pct": f.warning_signs_pct,
                     "severe_pct": f.severe_pct,
+                    "expected_cases": f.expected_cases,
+                    "observed_cases": f.observed_cases,
                     "raw_variation": f.raw_variation,
                     "is_total": f.is_total,
                 }
@@ -135,25 +139,123 @@ def crop_table_half(page: Any, title: dict[str, Any]) -> Any:
     return page.within_bbox((x0, title["top"] - 2, x1, page.height))
 
 
-def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
-    """Extract dengue cases by territorial entity from one bulletin."""
-    path = Path(pdf_path)
-    with pdfplumber.open(path) as pdf:
-        index, page, title = _find_page(pdf)
-        text = crop_table_half(page, title).extract_text() or ""
+def _word_lines(words: list[dict[str, Any]], tolerance: float = 3.0) -> list[list[dict[str, Any]]]:
+    lines: list[list[dict[str, Any]]] = []
+    for word in sorted(words, key=lambda w: (round(w["top"], 1), w["x0"])):
+        if lines and abs(word["top"] - lines[-1][0]["top"]) <= tolerance:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    return lines
 
-    week_year = BULLETIN_WEEK.search(text)
-    if week_year is None:
-        raise TableNotFoundError(f"Could not find the epidemiological week in {path.name}.")
 
+def _numeric_words(line: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        word
+        for word in line
+        if re.fullmatch(r"\d{1,3}(?:[.,]\d+)?", word["text"].strip())
+        or re.fullmatch(r"\d+", word["text"].strip())
+    ]
+
+
+def _merge_by_gap(words: list[dict[str, Any]], max_gap: float = 12.0) -> list[list[dict[str, Any]]]:
+    groups: list[list[dict[str, Any]]] = []
+    for word in sorted(words, key=lambda w: w["x0"]):
+        if groups and word["x0"] - groups[-1][-1]["x1"] <= max_gap:
+            groups[-1].append(word)
+        else:
+            groups.append([word])
+    return groups
+
+
+def _join_number(words: list[dict[str, Any]]) -> str:
+    text = "".join(word["text"].strip() for word in words)
+    return text.replace(" ", "")
+
+
+def _row_from_words(line: list[dict[str, Any]], anchors: list[float]) -> BulletinRow | None:
+    numeric = [word for word in _numeric_words(line) if word["x1"] >= min(anchors) - 30]
+    if not numeric:
+        return None
+    numeric_ids = {id(word) for word in _numeric_words(line)}
+    entity_words = [
+        word for word in line if word["x1"] < min(anchors) - 15 and id(word) not in numeric_ids
+    ]
+    if not entity_words:
+        return None
+    columns: list[list[dict[str, Any]]] = [[] for _ in anchors]
+    for word in numeric:
+        index = min(range(len(anchors)), key=lambda i: abs(word["x0"] - anchors[i]))
+        columns[index].append(word)
+    if any(not column for column in columns):
+        return None
+    values = [_join_number(column) for column in columns]
+    try:
+        total_cases = parse_integer(values[0])
+        warning = parse_decimal(values[1])
+        severe = parse_decimal(values[2])
+        expected = parse_integer(values[3]) if values[3] else None
+        observed = parse_integer(values[4]) if values[4] else None
+    except (ValueError, TypeError):
+        return None
+    raw_expected = " ".join(w["text"] for w in columns[3])
+    raw_observed = " ".join(w["text"] for w in columns[4])
+    return BulletinRow(
+        territorial_entity=" ".join(w["text"] for w in sorted(entity_words, key=lambda w: w["x0"])),
+        total_cases=total_cases,
+        warning_signs_pct=warning,
+        severe_pct=severe,
+        raw_variation=f"{raw_expected} {raw_observed}".strip(),
+        expected_cases=expected,
+        observed_cases=observed,
+    )
+
+
+def _parse_words(words: list[dict[str, Any]]) -> list[BulletinRow]:
+    lines = _word_lines(words)
+    total_line = next((line for line in lines if line[0]["text"].strip().lower() == "total"), None)
+    if total_line is None:
+        return []
+    anchors = [
+        sum(w["x0"] for w in group) / len(group)
+        for group in _merge_by_gap(_numeric_words(total_line))
+    ]
+    if len(anchors) != 5:
+        return []
     rows: list[BulletinRow] = []
-    for line in text.splitlines():
-        row = parse_row(line)
+    for line in lines:
+        row = _row_from_words(line, anchors)
         if row is None:
             continue
         rows.append(row)
         if row.is_total:
             break
+    return rows
+
+
+def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
+    """Extract dengue cases by territorial entity from one bulletin."""
+    path = Path(pdf_path)
+    with pdfplumber.open(path) as pdf:
+        index, page, title = _find_page(pdf)
+        cropped = crop_table_half(page, title)
+        text = cropped.extract_text() or ""
+        words = cropped.extract_words()
+
+    week_year = BULLETIN_WEEK.search(text)
+    if week_year is None:
+        raise TableNotFoundError(f"Could not find the epidemiological week in {path.name}.")
+
+    rows: list[BulletinRow] = _parse_words(words)
+    if not any(row.is_total for row in rows):
+        rows = []
+        for line in text.splitlines():
+            row = parse_row(line)
+            if row is None:
+                continue
+            rows.append(row)
+            if row.is_total:
+                break
 
     if not rows:
         raise TableNotFoundError(f"Found the title but no rows in {path.name}.")
@@ -167,8 +269,50 @@ def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
     )
 
 
-def extract_bulletins(paths: list[Path]) -> pl.DataFrame:
-    """Extract and concatenate several bulletins into one long-form DataFrame."""
+def extract_bulletins_with_report(
+    paths: list[Path],
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Extract valid bulletins and return an audit of every PDF, including failures."""
     if not paths:
         raise FileNotFoundError("No bulletin PDFs to process.")
-    return pl.concat([extract_dengue_table(r).to_dataframe() for r in sorted(paths)])
+    frames: list[pl.DataFrame] = []
+    audit: list[dict[str, Any]] = []
+    for path in sorted(paths):
+        try:
+            table = extract_dengue_table(path)
+        except (TableNotFoundError, OSError, ValueError) as error:
+            audit.append(
+                {
+                    "filename": path.name,
+                    "page": None,
+                    "bulletin_year": None,
+                    "bulletin_week": None,
+                    "reported_total": None,
+                    "entity_sum": None,
+                    "totals_match": False,
+                    "error": str(error),
+                }
+            )
+            continue
+        frames.append(table.to_dataframe())
+        audit.append(
+            {
+                "filename": table.filename,
+                "page": table.page,
+                "bulletin_year": table.year,
+                "bulletin_week": table.week,
+                "reported_total": table.reported_total,
+                "entity_sum": table.entity_sum,
+                "totals_match": table.totals_match(),
+                "error": None,
+            }
+        )
+    if not frames:
+        raise TableNotFoundError("No valid bulletin PDFs could be extracted.")
+    return pl.concat(frames), pl.DataFrame(audit)
+
+
+def extract_bulletins(paths: list[Path]) -> pl.DataFrame:
+    """Extract and concatenate several bulletins into one long-form DataFrame."""
+    data, _ = extract_bulletins_with_report(paths)
+    return data
