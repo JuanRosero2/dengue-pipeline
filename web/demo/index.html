@@ -10,6 +10,8 @@
   --bg:#F5F9FC; --surface:#fff; --ink:#102A43; --muted:#52677A; --line:#D6E4EE; --accent:#0B5CAD; --green:#1B7F5A;
   --s1:#E4F4EA; --s2:#AEDFC2; --s3:#57B6A9; --s4:#1F7FAE; --s5:#0A3F78; --none:#E8F1F6; --sel:#7FCFA0; --host:#A9CDF2; --reach:#F6C9A0; --nodata:#F1F3F5;
   --warn-bg:#EAF6EF; --warn-ink:#14573F; --arc1:#1B7F5A; --arc2:#4CB88A; --up:#B4400F;
+  /* layout tokens: every block uses these, never its own values (docs/guia_interfaz.md) */
+  --gap:12px; --radius:12px; --pad:14px; --tile-min:220px; --page:1240px;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -21,7 +23,7 @@ h1{font-size:22px;line-height:1.25;margin:0 0 4px;color:var(--accent)}
 button,input{font-family:inherit} h2{font-size:17px;margin:0 0 8px} h3{font-size:14px;margin:0 0 6px}
 p{margin:0} .muted{color:var(--muted)} .small{font-size:13px}
 .banner{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:10px 0;font-weight:600}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
 .search{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
 .field{position:relative}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
@@ -30,7 +32,7 @@ input:disabled{opacity:.5}
 .list{position:absolute;z-index:20;left:0;right:0;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
 .list button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 10px;cursor:pointer}
 .list button:hover,.list button.active{background:var(--none)}
-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items:start}
 .crumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .btn[disabled]{cursor:default;font-weight:700}
@@ -55,9 +57,9 @@ svg#map{width:100%;height:600px;display:block;touch-action:pan-x pan-y;cursor:gr
 .hosp:focus,.cluster:focus{outline:none} .hosp:focus .top,.cluster:focus circle{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster{cursor:pointer} .cluster circle{fill:#1f6fe0;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
-.wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
+.wrap{max-width:var(--page);margin:var(--gap) auto 0;padding:0 16px}
 .actionsrow{display:flex;gap:8px;flex-wrap:wrap} .actionsrow .btn{width:auto;flex:1 1 220px}
-.twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
 .brandmini svg{width:28px;height:26px}
 .btn.ghost{border-color:transparent;background:transparent} .btn.ghost:hover{background:var(--none)}
@@ -67,7 +69,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .chip{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
 .chip.obs{background:#E8F1F6;color:var(--accent)} .chip.fc{background:var(--warn-bg);color:var(--warn-ink)} .chip.warn{background:#FFF3E6;color:var(--up)}
 .pnote{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:8px 0}
-.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:10px}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:var(--gap)}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,42,67,.05)}
 .kpi b{display:block;font-size:24px;line-height:1.2} .kpi span{font-size:12.5px;color:var(--muted)} .kpi .lvl{font-weight:700;color:var(--ink);font-size:13px}
 .kpi.main{border-left:4px solid var(--accent)} .kpi.main b{font-size:30px}
@@ -97,12 +99,12 @@ main>*,.twocol>*,.kpis>*{min-width:0}
 @media (max-width:860px){[id]{scroll-margin-top:12px}}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-aside{display:grid;gap:10px;align-content:start}
+aside{display:grid;gap:var(--gap);align-content:start}
 /* full-width map, as tall as the window allows; the panel under it flows in columns
    (cards fill each column top to bottom, so no row leaves a blank under a short card) */
 @media (min-width:861px){
   svg#map,#view3d{height:clamp(420px, calc(100vh - var(--navh, 60px) - 200px), 680px)}
-  aside{grid-template-columns:repeat(var(--cols, 3),minmax(0,1fr));grid-auto-flow:dense;gap:12px;align-items:stretch}
+  aside{grid-template-columns:repeat(var(--cols, 3),minmax(0,1fr));grid-auto-flow:dense;align-items:stretch}
   .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   aside>.full{grid-column:1/-1}
   aside>div>.card{height:100%}
@@ -752,20 +754,20 @@ function splitCard(m){
     "Pocos pacientes registrados: estimado con los 3 hospitales más cercanos en línea recta, según sus camas.";
   return `<div class="card"><h3>¿A qué hospitales van sus pacientes?</h3><span class="badge">${METHOD[s.m]}</span><p class="small">${rows}</p><p class="small muted">${note}</p></div>`;
 }
-function hospitalPanel(h, add, side){
+function hospitalPanel(h){
   const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
-  add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span></div>`);
+  Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span></div>`);
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
-    add(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
-    add(reachCard(h));
+    Panel.tile(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
+    Panel.tile(reachCard(h));
     return;
   }
-  add(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
-  add(reachCard(h));
+  Panel.tile(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
+  Panel.tile(reachCard(h));
   const actions = document.createElement("div");
-  actions.className = "full actionsrow";
+  actions.className = "actionsrow";
   const button = document.createElement("button");
   button.className = "btn primary"; button.textContent = "Reporte del hospital";
   button.onclick = openReport;
@@ -773,14 +775,13 @@ function hospitalPanel(h, add, side){
   assistant.className = "btn"; assistant.textContent = "Asistente con gráficas (IA local)";
   assistant.onclick = () => Report.open(h, townName);
   actions.append(button, assistant);
-  side.appendChild(actions);
+  Panel.wide(actions);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
-  add(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
+  Panel.wide(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
     <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
     <p class="small"><b>Edades</b><br>${ages}</p>
     <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
     <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></div>`);
-  side.lastElementChild.classList.add("full");   /* wide enough for its monthly chart */
 }
 /* headlines are context for the person reading: they never change a forecast */
 function newsCard(title, items, note, trend){
@@ -801,7 +802,7 @@ function newsCard(title, items, note, trend){
   }
   return box;
 }
-function addNews(side){
+function addNews(){
   if (!window.NEWS) return;
   const {d, m, h} = state;
   const when = `Descargadas el ${Report.day(NEWS.updated)}, últimos ${NEWS.days} días. No cambian el pronóstico.`;
@@ -809,43 +810,65 @@ function addNews(side){
     const town = h ? h.at : m, {items, scope} = Report.newsFor(town.c);
     const title = scope === "town" ? `Noticias de ${town.n}` : scope === "department" ? `Noticias de ${town.dept.n}` : `Noticias de ${town.n}`;
     const note = scope === "town" ? when : scope === "department" ? `No hay titulares que nombren a ${town.n}; estos nombran al departamento. ${when}` : `No se encontraron titulares recientes. ${when}`;
-    side.appendChild(newsCard(title, items, note, (h || m).trend));
+    Panel.tile(newsCard(title, items, note, (h || m).trend));
     const weather = Report.climateFor(town.c);
-    if (weather.length) side.appendChild(newsCard("Clima que puede influir", weather,
+    if (weather.length) Panel.tile(newsCard("Clima que puede influir", weather,
       `Lluvias, sequía, calor o fenómeno del Niño en ${town.dept.n} o en el país. Pueden favorecer al mosquito. No cambian el pronóstico.`));
   } else if (d){
     const code = d.m[0].c.slice(0, 2);
-    side.appendChild(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
+    Panel.tile(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
   } else {
-    side.appendChild(newsCard("Noticias de Colombia", NEWS.national, when));
-    if (NEWS.climate?.national.length) side.appendChild(newsCard("Clima que puede influir", NEWS.climate.national,
+    Panel.tile(newsCard("Noticias de Colombia", NEWS.national, when));
+    if (NEWS.climate?.national.length) Panel.tile(newsCard("Clima que puede influir", NEWS.climate.national,
       "Lluvias, sequía, calor o fenómeno del Niño en el país. Pueden favorecer al mosquito."));
   }
 }
+/* ---------- Panel: the only way to add a block to the details under the map ----------
+   Panel.title(x)  the heading card of the place (first block, full width)
+   Panel.tile(x)   an equal-height tile of the grid: most blocks
+   Panel.wide(x)   a full-width block: action buttons, wide charts, long text
+   x is an HTML string or a DOM node and must be a .card (or contain one). The grid sets
+   its own columns (as many as tiles, at least --tile-min each) and fills holes, so a new
+   block never leaves a row half empty. See docs/guia_interfaz.md. */
+const Panel = {
+  root: null,
+  start(root){ this.root = root; root.innerHTML = ""; },
+  put(content, kind){
+    const node = typeof content === "string" ? Object.assign(document.createElement("div"), {innerHTML:content}) : content;
+    node.dataset.block = kind;
+    node.classList.toggle("full", kind !== "tile");
+    this.root.appendChild(node);
+    return node;
+  },
+  title(content){ return this.put(content, "title"); },
+  tile(content){ return content ? this.put(content, "tile") : null; },
+  wide(content){ return content ? this.put(content, "wide") : null; },
+  finish(){
+    const tiles = this.root.querySelectorAll(':scope > [data-block="tile"]').length;
+    const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile-min")) || 220;
+    this.root.style.setProperty("--cols", Math.max(1, Math.min(tiles, Math.floor((this.root.clientWidth || 1200) / min))));
+  }
+};
 function drawSide(){
-  const side = $("side"), {d, m, h} = state;
-  side.innerHTML = "";
-  const add = html => { const x = document.createElement("div"); x.innerHTML = html; side.appendChild(x); };
+  const {d, m, h} = state;
+  Panel.start($("side"));
   if (h){
-    hospitalPanel(h, add, side);
+    hospitalPanel(h);
   } else if (m){
     const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas en este departamento.";
-    add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
-    add(splitCard(m));
-    if (m.refer.length) side.appendChild(ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital));
+    Panel.title(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
+    Panel.tile(splitCard(m));
+    if (m.refer.length) Panel.tile(ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital));
   } else if (d){
-    add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
-    side.appendChild(ranking(`Municipios con más ${noun()}`, d.m, pickTown));
-    if (d.hosp.length && isFc()) side.appendChild(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
+    Panel.title(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
+    Panel.tile(ranking(`Municipios con más ${noun()}`, d.m, pickTown));
+    if (d.hosp.length && isFc()) Panel.tile(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
   } else {
-    add(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
-    side.appendChild(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
+    Panel.title(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
+    Panel.tile(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
   }
-  addNews(side);
-  side.firstElementChild?.classList.add("full");
-  /* as many columns as tiles (at least 220 px each), so no column is left empty */
-  const tiles = [...side.children].filter(c => !c.classList.contains("full")).length;
-  side.style.setProperty("--cols", Math.max(1, Math.min(tiles, Math.floor((side.clientWidth || 1200) / 220))));
+  addNews();
+  Panel.finish();
 }
 function drawCrumbs(){
   const c = $("crumbs"), {d, m, h} = state;
