@@ -1,6 +1,6 @@
-# Demo del mapa (DengueReady)
+# Demo del mapa (DengueMonitor)
 
-Abre `web/demo/index.html` en el navegador. El modo 3D carga `three.js` desde internet.
+Abre `web/demo/index.html` en el navegador. El mapa carga Leaflet y las teselas de OpenStreetMap desde internet.
 
 Usa datos reales: casos de SIVIGILA (hasta diciembre de 2025), hospitales y camas de REPS y
 límites del DANE (`data/reference/geografia/`). La carpeta se llama `demo` porque es un prototipo.
@@ -22,8 +22,8 @@ Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestr
 ## Situación 2026
 
 `bulletin.js` resume `data/gold/bulletin_2026_entities.parquet` (boletines del INS). Se genera con
-`uv run python -m dengue_pipeline.bulletin_web`. Es por departamento o distrito y no entra en el
-pronóstico.
+`uv run python -m dengue_pipeline.bulletin_web`. La tarjeta muestra el acumulado del año por departamento
+o distrito.
 
 ## Área de alcance de cada hospital
 
@@ -38,8 +38,8 @@ uv run python -m dengue_pipeline.catchment_web
 ```
 
 Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
-"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
-3D todavía no dibuja el área.
+"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". Si el mapa
+centró una sede, "Ver área de alcance en el mapa" vuelve a pintar el área.
 
 **Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
 cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
@@ -71,3 +71,61 @@ dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si O
 ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
 
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
+
+## Periodo, pronóstico y reportes
+
+`forecast.js` alimenta el selector de mes y año, los indicadores, la gráfica de predicciones,
+el clima y los reportes. Mapa, paneles y reportes leen los mismos valores (`period.js`), así
+que la suma de los municipios es igual a la del departamento y la de los hospitales.
+
+```bash
+uv run dengue-pipeline run
+uv run python -m dengue_pipeline.climate_2026                     # clima 2026 (internet, una vez)
+uv run --extra ml python -m dengue_pipeline.forecast_entities   # evalúa y pronostica
+uv run python -m dengue_pipeline.forecast_web                    # escribe forecast.js
+```
+
+- **2016-2025:** casos observados por municipio.
+- **Enero a noviembre de 2026:** casos de los boletines del INS, solo por departamento y país.
+- **Diciembre de 2026 a noviembre de 2027:** pronóstico, con su horizonte, modelo, rango y
+  estado ("disponible" o "con advertencia"). Los meses sin evaluar no se ofrecen.
+
+**Reportes.** La sección "Generar reporte" (abajo, enlace "Reportes" del menú) tiene su
+propio alcance (Colombia, por departamento, por municipio o por ciudad: Bogotá, capitales
+de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo y Mompox),
+lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
+reporte es un informe técnico formal: membrete con el logo, código de documento (por
+ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
+firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+(si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
+descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
+el mismo membrete.
+
+**Gráficas según etiqueta.** Debajo de "Generar reporte", para el mismo lugar y periodo:
+mes (últimos 12 con dato), año, subdivisión territorial, incidencia por 100.000 hab.,
+hospitales, sexo, edad, gravedad y lluvia. Las cifras se calculan en la página con los datos
+cargados; sexo, edad y gravedad suman los casos de 2025 notificados por las sedes con camas
+del territorio (los grupos con menos de 5 casos en una sede no se suman). Las gráficas
+agregadas entran al reporte en "Gráficas complementarias".
+
+**Mapa de hospitales.** El 2D usa Leaflet con teselas de OpenStreetMap (calles y barrios
+al acercar) y un pin azul con cruz anclado por la punta en las coordenadas de la sede; los
+pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre en abanico.
+Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del
+municipio, en un punto compartido por muchas clínicas o con coordenadas redondeadas a
+minutos de arco (`punto genérico`) quedan en el listado con "Ubicación exacta pendiente".
+
+**Gestos del mapa (como un mapa de Google insertado en una página).** La rueda del mouse
+y un dedo desplazan la página aunque pasen sobre el mapa. Para hacer zoom se usa
+**Ctrl + rueda** (⌘ en Mac) o el pellizco del trackpad; en pantallas táctiles, **dos dedos**
+mueven el mapa y pellizcar hace zoom. Arrastrar con el mouse, los clics y
+los botones + / − funcionan como siempre. Si se usa el gesto equivocado, el mapa muestra un
+aviso de un segundo y medio.
+
+## Agregar funciones o bloques
+
+Antes de tocar la interfaz, lee [`docs/guia_interfaz.md`](../docs/guia_interfaz.md). En
+resumen: los bloques bajo el mapa se agregan solo con `Panel.title`, `Panel.tile` o
+`Panel.wide`; las medidas salen de las variables de `:root`; nada se pliega; y las cifras
+salen de `period.js`. `uv run pytest tests/test_web_layout.py` comprueba estas reglas en
+5 anchos de pantalla.

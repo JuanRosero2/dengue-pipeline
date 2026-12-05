@@ -498,7 +498,19 @@ def load_hospitals_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[
             "Run 'dengue-pipeline download-hospitals' (requires internet)."
         )
     table = "bronze.sispro_facilities"
-    return {table: warehouse.load_file(con, table, paths.hospital_sites)}
+    rows = {table: warehouse.load_file(con, table, paths.hospital_sites)}
+    # Sites REPS places at the town centre, geocoded with OpenStreetMap (extract/geocode.py).
+    # Optional: without the file every site keeps its REPS coordinates.
+    osm = "bronze.osm_geocoding"
+    if paths.hospital_geocoding.is_file():
+        rows[osm] = warehouse.load_file(con, osm, paths.hospital_geocoding)
+    else:
+        con.execute(
+            f"CREATE OR REPLACE TABLE {osm} (facility_id VARCHAR, status VARCHAR, "
+            "latitude VARCHAR, longitude VARCHAR)"
+        ).fetchall()
+        rows[osm] = 0
+    return rows
 
 
 def download_hospitals(paths: Paths) -> dict[str, Any]:

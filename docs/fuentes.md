@@ -141,7 +141,7 @@ Verificado: DIVIPOLA y MGN 2025 coinciden uno a uno (1 122 códigos, sin huérfa
   oficiales de cada código (nivel de atención, naturaleza, método de ubicación…).
   Para actualizar: `uv run dengue-pipeline download-hospitals` (≈1 minuto).
 
-**Criterio de inclusión: sedes con `Camas > 0`.** Es la capacidad con la que DengueReady
+**Criterio de inclusión: sedes con `Camas > 0`.** Es la capacidad con la que DengueMonitor
 planifica, es verificable y deja fuera a los profesionales independientes (personas
 naturales). No se guardan teléfonos, correos, NIT ni barrios.
 
@@ -263,3 +263,26 @@ El resto del país queda sin clima y así se muestra.
 | Semana mal rotulada | El archivo de la semana 16 titula su tabla "semana 15": se guardan las dos (`file_week`, `bulletin_week`) y se marca `week_label_mismatch` |
 | Acumulados que bajan | 14 bajas pequeñas por reclasificación (por ejemplo, Caldas −8 en la semana 8): se reportan, no se corrigen |
 | No es comparable sin cuidado con los microdatos | El boletín cuenta **notificaciones** acumuladas y es preliminar; la serie mensual cuenta **inicios de síntomas** en años cerrados |
+
+## 12. Municipios con dengue en 2026 · tabla municipal de los boletines
+
+* **Búsqueda (5 de diciembre de 2026):** no existen microdatos de 2026 (el portal SIVIGILA
+  solo publica años cerrados: 2025 sí, 2026 vacío) y `wns8-p38i` llega a 2024. No hay un
+  archivo nacional de 2026 por municipio y semana. Algunos municipios publican sus propios
+  datos (Tuluá tiene registros de 2026 en datos.gov.co), pero no cubren el país.
+* **Fuente usada:** la tabla *"Municipios por encima de lo esperado según canal endémico de
+  dengue con población mayor a 100 000 habitantes en riesgo"* de cada boletín de 2026: casos
+  acumulados en 2026, incidencia por 100 000 habitantes en riesgo y dos conteos más.
+* **Comando:** `uv run dengue-pipeline extract-bulletin-municipalities` lee los boletines de
+  `datasets/boletines/` y escribe `datasets/sivigila_2026/municipios_boletin_2026.csv` (local,
+  no versionado), con su auditoría y un `LEEME.md`: 184 filas, 37 municipios, 11 boletines.
+
+| Trampa | Evidencia y solución |
+|---|---|
+| Departamento en otra línea | El nombre del departamento aparece aparte, incluso en medio de su grupo ("Riohacha…" / "La Guajira" / "Maicao…"). El municipio se identifica por nombre contra DIVIPOLA |
+| Nombres repetidos | Armenia (Quindío y Antioquia), Sabanalarga (Atlántico, Antioquia, Casanare): se elige el municipio de más de 100 000 habitantes, el criterio de la propia tabla |
+| Números ambiguos | "1 511 955 711" puede leerse de varias formas. Se elige la lectura cuya población implícita (casos ÷ incidencia × 100 000) se acerca a la del DANE sin superarla. Resultado: entre 0,85 y 1,10 en las 184 filas, estable por municipio |
+| Número de página pegado | "Santander Barrancabermeja 148.6 319 90 77 29" (página 29): se descarta |
+| Columnas que cambian | Semanas 4-12: "esperado" y "observado"; desde la 16: casos del periodo anterior y del último (4 semanas cada uno). `tipo_columnas` lo indica |
+| Tabla parcial | Solo municipios con más de 100 000 habitantes en riesgo **y** por encima de lo esperado esa semana: un municipio ausente no tiene 0 casos |
+| No encaja en `wns8-p38i` | Es acumulado de notificación, sin separar los eventos 210 y 220: forzarlo a ese esquema obligaría a inventar el evento y la semana |

@@ -363,6 +363,11 @@ class Paths:
         return self.data / "reference" / "hospitales"
 
     @property
+    def hospital_geocoding(self) -> Path:
+        """OpenStreetMap coordinates for sites REPS places at the town centre (committed)."""
+        return self.hospitals / "geocodificacion_osm.csv"
+
+    @property
     def hospital_sites(self) -> Path:
         return self.hospitals / "sispro_sedes_con_camas.csv"
 
