@@ -1,5 +1,13 @@
 # Arquitectura y decisiones de diseño
 
+## El producto
+
+DengueMonitor usa este flujo y le añade tres pasos: el pronóstico por departamento y distrito
+(`forecast_entities.py`), la exportación a archivos que lee la página (`forecast_web.py`,
+`catchment_web.py`, `bulletin_web.py`) y la web estática de `web/demo/`. El único servidor es
+`proxy/`, que guarda la clave de Gemini para el asistente de gráficas. El resto de este
+documento describe el flujo de datos de base, heredado del taller.
+
 ## Flujo
 
 ```mermaid

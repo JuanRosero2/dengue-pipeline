@@ -17,7 +17,8 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 ```
 
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
-`report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
+`report.js` es el asistente de reportes: arma el texto en el navegador. Solo las gráficas pueden
+pedirse a una IA externa (ver "IA del reporte").
 
 ## Situación 2026
 
@@ -55,16 +56,14 @@ sus casos esperados, sin el detalle de casos notificados.
 `outline.js` es el borde del país (DANE MGN 2025): lo escribe `prepare_geo.py` con las líneas
 que pertenecen a un solo departamento. El mapa tapa todo lo de fuera y no deja salir de Colombia.
 
-## Clínicas cercanas (oculta)
+## Clínicas cercanas
 
-**No se muestra en la página** (`SHOW_NEARBY = false` en `index.html`): las distancias de las
-sedes sin ubicación exacta están mal calculadas y se corrigen aparte.
-
-En la ficha de un hospital, `nearby.js` lista hasta 5 sedes dentro del radio elegido (10, 20 o
-30 km; 20 por defecto). Si no hay ninguna, muestra solo la más cercana. Las distancias son en
-línea recta y no indican cupo. Cuando una de las dos sedes no tiene ubicación exacta se usa la
-cabecera de su municipio y se marca con ≈; en el mismo municipio no se mide. No se sugieren
-sedes sin pacientes de dengue registrados.
+En la ficha de un hospital, `nearby.js` lista hasta 5 sedes **con pacientes de dengue
+registrados** dentro del radio elegido (10, 20 o 30 km; 20 por defecto). Si no hay ninguna,
+muestra solo la más cercana. Aparte lista hasta 3 sedes sin pacientes registrados. Las
+distancias son en línea recta y no indican cupo. Sin ubicación exacta se usa el punto de
+referencia del municipio que traen los datos (o, si falta, un punto interior de su territorio)
+y se marca con ≈; en el mismo municipio no se mide.
 
 ## Noticias
 
@@ -78,6 +77,15 @@ uv run python -m dengue_pipeline.news
 
 Cada titular se asigna a un municipio o departamento por el nombre escrito en el título, así que
 puede haber errores. Las noticias no cambian el pronóstico.
+
+## Preguntas sobre las cifras
+
+El cuadro "Pregúntale a los datos" (encima del mapa) usa `ask.js`. La IA no responde con cifras:
+convierte la pregunta en una consulta (nivel, mes, año, cuántos, departamento o municipio) y la
+página la calcula con los mismos datos del mapa. Solo se envía la pregunta, a Gemini, por
+`proxy/api/ask.js`. Si no responde, la interpreta un lector sencillo en el navegador y la
+respuesta lo dice. Sin dato se dice "no hay datos"; los conteos de 1 a 4 salen como
+"menos de 5", y una suma que los incluye como "al menos".
 
 ## IA del reporte
 
@@ -116,7 +124,7 @@ propio alcance (Colombia, por departamento, por municipio o por ciudad: Bogotá,
 de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo y Mompox),
 lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
 reporte es un informe técnico formal: membrete con el logo, código de documento (por
-ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
+ejemplo `DM-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
 firmas y pie con número de página. Se abre en una pestaña con "Descargar PDF" (descarga directa; sus páginas son imágenes), "Imprimir" y "Volver"
 (si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
 descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
@@ -129,7 +137,7 @@ cargados; sexo, edad y gravedad suman los casos de 2025 notificados por las sede
 del territorio (los grupos con menos de 5 casos en una sede no se suman). Las gráficas
 agregadas entran al reporte en "Gráficas complementarias".
 
-**Mapa de hospitales.** El 2D usa Leaflet con teselas de OpenStreetMap (calles y barrios
+**Mapa de hospitales.** El mapa usa Leaflet con teselas de OpenStreetMap (calles y barrios
 al acercar) y un pin azul con cruz anclado por la punta en las coordenadas de la sede; los
 pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre en abanico.
 Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del

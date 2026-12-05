@@ -19,6 +19,11 @@ SELECT
         PARTITION BY coalesce(entity_code, entity_type) ORDER BY file_week
     ) AS cases_since_previous_cutoff,
     warning_signs_pct,
-    severe_pct
+    severe_pct,
+    expected_cases,
+    observed_cases,
+    CASE
+        WHEN expected_cases > 0 THEN round(observed_cases * 1.0 / expected_cases, 3)
+    END AS observed_over_expected
 FROM silver.bulletins_current
 ORDER BY file_week, entity_type, territorial_entity;

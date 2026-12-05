@@ -56,6 +56,19 @@ def test_daily_url_requests_bogota_time_and_variables() -> None:
     assert query["start_date"] == ["2016-01-01"]
 
 
+def test_extended_url_requests_the_extra_variables() -> None:
+    query = urllib.parse.parse_qs(
+        urllib.parse.urlparse(
+            climate.daily_url(
+                CALI, date(2016, 1, 1), date(2025, 12, 31), climate.EXTENDED_VARIABLES
+            )
+        ).query
+    )
+    requested = set(query["daily"][0].split(","))
+    assert requested == set(climate.EXTENDED_VARIABLES)
+    assert len(requested) > len(climate.DAILY_VARIABLES)
+
+
 def test_parse_daily_keeps_nulls_and_grid() -> None:
     data = climate.parse_daily(_payload(["2024-01-01", "2024-01-02"], [1.5, None]), "76001")
     assert data["precipitation_sum"].to_list() == ["1.5", None]  # missing stays null

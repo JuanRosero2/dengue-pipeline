@@ -4,6 +4,9 @@ La página es pública, así que la clave de Gemini no puede estar en ella. Este
 guarda y hace una sola cosa: con los nombres de los datos marcados y la frase que escribe la
 persona, pide a Gemini qué gráficas dibujar. No recibe cifras ni datos de pacientes.
 
+Tiene una segunda ruta, `api/ask.js`, para el cuadro "Pregúntale a los datos": recibe solo la
+pregunta y devuelve la consulta que la página calcula con sus datos.
+
 En la capa gratuita, Google puede usar lo que se le envía para mejorar sus productos. No se
 deben escribir datos personales en la frase.
 
@@ -13,7 +16,8 @@ deben escribir datos personales en la frase.
 2. Guardarla en `proxy/.env` (git ignora ese archivo): `GEMINI_API_KEY=la-clave`
 3. Desde la raíz del repositorio: `node --env-file=proxy/.env proxy/dev.js`
 4. En `web/demo/charts.js`, poner temporalmente
-   `const PROXY_URL = "http://127.0.0.1:8787/api/plan";`
+   `const PROXY_URL = "http://127.0.0.1:8787/api/plan";` (el cuadro de preguntas no lo necesita:
+   en `localhost` usa solo el servidor local y, si no está, el publicado).
 
 ## Publicar en Vercel
 

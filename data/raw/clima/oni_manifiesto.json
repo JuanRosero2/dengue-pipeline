@@ -1,0 +1,10 @@
+{
+  "extracted_at": "2026-12-05T08:41:20+00:00",
+  "source": "NOAA CPC - Oceanic Niño Index (ONI, ERSSTv5 Nino 3.4)",
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+  "rule": "season labelled by its centre month (DJF = January)",
+  "start": "1950-01-01",
+  "end": "2026-10-01",
+  "rows": 922,
+  "sha256": "df0a66202a90d6707fa810193e95ed576d9c29e3f6fe9f0da627d83ce964e2c9"
+}
