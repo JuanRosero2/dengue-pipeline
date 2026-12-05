@@ -22,15 +22,19 @@ from dengue_pipeline.text import parse_decimal, parse_integer
 
 TABLE_TITLE = re.compile(r"Casos notificados de dengue por entidad territorial", re.IGNORECASE)
 BULLETIN_WEEK = re.compile(
-    r"a\s+semana\s+epidemiol[oó]gica\s+(\d{1,2})\s+de\s+(\d{4})", re.IGNORECASE
+    # 2026 bulletins write both "semana epidemiológica 30 de 2026" and "04 del 2026".
+    r"a\s+semana\s+epidemiol[oó]gica\s+(\d{1,2})\s+del?\s+(\d{4})",
+    re.IGNORECASE,
 )
-_NUMBER = r"\d{1,3}(?:[  ]\d{3})*"
+# "9 504" (spaced thousands) or "14988" (late-2026 bulletins print no separator).
+_NUMBER = r"(?:\d{1,3}(?:[  ]\d{3})+|\d{1,6})"
 _LETTERS = r"A-Za-zÁÉÍÓÚÜÑáéíóúüñ"
 ROW = re.compile(
     rf"^(?P<entity>[{_LETTERS}][{_LETTERS}.,' ]*?)\s+"
     rf"(?P<cases>{_NUMBER})\s+"
-    r"(?P<warning>\d{1,3},\d)\s+"
-    r"(?P<severe>\d{1,3},\d)"
+    # Decimal comma ("30,3"); some 2026 bulletins use a decimal point ("30.2").
+    r"(?P<warning>\d{1,3}[,.]\d)\s+"
+    r"(?P<severe>\d{1,3}[,.]\d)"
     r"(?P<remainder>(?:\s+[\d ]+)?)\s*$"
 )
 
@@ -49,7 +53,8 @@ class BulletinRow:
 
     @property
     def is_total(self) -> bool:
-        return self.territorial_entity.strip().lower() == "total"
+        # Some 2026 bulletins label the national row "Colombia" instead of "Total".
+        return self.territorial_entity.strip().lower() in {"total", "colombia"}
 
 
 @dataclass(frozen=True)
@@ -100,8 +105,13 @@ def parse_row(line: str) -> BulletinRow | None:
     9504
     >>> parse_row("Fuente: Sivigila, Instituto Nacional de Salud") is None
     True
+    >>> parse_row("22 La Guajira 3251 53,8 1,7 48 83").territorial_entity
+    'La Guajira'
+    >>> parse_row("Meta 10 981 30.2 0.9 2 029 1 651").total_cases
+    10981
     """
-    match = ROW.match(line.strip())
+    # A page number can be glued to the first cell: "22 La Guajira 3251 53,8 1,7 48 83".
+    match = ROW.match(re.sub(rf"^\d{{1,3}}\s+(?=[{_LETTERS}])", "", line.strip()))
     if match is None:
         return None
     return BulletinRow(
@@ -147,10 +157,18 @@ def extract_dengue_table(pdf_path: Path | str) -> BulletinTable:
         raise TableNotFoundError(f"Could not find the epidemiological week in {path.name}.")
 
     rows: list[BulletinRow] = []
+    pending_label = ""
     for line in text.splitlines():
         row = parse_row(line)
+        if row is None and pending_label and line.strip()[:1].isdigit():
+            # A long name can wrap above its numbers ("Archipiélago de San Andrés y" /
+            # "7 14,3 0,0 0 7" / "Providencia"): join the label with the numbers.
+            row = parse_row(f"{pending_label} {line}")
         if row is None:
+            stripped = line.strip()
+            pending_label = stripped if stripped[:1].isalpha() else ""
             continue
+        pending_label = ""
         rows.append(row)
         if row.is_total:
             break

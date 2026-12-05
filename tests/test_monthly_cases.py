@@ -104,40 +104,49 @@ def test_one_row_per_catalog_municipality_and_month(cases_warehouse: Warehouse) 
         """,
     )
     assert municipalities == 1122
-    assert months == 36  # 2022-01 .. 2024-12
+    assert months == 120  # 2016-01 .. 2025-12
     assert rows == keys == municipalities * months
 
 
-def test_cali_2024_matches_the_official_count(cases_warehouse: Warehouse) -> None:
-    """INS aggregate: 35,604 dengue (210) notifications in Cali in 2024."""
+def test_cali_2024_values_from_microdata(cases_warehouse: Warehouse) -> None:
+    """Calendar 2024 by symptom-onset month (INS microdata, events 210 and 220)."""
     _, con = cases_warehouse
-    ((dengue,),) = _rows(
+    ((dengue, hospitalized),) = _rows(
         con,
         """
-        SELECT sum(dengue_cases) FROM gold.municipality_monthly_cases
+        SELECT sum(dengue_cases), sum(hospitalized_cases) FROM gold.municipality_monthly_cases
         WHERE municipality_code = '76001' AND year = 2024
         """,
     )
-    assert dengue == 35604
+    assert (dengue, hospitalized) == (35544, 12312)
+
+
+def test_hospitalized_never_exceed_cases(cases_warehouse: Warehouse) -> None:
+    _, con = cases_warehouse
+    ((bad,),) = _rows(
+        con,
+        """
+        SELECT count(*) FROM gold.municipality_monthly_cases
+        WHERE hospitalized_cases > total_cases
+        """,
+    )
+    assert bad == 0
 
 
 def test_leading_zero_codes_are_recovered(cases_warehouse: Warehouse) -> None:
     """Antioquia and Atlántico arrive as '5001' and '8001' in the aggregate."""
     _, con = cases_warehouse
-    rows = dict(
-        _rows(
-            con,
-            """
-            SELECT municipality_code, sum(total_cases) FROM gold.municipality_monthly_cases
-            WHERE municipality_code IN ('05001', '08001') GROUP BY 1
-            """,
-        )
+    ((weekly,),) = _rows(
+        con,
+        """
+        SELECT count(*) FROM silver.sivigila_aggregate_weekly
+        WHERE municipality_code IN ('05001', '08001')
+        """,
     )
-    assert rows["05001"] > 0
-    assert rows["08001"] > 0
+    assert weekly > 0
 
 
-def test_weeks_are_assigned_by_their_wednesday(cases_warehouse: Warehouse) -> None:
+def test_aggregate_weeks_are_assigned_by_their_wednesday(cases_warehouse: Warehouse) -> None:
     """2024 week 1 starts on Sunday 2023-12-31; its Wednesday is in January 2024."""
     _, con = cases_warehouse
     ((month,),) = _rows(
@@ -150,19 +159,6 @@ def test_weeks_are_assigned_by_their_wednesday(cases_warehouse: Warehouse) -> No
     assert str(month) == "2024-01-01"
 
 
-def test_each_year_has_all_its_weeks(cases_warehouse: Warehouse) -> None:
-    _, con = cases_warehouse
-    rows = _rows(
-        con,
-        """
-        SELECT year, sum(epi_weeks) FROM (
-            SELECT DISTINCT year, month, epi_weeks FROM gold.municipality_monthly_cases
-        ) GROUP BY year ORDER BY year
-        """,
-    )
-    assert rows == [(2022, 52), (2023, 52), (2024, 52)]
-
-
 def test_cases_reconcile_and_imports_are_excluded(cases_warehouse: Warehouse) -> None:
     _, con = cases_warehouse
     result = quality.monthly_cases_reconcile(con)
@@ -170,11 +166,39 @@ def test_cases_reconcile_and_imports_are_excluded(cases_warehouse: Warehouse) ->
     assert "importados" in result.details
 
 
-def test_week_to_month_approximation_is_measured(cases_warehouse: Warehouse) -> None:
+def test_microdata_agree_with_the_official_aggregate(cases_warehouse: Warehouse) -> None:
     _, con = cases_warehouse
-    result = quality.monthly_cases_vs_microdata(con)
-    assert not result.critical
-    assert "piloto" in result.name
+    result = quality.monthly_cases_vs_aggregate(con)
+    assert result.ok, str(result)
+
+
+def test_facility_hospitalizations_join_reps(cases_warehouse: Warehouse) -> None:
+    """Club Noel (Cali) notified 47 hospitalized dengue cases admitted in May 2023."""
+    _, con = cases_warehouse
+    rows = _rows(
+        con,
+        """
+        SELECT total_hospitalized, in_reps_with_beds, municipality_code
+        FROM gold.facility_monthly_hospitalizations
+        WHERE facility_id = '760010254101' AND month_start = DATE '2023-05-01'
+        """,
+    )
+    assert rows == [(47, True, "76001")]
+    assert quality.facility_hospitalizations_match(con).ok
+
+
+def test_facility_totals_match_microdata(cases_warehouse: Warehouse) -> None:
+    _, con = cases_warehouse
+    ((gold, silver),) = _rows(
+        con,
+        """
+        SELECT
+            (SELECT sum(total_hospitalized) FROM gold.facility_monthly_hospitalizations),
+            (SELECT sum(hospitalized) FROM silver.microdata_facility_month
+             WHERE month_start BETWEEN DATE '2016-01-01' AND DATE '2025-12-01')
+        """,
+    )
+    assert gold == silver
 
 
 def test_committed_cases_snapshot_is_current(repo_paths: Paths, cases_warehouse: Warehouse) -> None:
@@ -187,3 +211,72 @@ def test_missing_aggregate_has_clear_error(tmp_paths: Paths) -> None:
     tmp_paths.sivigila_aggregate.unlink()
     with pytest.raises(FileNotFoundError, match="download-sivigila-aggregate"):
         run_pipeline(tmp_paths, database_path=tmp_paths.data / "x.duckdb")
+
+
+def test_missing_microdata_counts_have_clear_error(tmp_paths: Paths) -> None:
+    tmp_paths.municipality_monthly_counts.unlink()
+    with pytest.raises(FileNotFoundError, match="aggregate-sivigila"):
+        run_pipeline(tmp_paths, database_path=tmp_paths.data / "x.duckdb")
+
+
+def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
+    import duckdb as ddb
+
+    from dengue_pipeline.extract import sivigila_microdata
+
+    rows = [
+        # cod_eve, ano, semana, ini_sin, fec_not, fec_hos, pac_hos, ajuste, dpto, mun, pre, sub
+        (
+            "210",
+            "2024",
+            "5",
+            "30/01/2024",
+            "2/02/2024",
+            "1/02/2024",
+            "1",
+            "3",
+            "76",
+            "1",
+            "7600102541",
+            "1",
+        ),
+        (
+            "210",
+            "2024",
+            "5",
+            "31/01/2024",
+            "5/02/2024",
+            "",
+            "2",
+            "0",
+            "76",
+            "001",
+            "7600102541",
+            "1",
+        ),
+        (
+            "210",
+            "2024",
+            "5",
+            "31/01/2024",
+            "5/02/2024",
+            "",
+            "2",
+            "6",
+            "76",
+            "001",
+            "7600102541",
+            "1",
+        ),
+    ]
+    data = pl.DataFrame(rows, schema=list(sivigila_microdata.COLUMNS), orient="row").with_columns(
+        pl.lit("x").alias("archivo")
+    )
+    con = ddb.connect()
+    con.execute((REPO_ROOT / "sql" / "macros.sql").read_text(encoding="utf-8"))
+    con.register("microdata", data)
+    municipal = con.sql(sivigila_microdata.MUNICIPALITY_SQL).fetchall()
+    facility = con.sql(sivigila_microdata.FACILITY_SQL).fetchall()
+    # Onset month (January) even though both were notified in February; ajuste 6 dropped.
+    assert municipal == [("76001", "2024-01-01", "210", 2, 1)]
+    assert facility == [("760010254101", "2024-02-01", "210", 1)]

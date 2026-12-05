@@ -183,28 +183,78 @@ El resto del país queda sin clima y así se muestra.
 | Agregación | La lluvia se **suma** por mes; la temperatura y la humedad se **promedian**. Un mes con algún día faltante queda vacío, nunca con una suma parcial |
 | Clima futuro | Para evaluar modelos solo se puede usar el clima de meses anteriores al pronóstico (rezagos) |
 
-## 9. Casos mensuales por municipio · SIVIGILA agregado (tarea T02)
+## 9. Agregado oficial SIVIGILA (validación, tarea T02)
 
 * **Qué es:** casos notificados de dengue (210) y dengue grave (220) por municipio de
-  **ocurrencia** y **semana epidemiológica de notificación**, publicados por el INS en
-  datos.gov.co ([`wns8-p38i`](https://www.datos.gov.co/resource/wns8-p38i.json)).
-* **Cobertura verificada:** 2022, 2023 y 2024 (60 764 filas semanales). Dengue: 65 691,
-  126 411 y 309 627 notificaciones; dengue grave: 1 340, 1 721 y 3 016.
-* **En el repo:** `data/raw/sivigila/agregado/sivigila_agregado_dengue.parquet`, con los
-  campos originales y su manifiesto. Para actualizar:
-  `uv run dengue-pipeline download-sivigila-aggregate`.
-* **Validación:** Cali, dengue 2024 = **35 604** tanto en el agregado como en el conteo
-  crudo de los microdatos INS del piloto. El agregado cuenta notificaciones sin quitar
-  ajustes (en 2024 no hay ajustes 6 ni D en los microdatos).
-* **Sin hospitalizaciones:** el agregado no tiene `pac_hos`. Para hospitalizaciones hacen
-  falta los microdatos (T01).
+  **ocurrencia** y **semana epidemiológica de inicio de síntomas**, publicados por el INS en
+  datos.gov.co ([`wns8-p38i`](https://www.datos.gov.co/resource/wns8-p38i.json)),
+  2022-2024 (60 764 filas semanales). Comando: `uv run dengue-pipeline download-sivigila-aggregate`.
+* **Uso actual:** desde T01, la tabla mensual se construye con los microdatos (sección 10) y
+  el agregado sirve para **validarla**: por municipio y año la diferencia es de 2 413 de
+  506 720 casos (**0,48 %**), explicada por la diferencia entre año calendario y año
+  epidemiológico en los bordes.
+* **Corrección:** una primera versión de esta documentación decía "semana de
+  notificación". Los microdatos muestran que `ano`/`semana` son los del **inicio de
+  síntomas** (coinciden con `ini_sin` en el 100 % de las filas de 2023 y con `fec_not` solo
+  en el 40 %). El comentario de `sql/silver/02_sivigila.sql` del piloto ("reported week")
+  tiene el mismo error.
+* **Trampas:** códigos sin cero inicial (`5001`, `8001`); "departamento" `01` = casos
+  importados con códigos ISO de país (`01862` Venezuela); códigos fuera del catálogo.
 
-| Trampa | Evidencia y decisión |
+## 10. Microdatos SIVIGILA 2016-2025 (tarea T01)
+
+* **Qué es:** un registro por caso notificado de dengue (210) y dengue grave (220), del
+  portal de microdatos del INS. Se descargan con el comando de la rama de Matatrolls
+  (`uv run dengue-pipeline --scope national download-sivigila --start-year 2016`): 20
+  archivos, ≈680 MB, **1 052 654 registros**, 69 columnas iguales en todos los años.
+* **Privacidad:** los microdatos **no salen de `datasets/sivigila/`** (ignorado por Git).
+  `uv run dengue-pipeline aggregate-sivigila` publica solo conteos en
+  `data/raw/sivigila/microdatos_agregados/`, con un manifiesto que resume cada archivo
+  (filas, descartados, hospitalizados, fechas faltantes):
+  * `casos_municipio_mes.parquet`: municipio de ocurrencia × **mes de inicio de síntomas**
+    × evento → casos y hospitalizados (63 584 filas).
+  * `hospitalizados_sede_mes.parquet`: sede notificadora (`cod_pre` + `cod_sub`, el mismo
+    código de 12 dígitos del REPS) × **mes de hospitalización** (`fec_hos`) × evento (70 516 filas).
+
+| Hallazgo | Evidencia y decisión |
 |---|---|
-| Códigos sin cero inicial | Antioquia y Atlántico llegan como `5001`, `8001`: la macro `municipality_code()` los completa |
-| Casos importados | 1 012 casos. El "departamento" `01` usa códigos ISO de país (`01862` Venezuela, `01076` Brasil, `01604` Perú). Se excluyen del conteo municipal y el control de calidad los reporta |
-| Códigos fuera del catálogo | 74 casos con `27086` (Chocó) y `94663` (Mapiripana). Se excluyen y se reportan. Quedan 506 720 casos en la tabla mensual |
-| Semanas que cruzan dos meses | Cada semana se asigna al mes que contiene su **miércoles** (la misma regla del año epidemiológico). Los meses quedan con 4 o 5 semanas: `epi_weeks` lo indica, y los modelos deben tenerlo en cuenta |
-| Error de esa aproximación | Medido contra las fechas exactas de notificación del piloto (Valle y Atlántico, 2024): los totales anuales coinciden (97 077 = 97 077), pero por municipio y mes **el 12,9 % de los casos cae en el mes vecino** (12 538 de 97 077). Es una limitación de la serie mensual que hay que mencionar al presentar los modelos |
-| Ausencia de filas | En años cerrados, un municipio-mes sin notificaciones es **0 real** (así se cuenta SIVIGILA), no un dato faltante |
-| Solo 36 meses | Es poco para estacionalidad: los microdatos 2016-2025 (T01) ampliarán la serie |
+| Hospitalización disponible | `pac_hos = 1` en 432 336 casos (≈41 %); `fec_hos` completa en el 100 % de los hospitalizados |
+| La sede notificadora es un hospital del REPS | El **88,5 %** de los hospitalizados fue notificado por una de las 1 819 sedes con camas (T06); 3 066 sedes notificaron al menos uno |
+| Notificar no es internar | La sede que notifica casi siempre es la que interna, pero hay remisiones: la tabla se llama "hospitalizados notificados por la sede" |
+| Archivos por año de inicio de síntomas | Cada archivo trae notificaciones hasta marzo del año siguiente: el año queda completo. Enero de 2016 no incluye los inicios del 1 y 2 de enero (año epidemiológico 2015, no descargado) |
+| Ajustes | Solo hay ajustes 0, 3, 5 y 7: ningún caso descartado (6) ni error de digitación (D) en 2016-2025 |
+| Municipios desconocidos | 1 639 casos (0,16 %) con municipio no identificado (`05000`, `00000`, …) y 2 828 importados: se excluyen y se reportan |
+| Proporción de hospitalizados variable | Entre 30 % (2016) y 54 % (2022): cambia con las epidemias y la clasificación, no es una tasa fija |
+| Sin identificador de paciente | No se pueden detectar notificaciones repetidas de la misma persona |
+
+## 11. Boletines Epidemiológicos Semanales 2026 (tarea T03)
+
+* **Qué es:** la tabla *"Casos notificados de dengue por entidad territorial de procedencia
+  y clasificación"* de los boletines del INS del año en curso: casos **acumulados** en 2026
+  por departamento y distrito, con el porcentaje de dengue con signos de alarma y grave.
+* **Por qué:** los microdatos llegan solo a 2025 (año cerrado). Los boletines son la única
+  fuente oficial de 2026 y permiten mostrar la situación actual y contrastar pronósticos.
+* **Descarga:** la página del INS carga los PDF desde una biblioteca pública de SharePoint
+  (lista `46C5247C-687B-46E8-ABE8-6E38E644CEB9`); se consulta la misma API anónima que usa la
+  página, sin adivinar nombres de archivo. `uv run dengue-pipeline download-bulletins` baja
+  el boletín de fin de cada mes y el más reciente (11 boletines, semanas 4 a 47) a
+  `datasets/boletines/` (ignorado por Git).
+* **En el repo:** `uv run dengue-pipeline extract-bulletins` guarda solo las tablas extraídas
+  en `data/raw/boletines_2026/dengue_entidades_2026.csv` (429 filas), con un manifiesto que
+  registra cada PDF (semana, página, total, SHA-256) y si sus entidades suman el total.
+  Las 11 tablas suman exactamente su fila de total.
+
+| Corte | Fin de enero | Fin de febrero | Fin de junio | 28 de noviembre |
+|---|---|---|---|---|
+| Casos acumulados de dengue en Colombia | 9 383 | 18 272 | 54 438 | 114 715 |
+
+| Trampa | Evidencia y solución |
+|---|---|
+| El formato cambia durante el año | "semana 04 **del** 2026" (no "de"), decimales con punto (`30.2`), números sin separador de miles (`14988`), número de página pegado a una fila (`22 La Guajira …`). El extractor acepta los cuatro casos sin cambiar los valores de los boletines del taller (sus pruebas siguen pasando) |
+| La fila de total cambia de nombre | "Total" o "Colombia": ambos se reconocen como total |
+| Filas partidas | "Archipiélago de San Andrés y" / "7 14,3 0,0 0 7" / "Providencia" (semana 12): se une la etiqueta con sus números |
+| Nombres que cambian entre boletines | Cali aparece como "Cali", "Santiago de Cali" y "Santiago de Cali D. E.". `data/reference/entidades_boletin_ins.csv` lista solo los distritos, San Andrés, "Exterior" y el total; los departamentos se unen con DIVIPOLA por nombre normalizado |
+| Distritos aparte | La fila de un departamento excluye sus distritos (Valle del Cauca sin Cali ni Buenaventura). Bogotá no aparece como entidad |
+| Semana mal rotulada | El archivo de la semana 16 titula su tabla "semana 15": se guardan las dos (`file_week`, `bulletin_week`) y se marca `week_label_mismatch` |
+| Acumulados que bajan | 14 bajas pequeñas por reclasificación (por ejemplo, Caldas −8 en la semana 8): se reportan, no se corrigen |
+| No es comparable sin cuidado con los microdatos | El boletín cuenta **notificaciones** acumuladas y es preliminar; la serie mensual cuenta **inicios de síntomas** en años cerrados |
