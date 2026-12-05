@@ -145,3 +145,34 @@ def test_chronos_never_sees_months_after_its_origin() -> None:
     # A persistence stand-in: at horizon h it repeats month 36 - h, never month 36 itself.
     assert by_h == {1: 35.0, 3: 33.0}
     assert max(spy.last_seen) < first
+
+
+def test_2026_shares_replace_only_the_listed_municipalities_and_still_add_up_to_one() -> None:
+    historical = pl.DataFrame(
+        {
+            "entity": ["50", "50", "50"],
+            "municipality_code": ["50001", "50006", "50313"],
+            "share": [0.5, 0.3, 0.2],
+        }
+    )
+    recent = pl.DataFrame({"municipality_code": ["50001"], "share_2026": [0.7]})
+    combined = {
+        code: (share, source)
+        for code, share, source in fe.combine_shares(historical, recent)
+        .select("municipality_code", "share", "share_source")
+        .iter_rows()
+    }
+    assert combined["50001"] == (pytest.approx(0.7), "boletín INS 2026")
+    # The other 30 % keeps the historical 3:2 proportion.
+    assert combined["50006"][0] == pytest.approx(0.18)
+    assert combined["50313"][0] == pytest.approx(0.12)
+    assert sum(v[0] for v in combined.values()) == pytest.approx(1.0)
+
+
+def test_2026_shares_never_exceed_the_whole_entity() -> None:
+    historical = pl.DataFrame(
+        {"entity": ["68", "68"], "municipality_code": ["68001", "68276"], "share": [0.6, 0.4]}
+    )
+    recent = pl.DataFrame({"municipality_code": ["68001", "68276"], "share_2026": [0.7, 0.5]})
+    shares = fe.combine_shares(historical, recent)["share"].to_list()
+    assert sum(shares) == pytest.approx(1.0)

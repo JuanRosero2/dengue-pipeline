@@ -23,6 +23,8 @@ const Period = (() => {
   const info = ym => F.horizons[ym] || null;
   /* readable name of each evaluated model */
   const MODEL_NAMES = {poisson:"regresión de Poisson", lightgbm:"LightGBM", ensamble:"ensamble (Poisson + LightGBM)", chronos2:"Chronos-2"};
+  const SHORT = {poisson:"Poisson", lightgbm:"LightGBM", ensamble:"Ensamble", chronos2:"Chronos-2"};
+  const modelShort = m => m.endsWith("_clima") ? `${SHORT[m.slice(0, -6)] || m} + clima` : SHORT[m] || m;
   const modelName = m => m.endsWith("_clima") ? `${MODEL_NAMES[m.slice(0, -6)] || m} con clima` : MODEL_NAMES[m] || m;
   let current = F.forecastMonths[0];
   const listeners = [];
@@ -133,10 +135,11 @@ const Period = (() => {
   }
 
   /* ---------- time-series chart: observed (solid), forecast (dashed) with its 80 % band ---- */
-  function chart(getter, {title, months = 48} = {}){
+  function chart(getter, {title, months = 48, wide = false} = {}){
     const end = F.timeline.length - 1, start = Math.max(0, end - months - F.forecastMonths.length);
     const pts = F.timeline.slice(start).map(ym => ({ym, k:kind(ym), v:getter(ym)}));
-    const W = 640, H = 230, L = 52, R = 12, T = 14, B = 40;
+    /* wide: a full-width panoramic version for the page; the report keeps 640 x 230 */
+    const W = wide ? 1100 : 640, H = wide ? 260 : 230, L = 52, R = 12, T = 14, B = 40;
     const vals = pts.flatMap(p => { const r = p.k === "fc" ? range(p.v, p.ym) : null; return [p.v, r?.[1]]; }).filter(v => v != null && v >= 0);
     if (!vals.length) return `<p class="small muted">Sin datos para graficar en este nivel.</p>`;
     const max = Math.max(...vals) * 1.08 || 1;
@@ -252,6 +255,6 @@ const Period = (() => {
     "Ministerio de Salud: REPS (sedes con camas, corte 2023) vía SISPRO; ubicaciones corregidas con OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).",
     "Open-Meteo: clima histórico de 106 municipios prioritarios.",
   ];
-  return {get, set, onChange, kind, info, label, modelName, note, name, Name, short, muni, dept, nation, hospital,
+  return {get, set, onChange, kind, info, label, modelName, modelShort, note, name, Name, short, muni, dept, nation, hospital,
           hospitalizationRate, population, range, number, pct, selector, chart, report, CHART_CSS, F};
 })();

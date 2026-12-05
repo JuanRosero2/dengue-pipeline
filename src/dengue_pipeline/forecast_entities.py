@@ -701,6 +701,112 @@ def municipal_shares(history: pl.DataFrame, first: int, last: int) -> pl.DataFra
     )
 
 
+def municipal_shares_2026(
+    con: duckdb.DuckDBPyConnection, path: Path, districts: set[str]
+) -> pl.DataFrame:
+    """2026 share of the municipalities the INS bulletin lists, within their department.
+
+    The bulletin table (extract-bulletin-municipalities) lists municipalities above 100,000
+    people at risk while they are above their expected level, with their cases accumulated
+    in 2026. Share = those cases / the department's accumulated cases in the same bulletin
+    (gold.bulletin_2026_entities, which excludes districts), at the last bulletin listing
+    the municipality. Districts are entities of their own and are skipped.
+    """
+    source = path.as_posix().replace("'", "''")
+    rows = con.sql(
+        f"""
+        WITH m AS (
+            SELECT lpad(cod_mun_o, 5, '0') AS municipality_code,
+                   cast(semana_archivo AS INTEGER) AS file_week,
+                   cast(casos_acumulados_2026 AS INTEGER) AS cases
+            FROM read_csv('{source}', all_varchar = true)
+        ),
+        last AS (
+            SELECT municipality_code, max(file_week) AS file_week FROM m GROUP BY ALL
+        )
+        SELECT m.municipality_code, m.file_week, m.cases
+        FROM m INNER JOIN last USING (municipality_code, file_week)
+        """
+    ).pl()
+    totals = {
+        (str(e), int(w)): int(c)
+        for e, w, c in con.sql(
+            "SELECT entity_code, file_week, cumulative_cases FROM gold.bulletin_2026_entities "
+            "WHERE entity_code IS NOT NULL"
+        ).fetchall()
+        if c is not None
+    }
+    records = []
+    for code, week, cases in rows.iter_rows():
+        if code in districts:
+            continue
+        entity = entity_of(code, districts)
+        total = totals.get((entity, week))
+        if total:
+            records.append(
+                {
+                    "municipality_code": code,
+                    "entity": entity,
+                    "bulletin_week": week,
+                    "cases_2026": cases,
+                    "entity_cases_2026": total,
+                    "share_2026": cases / total,
+                }
+            )
+    return pl.DataFrame(records)
+
+
+def combine_shares(historical: pl.DataFrame, recent: pl.DataFrame) -> pl.DataFrame:
+    """Listed municipalities take their 2026 share; the rest of each entity splits what is
+    left by their 2023-2025 shares. Shares still add up to 1 per entity."""
+    listed = (
+        dict(recent.select("municipality_code", "share_2026").iter_rows()) if recent.height else {}
+    )
+    by_entity: dict[str, list[dict[str, Any]]] = {}
+    for row in historical.iter_rows(named=True):
+        by_entity.setdefault(row["entity"], []).append(row)
+    out = []
+    for rows in by_entity.values():
+        taken = sum(listed.get(r["municipality_code"], 0.0) for r in rows)
+        scale = 1.0 / taken if taken > 1 else 1.0  # never more than the whole entity
+        others = sum(r["share"] or 0.0 for r in rows if r["municipality_code"] not in listed)
+        rest = max(1.0 - taken * scale, 0.0)
+        for r in rows:
+            code = r["municipality_code"]
+            if code in listed:
+                share, source = listed[code] * scale, "boletín INS 2026"
+            elif others > 0 and r["share"] is not None:
+                share, source = r["share"] / others * rest, "histórico 2023-2025 (ajustado)"
+            else:
+                share, source = r["share"], "histórico 2023-2025"
+            out.append(
+                {**r, "share_historical": r["share"], "share": share, "share_source": source}
+            )
+    return pl.DataFrame(out)
+
+
+def evaluate_historical_split_2026(
+    historical: pl.DataFrame, recent: pl.DataFrame
+) -> dict[str, Any]:
+    """How far the 2023-2025 split was from the cases the bulletin reports in 2026."""
+    if not recent.height:
+        return {}
+    joined = recent.join(
+        historical.select("municipality_code", pl.col("share").alias("share_historical")),
+        on="municipality_code",
+        how="left",
+    ).with_columns(
+        (pl.col("entity_cases_2026") * pl.col("share_historical").fill_null(0)).alias("predicted")
+    )
+    error = float((joined["predicted"] - joined["cases_2026"]).abs().sum())
+    return {
+        "municipalities": joined.height,
+        "wape": error / float(joined["cases_2026"].sum()),
+        "bias": float((joined["predicted"] - joined["cases_2026"]).sum())
+        / float(joined["cases_2026"].sum()),
+    }
+
+
 def evaluate_shares(history: pl.DataFrame) -> dict[str, float]:
     """WAPE of splitting each entity's real 2025 monthly cases by 2022-2024 shares."""
     shares = municipal_shares(history, 2022, 2024).select("municipality_code", "share")
@@ -722,6 +828,12 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
         history = load_history(con, set(districts))
         bulletins = load_bulletin_months(con)
         climate = load_entity_climate(con, paths, set(districts))
+        municipal_2026 = paths.bulletins_current / "municipios_boletin_2026.csv"
+        recent_shares = (
+            municipal_shares_2026(con, municipal_2026, set(districts))
+            if municipal_2026.is_file()
+            else pl.DataFrame()
+        )
     finally:
         con.close()
     last_bulletin = bulletins["month_start"].max()
@@ -813,7 +925,10 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
     pl.concat(by_entity).sort("evaluation", "horizon", "entity").write_parquet(
         directory / "entity_scores_by_entity.parquet"
     )
-    municipal_shares(history, *SHARE_YEARS).write_parquet(directory / "municipal_shares.parquet")
+    historical_shares = municipal_shares(history, *SHARE_YEARS)
+    combine_shares(historical_shares, recent_shares).write_parquet(
+        directory / "municipal_shares.parquet"
+    )
     bulletins.write_parquet(directory / "entity_bulletin_months.parquet")
     summary = {
         "origin": last_bulletin.isoformat(),
@@ -828,6 +943,12 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
             for h in HORIZONS
         },
         "shares": evaluate_shares(history),
+        "shares_2026": {
+            "listed": recent_shares.height,
+            "historical_split_vs_2026": evaluate_historical_split_2026(
+                historical_shares, recent_shares
+            ),
+        },
         "entities": len(panels_b),
         "tuning": tuning,
         "chronos": pipe is not None,

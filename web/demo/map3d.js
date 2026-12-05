@@ -17,7 +17,7 @@ const Map3D = (() => {
     catch (error) { return false; }
     host = container; onTip = tooltip;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none;cursor:grab";
+    renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-x pan-y;cursor:grab";
     labelBox = document.createElement("div");
     labelBox.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none";
     host.append(renderer.domElement, labelBox);
@@ -30,9 +30,14 @@ const Map3D = (() => {
 
   function bind(canvas){
     let start = null, moved = false;
-    canvas.addEventListener("pointerdown", e => { start = {x:e.clientX, y:e.clientY, angle, tilt}; moved = false; canvas.setPointerCapture(e.pointerId); });
+    /* cooperative gestures (see index.html): one finger and the plain wheel scroll the page;
+       mouse drag or two fingers turn the view, Ctrl/Cmd + wheel or a pinch zooms */
+    canvas.addEventListener("pointerdown", e => {
+      start = {x:e.clientX, y:e.clientY, angle, tilt, touch:e.pointerType === "touch"}; moved = false;
+      if (!start.touch) canvas.setPointerCapture(e.pointerId);
+    });
     canvas.addEventListener("pointermove", e => {
-      if (start){
+      if (start && !start.touch){
         const dx = e.clientX - start.x, dy = e.clientY - start.y;
         if (Math.hypot(dx, dy) > 5) moved = true;
         if (moved){ angle = start.angle - dx * 0.008; tilt = clampTilt(start.tilt - dy * 0.006); onTip(e, null); render(); return; }
@@ -43,7 +48,27 @@ const Map3D = (() => {
     });
     canvas.addEventListener("pointerup", e => { if (start && !moved){ const hit = find(e); if (hit) hit.pick(); } start = null; });
     canvas.addEventListener("pointerleave", e => onTip(e, null));
-    canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.85 : 1.18); }, {passive:false});
+    canvas.addEventListener("pointercancel", () => { start = null; });
+    canvas.addEventListener("wheel", e => {
+      if (!(e.ctrlKey || e.metaKey)){ window.mapHint?.("wheel"); return; }
+      e.preventDefault(); zoom(e.deltaY < 0 ? 0.85 : 1.18);
+    }, {passive:false});
+    let pair = null;
+    const center = t => ({x:(t[0].clientX + t[1].clientX) / 2, y:(t[0].clientY + t[1].clientY) / 2});
+    const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+    canvas.addEventListener("touchstart", e => { if (e.touches.length >= 2){ e.preventDefault(); moved = true; pair = {c:center(e.touches), d:gap(e.touches)}; } }, {passive:false});
+    canvas.addEventListener("touchmove", e => {
+      if (e.touches.length < 2){ if (!pair) window.mapHint?.("touch"); return; }
+      e.preventDefault();
+      const c = center(e.touches), d = gap(e.touches);
+      if (pair){
+        angle -= (c.x - pair.c.x) * 0.008; tilt = clampTilt(tilt - (c.y - pair.c.y) * 0.006);
+        zoom(pair.d / d);
+        render();
+      }
+      pair = {c, d};
+    }, {passive:false});
+    canvas.addEventListener("touchend", e => { if (e.touches.length < 2) pair = null; });
   }
   const clampTilt = t => Math.min(1.45, Math.max(0.25, t));
 

@@ -118,6 +118,20 @@ pytest without network tests (slow ones included), and `dengue-pipeline run`;
 - The numbers in `docs/guia_facilitador.md` ("Números que vas a ver") come from the data.
   Update them when data or notebook logic changes.
 
+## Web demo (`web/demo/`)
+
+- Follow `docs/guia_interfaz.md`. Add blocks under the map only through `Panel.title`,
+  `Panel.tile` or `Panel.wide`; use the layout tokens (`--gap`, `--radius`, `--pad`,
+  `--tile-min`, `--page`), never fixed pixel widths; wrap wide tables in `.tablewrap`.
+- No collapsible panels (`<details>`, "ver más"). The map must not capture the page scroll:
+  plain wheel and one finger scroll the page, Ctrl/Cmd + wheel and two fingers move the map.
+  The map's corner help (`#mapguide`) and its centre hint (`mapHint`) must keep a PC
+  (mouse/trackpad) message and a phone (touch) message, chosen by the input in use.
+- Every case figure comes from `period.js` (`Period.muni/dept/nation/hospital`), so the map,
+  KPIs, charts and reports agree; missing data is "sin dato", never 0.
+- Check with `uv run pytest tests/test_web_layout.py` (the headless Chrome part is marked
+  `slow` and skips without Chrome).
+
 ## Conventions
 
 - English: code, comments, docstrings, tests, filenames, tables/columns, commands.

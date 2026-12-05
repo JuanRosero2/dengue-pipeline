@@ -7,11 +7,11 @@
       "wape_peak_a": 0.16245248514780383,
       "baseline": "persistencia",
       "baseline_wape_a": 0.23175121234216406,
-      "wape_b": 0.28693424024613295,
+      "wape_b": 0.28693490613878203,
       "baseline_wape_b": 0.29354646461985645,
       "status": "disponible",
       "low_ratio": 0.540352164693524,
-      "high_ratio": 1.6180022088041435,
+      "high_ratio": 1.6180032251317031,
       "coverage_a": 0.8552631578947368,
       "coverage_b": 0.6756756756756757
     },
@@ -21,7 +21,7 @@
       "wape_peak_a": 0.301325865896085,
       "baseline": "persistencia",
       "baseline_wape_a": 0.420321053667118,
-      "wape_b": 0.39390124094013507,
+      "wape_b": 0.3938986311740007,
       "baseline_wape_b": 0.41369006163875816,
       "status": "disponible",
       "low_ratio": 0.39385613880990944,
@@ -35,11 +35,11 @@
       "wape_peak_a": 0.42343600913371815,
       "baseline": "persistencia",
       "baseline_wape_a": 0.5697116998252375,
-      "wape_b": 0.47723622771444957,
+      "wape_b": 0.47723309360086974,
       "baseline_wape_b": 0.4979463831853824,
       "status": "disponible",
-      "low_ratio": 0.3306123673663826,
-      "high_ratio": 2.2414000289508356,
+      "low_ratio": 0.33060848706750046,
+      "high_ratio": 2.241380927257382,
       "coverage_a": 0.819078947368421,
       "coverage_b": 0.7567567567567568
     },
@@ -49,7 +49,7 @@
       "wape_peak_a": 0.5053155742586757,
       "baseline": "persistencia",
       "baseline_wape_a": 0.6989548973993959,
-      "wape_b": 0.5076941939381396,
+      "wape_b": 0.5076937383902954,
       "baseline_wape_b": 0.5447726725854364,
       "status": "con advertencia",
       "low_ratio": 0.29422176705859865,
@@ -63,7 +63,7 @@
       "wape_peak_a": 0.5598251955300224,
       "baseline": "promedio_estacional",
       "baseline_wape_a": 0.724069798245174,
-      "wape_b": 0.5356971892449272,
+      "wape_b": 0.5356970403446852,
       "baseline_wape_b": 0.5729711418365373,
       "status": "con advertencia",
       "low_ratio": 0.2591848316444041,
@@ -117,6 +117,14 @@
   "shares": {
     "wape": 0.5135711918548647,
     "rows": 13464
+  },
+  "shares_2026": {
+    "listed": 34,
+    "historical_split_vs_2026": {
+      "municipalities": 34,
+      "wape": 0.30508761824313413,
+      "bias": -0.11760475362294914
+    }
   },
   "entities": 37,
   "tuning": {

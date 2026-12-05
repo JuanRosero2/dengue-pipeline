@@ -93,6 +93,10 @@ def build(paths: Paths, forecasts: Path) -> dict[str, Any]:
     }
     muni: dict[str, dict[str, Any]] = {}
     micro_months = month_range(FIRST_MONTH, LAST_MICRODATA)
+    has_source = "share_source" in shares.columns
+    sources = (
+        dict(shares.select("municipality_code", "share_source").iter_rows()) if has_source else {}
+    )
     for code, entity, share, rate in shares.select(
         "municipality_code", "entity", "share", "hospitalization_rate"
     ).iter_rows():
@@ -107,6 +111,8 @@ def build(paths: Paths, forecasts: Path) -> dict[str, Any]:
             ],
             "hr": None if rate is None else round(rate, 3),
             "pop": population.get(code),
+            # 1 = its share of the department comes from the 2026 INS bulletin
+            "s26": int(sources.get(code) == "boletín INS 2026"),
         }
 
     # Departments as the map draws them: the department plus its districts.

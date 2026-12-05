@@ -94,3 +94,18 @@ cuando se tocan. Al acercar se separan; un grupo en un mismo edificio abre la li
 sedes. Las coordenadas salen de `catchment.js` (REPS más OpenStreetMap). Las sedes
 ubicadas en el centro del municipio se ven translúcidas y su ficha dice "ubicación
 aproximada".
+
+**Gestos del mapa (como un mapa de Google insertado en una página).** La rueda del mouse
+y un dedo desplazan la página aunque pasen sobre el mapa. Para hacer zoom se usa
+**Ctrl + rueda** (⌘ en Mac) o el pellizco del trackpad; en pantallas táctiles, **dos dedos**
+mueven el mapa (en 3D lo giran) y pellizcar hace zoom. Arrastrar con el mouse, los clics y
+los botones + / − funcionan como siempre. Si se usa el gesto equivocado, el mapa muestra un
+aviso de un segundo y medio.
+
+## Agregar funciones o bloques
+
+Antes de tocar la interfaz, lee [`docs/guia_interfaz.md`](../docs/guia_interfaz.md). En
+resumen: los bloques bajo el mapa se agregan solo con `Panel.title`, `Panel.tile` o
+`Panel.wide`; las medidas salen de las variables de `:root`; nada se pliega; y las cifras
+salen de `period.js`. `uv run pytest tests/test_web_layout.py` comprueba estas reglas en
+5 anchos de pantalla.
