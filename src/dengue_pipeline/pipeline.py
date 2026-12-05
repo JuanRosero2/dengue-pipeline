@@ -42,12 +42,14 @@ from dengue_pipeline.config import (
 )
 from dengue_pipeline.extract import (
     bulletin,
+    bulletin_portal,
     climate,
     geography,
     hospitals,
     ideam,
     sivigila,
     sivigila_aggregate,
+    sivigila_microdata,
 )
 
 log = logging.getLogger(__name__)
@@ -163,6 +165,8 @@ def load_bronze(
     rows.update(load_hospitals_bronze(con, paths))
     rows.update(load_climate_bronze(con, paths))
     rows.update(load_sivigila_aggregate_bronze(con, paths))
+    rows.update(load_microdata_counts_bronze(con, paths))
+    rows.update(load_current_bulletins_bronze(con, paths))
     return rows
 
 
@@ -289,6 +293,148 @@ def load_sivigila_aggregate_bronze(con: duckdb.DuckDBPyConnection, paths: Paths)
         )
     table = "bronze.sivigila_aggregate"
     return {table: warehouse.load_file(con, table, paths.sivigila_aggregate)}
+
+
+def load_current_bulletins_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
+    """Load the extracted 2026 bulletin tables and the entity aliases (T03)."""
+    files = {
+        "bronze.bulletins_current": paths.bulletins_current_table,
+        "bronze.bulletin_entity_aliases": paths.data / "reference" / "entidades_boletin_ins.csv",
+    }
+    missing = [p.name for p in files.values() if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing {missing}. Run 'dengue-pipeline download-bulletins' and "
+            "'dengue-pipeline extract-bulletins'."
+        )
+    return {table: warehouse.load_file(con, table, path) for table, path in files.items()}
+
+
+def download_current_bulletins(paths: Paths, year: int) -> list[Path]:
+    """Download the month-end INS bulletins of ``year`` (one per month) and the latest."""
+    available = bulletin_portal.list_bulletins(year)
+    weeks = sorted({*bulletin_portal.month_end_weeks(available, year), max(available)})
+    return bulletin_portal.download([available[w] for w in weeks], paths.bulletin_pdfs)
+
+
+def extract_current_bulletins(paths: Paths, year: int) -> dict[str, Any]:
+    """Extract the dengue table of every downloaded bulletin of ``year`` and version it.
+
+    Only the extracted rows are committed. A bulletin whose entities do not add up to its
+    own total row is rejected and listed in the manifest.
+    """
+    pdfs = sorted(paths.bulletin_pdfs.glob(f"{year}_Boletin_epidemiologico_semana_*.pdf"))
+    if not pdfs:
+        raise FileNotFoundError(
+            f"No {year} bulletins in {paths.bulletin_pdfs}. "
+            "Run 'dengue-pipeline download-bulletins'."
+        )
+    frames, files = [], []
+    for pdf in pdfs:
+        table = bulletin.extract_dengue_table(pdf)
+        entry = {
+            "file": pdf.name,
+            "week": table.week,
+            "page": table.page,
+            "reported_total": table.reported_total,
+            "entity_sum": table.entity_sum,
+            "totals_match": table.totals_match(),
+            "sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
+        }
+        files.append(entry)
+        file_week = int(pdf.stem.rsplit("_", 1)[-1])
+        entry["file_week"] = file_week
+        if table.totals_match():
+            # The week printed in the table title can differ from the file's week (the
+            # week-16 file titles its dengue table "semana 15"): keep both.
+            frames.append(table.to_dataframe().with_columns(pl.lit(file_week).alias("file_week")))
+        else:
+            log.warning(
+                "Rejected %s: entities %s vs total %s",
+                pdf.name,
+                table.entity_sum,
+                table.reported_total,
+            )
+    data = pl.concat(frames).sort("bulletin_week", "territorial_entity")
+    paths.bulletins_current.mkdir(parents=True, exist_ok=True)
+    data.write_csv(paths.bulletins_current_table)
+    manifest: dict[str, Any] = {
+        "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "source": "INS - Boletín Epidemiológico Semanal, tabla de casos de dengue por entidad",
+        "url": (
+            f"{bulletin_portal.BASE_URL}/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx"
+        ),
+        "bulletins": files,
+        "rows": data.height,
+        "sha256": hashlib.sha256(paths.bulletins_current_table.read_bytes()).hexdigest(),
+    }
+    (paths.bulletins_current / "manifiesto.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return manifest
+
+
+def load_microdata_counts_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
+    """Load the committed counts aggregated from SIVIGILA microdata (T01)."""
+    files = {
+        "bronze.microdata_municipality_month": paths.municipality_monthly_counts,
+        "bronze.microdata_facility_month": paths.facility_monthly_counts,
+    }
+    missing = [p.name for p in files.values() if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing {missing} in {paths.sivigila_microdata_aggregates}. Download the "
+            "microdata ('dengue-pipeline --scope national download-sivigila') and run "
+            "'dengue-pipeline aggregate-sivigila'."
+        )
+    return {table: warehouse.load_file(con, table, path) for table, path in files.items()}
+
+
+def aggregate_sivigila_microdata(paths: Paths, files: list[Path]) -> dict[str, Any]:
+    """Turn local INS microdata files into publishable monthly counts (T01).
+
+    The microdata never leave ``datasets/``; only the two aggregated tables and a quality
+    summary per file are written to the repository.
+    """
+    data = sivigila_microdata.read_microdata(files)
+    con = warehouse.connect(None)
+    try:
+        transform.register_macros(con, paths.sql)
+        con.register("microdata", data)
+        municipal = con.sql(sivigila_microdata.MUNICIPALITY_SQL).pl()
+        facility = con.sql(sivigila_microdata.FACILITY_SQL).pl()
+        per_file = con.sql(sivigila_microdata.QUALITY_SQL).pl()
+    finally:
+        con.close()
+    target = paths.sivigila_microdata_aggregates
+    target.mkdir(parents=True, exist_ok=True)
+    municipal.write_parquet(paths.municipality_monthly_counts, compression="zstd")
+    facility.write_parquet(paths.facility_monthly_counts, compression="zstd")
+    manifest: dict[str, Any] = {
+        "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "source": "INS - SIVIGILA microdatos (portal Microdatos), eventos 210 y 220",
+        "source_files": per_file.to_dicts(),
+        "files": {
+            paths.municipality_monthly_counts.name: {
+                "grain": "municipio de ocurrencia x mes de inicio de síntomas x evento",
+                "rows": municipal.height,
+            },
+            paths.facility_monthly_counts.name: {
+                "grain": "sede notificadora (cod_pre + cod_sub) x mes de hospitalización x evento",
+                "rows": facility.height,
+            },
+        },
+    }
+    for name, entry in manifest["files"].items():
+        entry["sha256"] = hashlib.sha256((target / name).read_bytes()).hexdigest()
+    (target / "manifiesto.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, default=str) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return manifest
 
 
 def download_sivigila_aggregate(paths: Paths) -> dict[str, Any]:
@@ -490,7 +636,11 @@ def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
 GEOGRAPHY_TABLES = ("gold.municipalities", "gold.municipality_population")
 HOSPITAL_TABLES = ("gold.health_facilities", "gold.municipality_capacity")
 CLIMATE_TABLES = ("gold.municipality_monthly_climate",)
-CASES_TABLES = ("gold.municipality_monthly_cases",)
+CASES_TABLES = (
+    "gold.municipality_monthly_cases",
+    "gold.facility_monthly_hospitalizations",
+    "gold.bulletin_2026_entities",
+)
 RETOS_TABLES = (
     "gold.bulletin_extraction_audit",
     "gold.entity_week_cases",

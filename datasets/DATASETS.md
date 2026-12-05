@@ -18,6 +18,7 @@ para que los tests y el notebook funcionen sin descargar nada.
 | Lluvia IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/s54a-sgyg.json> | `datasets/ideam/precipitacion/precipitacion_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
 | Temperatura IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/sbwg-7ju4.json> | `datasets/ideam/temperatura/temperatura_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
 | Humedad IDEAM | datos.gov.co | <https://www.datos.gov.co/resource/uext-mhny.json> | `datasets/ideam/humedad/humedad_nacional.parquet` | Parquet | Nacional, 2024–2025 | Descargado |
+| Clima histórico (lluvia, temperatura, humedad) | Open-Meteo (ERA5) | <https://archive-api.open-meteo.com/v1/archive> | `datasets/open_meteo/` | Parquet | Nacional | Pendiente de descarga |
 | DIVIPOLA | DANE | <https://www.datos.gov.co/resource/gdxc-w37w.json> | `datasets/referencias/divipola_nacional.csv` | CSV | 1.122 municipios | Descargado |
 | Entidades territoriales | DANE + INS | derivado de DIVIPOLA | `datasets/referencias/entidades_territoriales_nacional.csv` | CSV | 33 departamentos + 6 distritos | Generado |
 | Alias IDEAM → DIVIPOLA | IDEAM + DANE | derivado | `datasets/referencias/alias_municipios_ideam_nacional.csv` | CSV | Inicial | Generado |
@@ -99,6 +100,22 @@ Comandos:
 uv run dengue-pipeline --scope national download-ideam --variable all \
   --start-date 2024-01-01 --end-date 2025-12-31 --workers 3
 ```
+
+### Open-Meteo · clima histórico (lluvia, temperatura y humedad)
+
+API abierta basada en reanálisis (ERA5 / ERA5-Land) que entrega series diarias continuas por
+coordenadas (`latitude`, `longitude`) para lluvia, temperatura y humedad. Se consulta en
+`<https://archive-api.open-meteo.com/v1/archive>` (documentación en
+`<https://open-meteo.com/en/docs/historical-weather-api>`).
+
+- **Variables principales:** `precipitation_sum`, `temperature_2m_mean` (`_max`/`_min`) y
+  `relative_humidity_2m_mean`.
+- **Uso en el pipeline:** serie climática continua por municipio para el modelo mensual y para
+  contrastar o cubrir huecos y lecturas sospechosas del IDEAM.
+- **Trampas:** requiere coordenadas por municipio (DIVIPOLA / centroides), el endpoint
+  histórico tiene un rezago de ~5 días (para días recientes usar `/v1/forecast` con
+  `past_days`) y hay que respetar los límites de peticiones al consultar los 1 100+
+  municipios.
 
 ### DIVIPOLA
 

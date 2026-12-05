@@ -1,0 +1,12 @@
+nombre_boletin,codigo,tipo
+CALI,76001,distrito
+SANTIAGO DE CALI,76001,distrito
+BARRANQUILLA,08001,distrito
+CARTAGENA,13001,distrito
+CARTAGENA DE INDIAS,13001,distrito
+SANTA MARTA,47001,distrito
+BUENAVENTURA,76109,distrito
+ARCHIPIELAGO DE SAN ANDRES,88,departamento
+EXTERIOR,,exterior
+COLOMBIA,,total
+TOTAL,,total

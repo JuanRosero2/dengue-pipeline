@@ -106,6 +106,12 @@ pretty = true
 module = ["pdfplumber.*", "pdfminer.*"]
 ignore_missing_imports = true
 
+# Optional ``ml`` extra: not installed in CI and mostly untyped.
+[[tool.mypy.overrides]]
+module = ["numpy.*", "scipy.*", "sklearn.*", "lightgbm.*", "threadpoolctl.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
 # ---------------------------------------------------------------------------
 # pytest
 # ---------------------------------------------------------------------------
