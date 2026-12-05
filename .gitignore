@@ -34,6 +34,9 @@ data/raw/sivigila/descargas/
 # Per-municipality Open-Meteo cache: only the combined daily file is versioned
 data/raw/clima/cache/
 
+# Per-month IDEAM download cache: only the combined variable file is versioned
+data/raw/ideam/*/_cache/
+
 # Downloaded datasets: only the documentation is versioned
 /datasets/*
 !/datasets/DATASETS.md

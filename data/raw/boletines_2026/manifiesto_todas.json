@@ -1,0 +1,480 @@
+{
+  "extracted_at": "2026-12-05T11:22:50+00:00",
+  "source": "INS - Boletín Epidemiológico Semanal, tabla de casos de dengue por entidad",
+  "url": "https://www.ins.gov.co/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx",
+  "bulletins": [
+    {
+      "file": "bes_2026_s01.pdf",
+      "week": 1,
+      "page": 23,
+      "reported_total": 1860,
+      "entity_sum": 1860,
+      "totals_match": true,
+      "sha256": "c8971452de08e286b65722d7a4920d4ccde5775d9200b51bfb7f67e30826d5f3",
+      "file_week": 1
+    },
+    {
+      "file": "bes_2026_s02.pdf",
+      "week": 2,
+      "page": 24,
+      "reported_total": 4542,
+      "entity_sum": 4542,
+      "totals_match": true,
+      "sha256": "846977f372472ea2525a342074026388f249465f9187f2812ed411b2b9a50abd",
+      "file_week": 2
+    },
+    {
+      "file": "bes_2026_s03.pdf",
+      "week": 3,
+      "page": 25,
+      "reported_total": 6987,
+      "entity_sum": 6987,
+      "totals_match": true,
+      "sha256": "54d7841ee862c6df9b19a7f8456cfb62375cada0dc65d1ed7afeb71ce6df9b92",
+      "file_week": 3
+    },
+    {
+      "file": "bes_2026_s04.pdf",
+      "week": 4,
+      "page": 23,
+      "reported_total": 9383,
+      "entity_sum": 9383,
+      "totals_match": true,
+      "sha256": "efd1c69c4508f11edcd3de1b1f2278eef600bd7ba0d4d45168e87decd2c79ac5",
+      "file_week": 4
+    },
+    {
+      "file": "bes_2026_s05.pdf",
+      "week": 5,
+      "page": 23,
+      "reported_total": 11537,
+      "entity_sum": 11537,
+      "totals_match": true,
+      "sha256": "cfba1cc718579ba93ceb4457558b188f5411b10517536105f1a04dcf24af64ce",
+      "file_week": 5
+    },
+    {
+      "file": "bes_2026_s06.pdf",
+      "week": 6,
+      "page": 27,
+      "reported_total": 13872,
+      "entity_sum": 13872,
+      "totals_match": true,
+      "sha256": "4041b160ecb37a98872f648fd84a98186f2d5ccfe8d50309373c0a71816365a2",
+      "file_week": 6
+    },
+    {
+      "file": "bes_2026_s07.pdf",
+      "week": 7,
+      "page": 24,
+      "reported_total": 16308,
+      "entity_sum": 16308,
+      "totals_match": true,
+      "sha256": "0b7d45c8474374d45a9f7e250fc9a1febf71425806be3cba87a75e7c35acb7d1",
+      "file_week": 7
+    },
+    {
+      "file": "bes_2026_s08.pdf",
+      "week": 8,
+      "page": 28,
+      "reported_total": 18272,
+      "entity_sum": 18272,
+      "totals_match": true,
+      "sha256": "773429e839c521e3816bc3b9239cd2227744fc0e41815c8ddc8a68568901b7bc",
+      "file_week": 8
+    },
+    {
+      "file": "bes_2026_s09.pdf",
+      "week": 9,
+      "page": 25,
+      "reported_total": 20829,
+      "entity_sum": 20829,
+      "totals_match": true,
+      "sha256": "4ae22f624218a1e7f3b50cf689cbb1a4f1da19056dcdfdc687b3afd01e52fe9b",
+      "file_week": 9
+    },
+    {
+      "file": "bes_2026_s10.pdf",
+      "week": 10,
+      "page": 27,
+      "reported_total": 23111,
+      "entity_sum": 23111,
+      "totals_match": true,
+      "sha256": "8ee33db36c26b723516b9a6155407dc15cdf53de507ade8c8f828c5eb07aa05a",
+      "file_week": 10
+    },
+    {
+      "file": "bes_2026_s11.pdf",
+      "week": 11,
+      "page": 26,
+      "reported_total": 25378,
+      "entity_sum": 25378,
+      "totals_match": true,
+      "sha256": "da29c19d27192e5cc351537295e068e5c8cabd4650bbc670ca3bb7620bc4c902",
+      "file_week": 11
+    },
+    {
+      "file": "bes_2026_s12.pdf",
+      "week": 12,
+      "page": 26,
+      "reported_total": 27675,
+      "entity_sum": 27675,
+      "totals_match": true,
+      "sha256": "34957f38603d5c5da7244cd5e25c1eeb1133315bc0760aff81c372cef3ecb2d2",
+      "file_week": 12
+    },
+    {
+      "file": "bes_2026_s13.pdf",
+      "week": 13,
+      "page": 27,
+      "reported_total": 29628,
+      "entity_sum": 29628,
+      "totals_match": true,
+      "sha256": "2157e92377cf338216e0da1067881307c8197b43cf72a2689d95dae9f9978d19",
+      "file_week": 13
+    },
+    {
+      "file": "bes_2026_s14.pdf",
+      "week": 14,
+      "page": 29,
+      "reported_total": 31632,
+      "entity_sum": 31632,
+      "totals_match": true,
+      "sha256": "629baa1e9701d5efd81ef25d96243e0600d53c3c15069d43a4162a5b6832c575",
+      "file_week": 14
+    },
+    {
+      "file": "bes_2026_s15.pdf",
+      "week": 15,
+      "page": 27,
+      "reported_total": 33321,
+      "entity_sum": 33321,
+      "totals_match": true,
+      "sha256": "cefb5830b455926b4050ea4177a2e6879c560f53a06ef4c955617c337a68db40",
+      "file_week": 15
+    },
+    {
+      "file": "bes_2026_s16.pdf",
+      "week": 15,
+      "page": 27,
+      "reported_total": 35405,
+      "entity_sum": 35405,
+      "totals_match": true,
+      "sha256": "947c647f8515cbe5c1761876655e8152db8c954e44d108e32e243cd7802adaf7",
+      "file_week": 16
+    },
+    {
+      "file": "bes_2026_s17.pdf",
+      "week": 17,
+      "page": 32,
+      "reported_total": 37413,
+      "entity_sum": 37413,
+      "totals_match": true,
+      "sha256": "b4e4d1012289c8bdd90014c0e4003d6af61ec27644a8e841906a3984c0a997f0",
+      "file_week": 17
+    },
+    {
+      "file": "bes_2026_s18.pdf",
+      "week": 18,
+      "page": 25,
+      "reported_total": 39395,
+      "entity_sum": 39395,
+      "totals_match": true,
+      "sha256": "52c6306e883679e7aee1f34d3bc6022214e73f3524c65ab39d721397a665dacc",
+      "file_week": 18
+    },
+    {
+      "file": "bes_2026_s19.pdf",
+      "week": 19,
+      "page": 29,
+      "reported_total": 41516,
+      "entity_sum": 41516,
+      "totals_match": true,
+      "sha256": "20985224de68eb5f787821c1eddacdf078e2ad836f1f21b20a8962dae42d7215",
+      "file_week": 19
+    },
+    {
+      "file": "bes_2026_s20.pdf",
+      "week": 20,
+      "page": 28,
+      "reported_total": 43868,
+      "entity_sum": 43868,
+      "totals_match": true,
+      "sha256": "89245db766e089551c45f0da621d0dd510255f8e80820b7938462d1b16a003d0",
+      "file_week": 20
+    },
+    {
+      "file": "bes_2026_s21.pdf",
+      "week": 21,
+      "page": 27,
+      "reported_total": 46002,
+      "entity_sum": 46002,
+      "totals_match": true,
+      "sha256": "09e885099e3495829effc6bee90050d790fb489c59026a4096904b567cbbc723",
+      "file_week": 21
+    },
+    {
+      "file": "bes_2026_s22.pdf",
+      "week": 22,
+      "page": 27,
+      "reported_total": 48343,
+      "entity_sum": 48343,
+      "totals_match": true,
+      "sha256": "3b092ab1c7c264642c11f9c3a8568df67ef497873d10bfef08ac6e873a6294db",
+      "file_week": 22
+    },
+    {
+      "file": "bes_2026_s23.pdf",
+      "week": 23,
+      "page": 32,
+      "reported_total": 50625,
+      "entity_sum": 50625,
+      "totals_match": true,
+      "sha256": "ed1b098649eac5c895e19f4db619ad2071cca75e293d628bcbfc0d4beb843985",
+      "file_week": 23
+    },
+    {
+      "file": "bes_2026_s24.pdf",
+      "week": 24,
+      "page": 27,
+      "reported_total": 52518,
+      "entity_sum": 52518,
+      "totals_match": true,
+      "sha256": "3b736f0d1052abc04bd2a9402903038307d4193ea9c1ec99c34aba6f56319a92",
+      "file_week": 24
+    },
+    {
+      "file": "bes_2026_s25.pdf",
+      "week": 25,
+      "page": 31,
+      "reported_total": 54438,
+      "entity_sum": 54438,
+      "totals_match": true,
+      "sha256": "c9ffd3e9804995003b1a71a1755e2f72a9702ed2dd1d5343d250e98864855fa8",
+      "file_week": 25
+    },
+    {
+      "file": "bes_2026_s26.pdf",
+      "week": 26,
+      "page": 28,
+      "reported_total": 56797,
+      "entity_sum": 56797,
+      "totals_match": true,
+      "sha256": "d6c179140e9e27e67eb10da68f1a2c6f57c6395ea895b5ca28a226eb199fc044",
+      "file_week": 26
+    },
+    {
+      "file": "bes_2026_s27.pdf",
+      "week": 27,
+      "page": 33,
+      "reported_total": 59262,
+      "entity_sum": 59262,
+      "totals_match": true,
+      "sha256": "04a4bc3fa2163d9e89320ba69655419cfc80a6d19a256a3b573015cbdb9562ff",
+      "file_week": 27
+    },
+    {
+      "file": "bes_2026_s28.pdf",
+      "week": 28,
+      "page": 29,
+      "reported_total": 61627,
+      "entity_sum": 61627,
+      "totals_match": true,
+      "sha256": "d69e3eb9d0f45923be399dc63f8538d6a11d8bc9befd07c4ed6353f5cf35daf7",
+      "file_week": 28
+    },
+    {
+      "file": "bes_2026_s29.pdf",
+      "week": 29,
+      "page": 27,
+      "reported_total": 64019,
+      "entity_sum": 64019,
+      "totals_match": true,
+      "sha256": "d501cf46171a85e85133de3151d2192f73a932a537b647dfb3743cd382e296a4",
+      "file_week": 29
+    },
+    {
+      "file": "bes_2026_s30.pdf",
+      "week": 30,
+      "page": 26,
+      "reported_total": 66147,
+      "entity_sum": 66147,
+      "totals_match": true,
+      "sha256": "d3018e7c288de316dcef6864cfa72f5408df91415be5298d61b2c993a71c420e",
+      "file_week": 30
+    },
+    {
+      "file": "bes_2026_s31.pdf",
+      "week": 31,
+      "page": 24,
+      "reported_total": 68370,
+      "entity_sum": 68370,
+      "totals_match": true,
+      "sha256": "e5a539577ff53ba2db9deab47fbb78f5a485c5f63e5000b84d2876efdf21276c",
+      "file_week": 31
+    },
+    {
+      "file": "bes_2026_s32.pdf",
+      "week": 32,
+      "page": 31,
+      "reported_total": 70350,
+      "entity_sum": 70350,
+      "totals_match": true,
+      "sha256": "aa6eeebe6a6623e660e499c16d4cb943a47e26cf6ad8bcb87230e66ad547697b",
+      "file_week": 32
+    },
+    {
+      "file": "bes_2026_s33.pdf",
+      "week": 33,
+      "page": 28,
+      "reported_total": 72546,
+      "entity_sum": 72546,
+      "totals_match": true,
+      "sha256": "3938a0921c2c5e35b775c8bef2487bd6fa59cbd50fe897115228678664a4bfde",
+      "file_week": 33
+    },
+    {
+      "file": "bes_2026_s34.pdf",
+      "week": 34,
+      "page": 27,
+      "reported_total": 74970,
+      "entity_sum": 74970,
+      "totals_match": true,
+      "sha256": "e2df18ebf029637366b25ac4c826ce4dfc8092af021a212c0724126db1865843",
+      "file_week": 34
+    },
+    {
+      "file": "bes_2026_s35.pdf",
+      "week": 35,
+      "page": 29,
+      "reported_total": 77071,
+      "entity_sum": 77071,
+      "totals_match": true,
+      "sha256": "def81060747769e4e88db532061cf27ff8cdd9f4457d5dbd4582db9ca4d608b5",
+      "file_week": 35
+    },
+    {
+      "file": "bes_2026_s36.pdf",
+      "week": 36,
+      "page": 25,
+      "reported_total": 79304,
+      "entity_sum": 79304,
+      "totals_match": true,
+      "sha256": "995de4de04b35bda9bce949ddbbe65c28dc16a305bd810a2555af13fe634d9c4",
+      "file_week": 36
+    },
+    {
+      "file": "bes_2026_s37.pdf",
+      "week": 37,
+      "page": 29,
+      "reported_total": 81421,
+      "entity_sum": 80521,
+      "totals_match": false,
+      "sha256": "4eb2496842e1195bd7e43cb0fde37727d89f1e3806da607fcc0c5d6adddc5afa",
+      "file_week": 37
+    },
+    {
+      "file": "bes_2026_s38.pdf",
+      "week": 38,
+      "page": 30,
+      "reported_total": 83556,
+      "entity_sum": 83556,
+      "totals_match": true,
+      "sha256": "9905b5a4586ed0c346c7044259b3a42084dab06342e6270d840752e8b1ddf0a2",
+      "file_week": 38
+    },
+    {
+      "file": "bes_2026_s39.pdf",
+      "week": 39,
+      "page": 30,
+      "reported_total": 85824,
+      "entity_sum": 85824,
+      "totals_match": true,
+      "sha256": "dee8871e466f889415e0e89e48b49beedd05993ecfe864c9a46abe3722ec836a",
+      "file_week": 39
+    },
+    {
+      "file": "bes_2026_s40.pdf",
+      "week": 40,
+      "page": 31,
+      "reported_total": 88469,
+      "entity_sum": 88469,
+      "totals_match": true,
+      "sha256": "bc982649f86babd065543435ba125582446092355ccbf8f596ce213201b2dadb",
+      "file_week": 40
+    },
+    {
+      "file": "bes_2026_s41.pdf",
+      "week": 41,
+      "page": 27,
+      "reported_total": 91419,
+      "entity_sum": 91419,
+      "totals_match": true,
+      "sha256": "9c692661687f6fb4c9966dd6635c069fdea2e7e553d68c195f17c8888e4e04ad",
+      "file_week": 41
+    },
+    {
+      "file": "bes_2026_s42.pdf",
+      "week": 42,
+      "page": 27,
+      "reported_total": 94618,
+      "entity_sum": 94618,
+      "totals_match": true,
+      "sha256": "192fc6352b9d348ab49f047c08237b518e3a7a0f268eb56c33777788ef59d7a9",
+      "file_week": 42
+    },
+    {
+      "file": "bes_2026_s43.pdf",
+      "week": 43,
+      "page": 31,
+      "reported_total": 97894,
+      "entity_sum": 97894,
+      "totals_match": true,
+      "sha256": "bf7649bd4fd2aa8074cb413eb110b645f14f0f573fa857ce3f15bde0ab73bf04",
+      "file_week": 43
+    },
+    {
+      "file": "bes_2026_s44.pdf",
+      "week": 44,
+      "page": 28,
+      "reported_total": 102164,
+      "entity_sum": 102164,
+      "totals_match": true,
+      "sha256": "ecdfa680d93499176253713f1ab5bcec9249bbd467fe2302bd35c44bb762ce28",
+      "file_week": 44
+    },
+    {
+      "file": "bes_2026_s45.pdf",
+      "week": 45,
+      "page": 24,
+      "reported_total": 106375,
+      "entity_sum": 106366,
+      "totals_match": false,
+      "sha256": "650be79a2ea11d8e436e66dcb0b6567dab39b3575a4026521041be3142342dac",
+      "file_week": 45
+    },
+    {
+      "file": "bes_2026_s46.pdf",
+      "week": 46,
+      "page": 24,
+      "reported_total": 110239,
+      "entity_sum": 110239,
+      "totals_match": true,
+      "sha256": "671b026635e9e10ff49c4946517a21efc235a88380e773e0d52901eec4d30c1b",
+      "file_week": 46
+    },
+    {
+      "file": "bes_2026_s47.pdf",
+      "week": 47,
+      "page": 22,
+      "reported_total": 114715,
+      "entity_sum": 114715,
+      "totals_match": true,
+      "sha256": "23c545a877780fb3f91320be66045e8de27bc3b8f191fd0e1d44b9898d7c332c",
+      "file_week": 47
+    }
+  ],
+  "rows": 1753,
+  "all_weeks": true,
+  "sha256": "c5b9cf04aaecc16ac5a95b4dc972357745a5b14eb1f9d630a74631634240d749"
+}

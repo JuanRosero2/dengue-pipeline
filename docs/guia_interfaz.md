@@ -77,6 +77,13 @@ En `:root` están `--gap` (espacio entre bloques), `--radius`, `--pad`, `--tile-
 | **Textos de la interfaz en español**, sin tecnicismos; el código en inglés | `AGENTS.md` | Revisión |
 | **Cada control con nombre accesible** (`aria-label` o `<label>`) | Lectores de pantalla | Revisión |
 
+## Clínicas cercanas en el mapa
+
+- Con «Ver distancias en el mapa» se dibuja una línea recta a cada sede de la lista, con su
+  distancia.
+- Una sede sin ubicación exacta se marca con círculo punteado y ≈: es el punto de referencia
+  del municipio, no su dirección.
+
 ## 5. Las mismas cifras en todas partes
 
 - Todo valor de casos sale de **`period.js`**: `Period.muni`, `Period.dept`,

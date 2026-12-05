@@ -65,6 +65,11 @@ distancias son en línea recta y no indican cupo. Sin ubicación exacta se usa e
 referencia del municipio que traen los datos (o, si falta, un punto interior de su territorio)
 y se marca con ≈; en el mismo municipio no se mide.
 
+**Mapa limpio.** El botón «Ver distancias en el mapa» dibuja solo las sedes con coordenadas
+exactas: sin líneas, sin etiquetas permanentes y sin círculos punteados. Las distancias se leen
+en la lista de la ficha. Si la clínica elegida no tiene ubicación exacta, no se marca en el mapa
+y la vista no se mueve. Las sedes aproximadas solo aparecen en la lista.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
