@@ -192,13 +192,6 @@ def hospital_metrics(cases: Path, facilities: Path, year: int) -> list[dict[str,
         "GROUP BY ALL ORDER BY facility_id, n DESC, origin"
     ).fetchall():
         origins[code].append((origin, total))
-    # Share of each municipality's cases that each site notified (two years).
-    shares: dict[str, list[tuple[str, float]]] = defaultdict(list)
-    for code, origin, share in con.execute(
-        "SELECT facility_id, origin, n / sum(n) OVER (PARTITION BY origin) FROM "
-        "(SELECT facility_id, origin, count(*) AS n FROM c GROUP BY ALL) ORDER BY ALL"
-    ).fetchall():
-        shares[code].append((origin, share))
     con.close()
 
     result = []
@@ -222,8 +215,31 @@ def hospital_metrics(cases: Path, facilities: Path, year: int) -> list[dict[str,
                 "ages": [hide(a) for a in ages] if enough else None,
                 "monthly": [hide(v) for v in monthly[code]],
                 "origins": [[o, hide(n)] for o, n in origins[code][:5]],
-                "shares": shares[code],
             }
+        )
+    return result
+
+
+def expected_per_site(
+    towns: dict[str, dict[str, Any]], split: pl.DataFrame
+) -> dict[str, tuple[list[float], float]]:
+    """Expected and recent cases per site from ``gold.municipality_hospital_split``.
+
+    Each municipality's expected (``next``) and recent cases are split among sites with its
+    weights, which add up to 1: hospitals add up to their municipalities and no patient is
+    counted twice. The same split the web map shows (catchment.js).
+    """
+    result: dict[str, tuple[list[float], float]] = {}
+    for code, site, weight in split.select(
+        "municipality_code", "facility_id", "weight"
+    ).iter_rows():
+        town = towns.get(code)
+        if town is None:
+            continue
+        ahead, before = result.get(site, ([0.0] * len(town["next"]), 0.0))
+        result[site] = (
+            [a + weight * v for a, v in zip(ahead, town["next"], strict=True)],
+            before + weight * town["recent"],
         )
     return result
 
@@ -254,12 +270,11 @@ def build(cases: Path, backtest_csv: Path) -> dict[str, Any]:
         for i, unit in enumerate(panel.units)
     }
     hospitals = hospital_metrics(cases, gold / "health_facilities.parquet", panel.months[-1].year)
+    per_site = expected_per_site(
+        towns, pl.read_parquet(gold / "municipality_hospital_split.parquet")
+    )
     for hospital in hospitals:
-        ahead, before = [0.0, 0.0], 0.0
-        for origin, share in hospital.pop("shares"):
-            if town := towns.get(origin):
-                ahead = [a + share * town["next"][i] for i, a in enumerate(ahead)]
-                before += share * town["recent"]
+        ahead, before = per_site.get(hospital["id"], ([0.0, 0.0], 0.0))
         hospital["next"] = [round(v, 1) for v in ahead]
         hospital["trend"] = trend(sum(ahead) / 2, before)
     for town in towns.values():

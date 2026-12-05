@@ -307,6 +307,50 @@ def test_catchment_shows_where_patients_come_from(cases_warehouse: Warehouse) ->
     assert rows == [("76001", 2247, True), ("76130", 141, False)]
 
 
+def test_catchment_area_of_club_noel(cases_warehouse: Warehouse) -> None:
+    """Club Noel (Cali), 2023-2025: Cali, Candelaria and Jamundí make up 80% of patients."""
+    _, con = cases_warehouse
+    rows = _rows(
+        con,
+        """
+        SELECT origin_municipality_code, hospitalized, facility_hospitalized
+        FROM gold.facility_catchment_area
+        WHERE facility_id = '760010254101' AND in_catchment ORDER BY origin_rank
+        """,
+    )
+    assert rows == [("76001", 3564, 4725), ("76130", 212, 4725), ("76364", 182, 4725)]
+    result = quality.facility_catchment_area_valid(con)
+    assert result.ok, str(result)
+
+
+@pytest.mark.parametrize(
+    "name", ["facility_catchment_area.parquet", "municipality_hospital_split.parquet"]
+)
+def test_committed_catchment_snapshots_are_current(
+    repo_paths: Paths, cases_warehouse: Warehouse, name: str
+) -> None:
+    paths, _ = cases_warehouse
+    assert pl.read_parquet(paths.gold / name).equals(pl.read_parquet(repo_paths.gold / name))
+
+
+def test_buenaventura_split_follows_registered_patients(cases_warehouse: Warehouse) -> None:
+    """Buenaventura's hospitalized patients mostly stay in town; some go to Cali."""
+    _, con = cases_warehouse
+    rows = _rows(
+        con,
+        """
+        SELECT facility_id, method, round(weight, 3)
+        FROM gold.municipality_hospital_split
+        WHERE municipality_code = '76109' AND facility_rank <= 2
+        ORDER BY facility_rank
+        """,
+    )
+    assert [method for _, method, _ in rows] == ["según pacientes registrados"] * 2
+    assert [w for _, _, w in rows] == [0.419, 0.262]
+    result = quality.hospital_split_complete(con)
+    assert result.ok, str(result)
+
+
 def test_catchment_is_consistent(cases_warehouse: Warehouse) -> None:
     _, con = cases_warehouse
     result = quality.facility_catchment_consistent(con)

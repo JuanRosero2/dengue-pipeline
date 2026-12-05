@@ -39,7 +39,8 @@ const Charts = (() => {
     hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"],
       title:() => `Casos en ${year()}: hospitales del municipio (resaltado: el suyo)`,
       rows:h => {
-        const all = DATA.hospitals.filter(x => x.town === h.town).sort((a, b) => b.cases - a.cases);
+        /* sites added from the catchment data notified no case: no count to compare */
+        const all = DATA.hospitals.filter(x => x.town === h.town && !x.quiet).sort((a, b) => b.cases - a.cases);
         const top = all.slice(0, 7);
         if (!top.includes(h)) top.push(h);
         return top.map(x => item(x.n, x.cases, count(x.cases), {mine:x === h}));

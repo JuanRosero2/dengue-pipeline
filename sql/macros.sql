@@ -62,3 +62,12 @@ CREATE OR REPLACE MACRO parse_date_text(value) AS (
         try_cast(split_part(trim(CAST(value AS VARCHAR)), ' ', 1) AS DATE)
     )
 );
+
+-- Great-circle distance in km between two points in decimal degrees (haversine). Straight
+-- line, not the road: only for ranking nearby hospitals.
+CREATE OR REPLACE MACRO distance_km(lat1, lon1, lat2, lon2) AS (
+    2 * 6371 * asin(sqrt(
+        pow(sin(radians(lat2 - lat1) / 2), 2)
+        + cos(radians(lat1)) * cos(radians(lat2)) * pow(sin(radians(lon2 - lon1) / 2), 2)
+    ))
+);

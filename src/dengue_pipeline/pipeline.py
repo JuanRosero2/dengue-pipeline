@@ -651,6 +651,8 @@ CASES_TABLES = (
     "gold.facility_monthly_hospitalizations",
     "gold.bulletin_2026_entities",
     "gold.facility_catchment",
+    "gold.facility_catchment_area",
+    "gold.municipality_hospital_split",
 )
 RETOS_TABLES = (
     "gold.bulletin_extraction_audit",
