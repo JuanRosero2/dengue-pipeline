@@ -225,7 +225,8 @@ def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
     from dengue_pipeline.extract import sivigila_microdata
 
     rows = [
-        # cod_eve, ano, semana, ini_sin, fec_not, fec_hos, pac_hos, ajuste, dpto, mun, pre, sub
+        # cod_eve, ano, semana, ini_sin, fec_not, fec_hos, pac_hos, ajuste,
+        # occurrence dpto/mun, residence dpto/mun, pre, sub
         (
             "210",
             "2024",
@@ -237,6 +238,8 @@ def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
             "3",
             "76",
             "1",
+            "76",
+            "364",
             "7600102541",
             "1",
         ),
@@ -251,6 +254,8 @@ def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
             "0",
             "76",
             "001",
+            "76",
+            "001",
             "7600102541",
             "1",
         ),
@@ -263,6 +268,8 @@ def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
             "",
             "2",
             "6",
+            "76",
+            "001",
             "76",
             "001",
             "7600102541",
@@ -280,3 +287,40 @@ def test_microdata_sql_aggregates_by_onset_and_drops_discarded() -> None:
     # Onset month (January) even though both were notified in February; ajuste 6 dropped.
     assert municipal == [("76001", "2024-01-01", "210", 2, 1)]
     assert facility == [("760010254101", "2024-02-01", "210", 1)]
+    catchment = con.sql(sivigila_microdata.CATCHMENT_SQL).fetchall()
+    # Hospitalized in Cali (occurrence) by a resident of Jamundí, admitted in 2024.
+    assert catchment == [("760010254101", 2024, "76001", "76364", "210", 1)]
+
+
+def test_catchment_shows_where_patients_come_from(cases_warehouse: Warehouse) -> None:
+    """Club Noel (Cali), 2024: most hospitalized patients came from Cali itself."""
+    _, con = cases_warehouse
+    rows = _rows(
+        con,
+        """
+        SELECT origin_municipality_code, hospitalized, same_municipality
+        FROM gold.facility_catchment
+        WHERE facility_id = '760010254101' AND period = '2024' AND origin_basis = 'ocurrencia'
+        ORDER BY hospitalized DESC LIMIT 2
+        """,
+    )
+    assert rows == [("76001", 2247, True), ("76130", 141, False)]
+
+
+def test_catchment_is_consistent(cases_warehouse: Warehouse) -> None:
+    _, con = cases_warehouse
+    result = quality.facility_catchment_consistent(con)
+    assert result.ok, str(result)
+
+
+def test_catchment_period_total_equals_the_sum_of_years(cases_warehouse: Warehouse) -> None:
+    _, con = cases_warehouse
+    ((total, yearly),) = _rows(
+        con,
+        """
+        SELECT sum(hospitalized) FILTER (WHERE period = '2016-2025'),
+               sum(hospitalized) FILTER (WHERE period <> '2016-2025')
+        FROM gold.facility_catchment WHERE origin_basis = 'residencia'
+        """,
+    )
+    assert total == yearly

@@ -215,6 +215,9 @@ El resto del país queda sin clima y así se muestra.
     × evento → casos y hospitalizados (63 584 filas).
   * `hospitalizados_sede_mes.parquet`: sede notificadora (`cod_pre` + `cod_sub`, el mismo
     código de 12 dígitos del REPS) × **mes de hospitalización** (`fec_hos`) × evento (70 516 filas).
+  * `hospitalizados_sede_origen_anio.parquet`: sede notificadora × año de hospitalización ×
+    municipio de **ocurrencia** × municipio de **residencia** × evento (59 061 filas): de
+    dónde vienen los pacientes de cada hospital (área de influencia, T07).
 
 | Hallazgo | Evidencia y decisión |
 |---|---|
@@ -226,6 +229,8 @@ El resto del país queda sin clima y así se muestra.
 | Municipios desconocidos | 1 639 casos (0,16 %) con municipio no identificado (`05000`, `00000`, …) y 2 828 importados: se excluyen y se reportan |
 | Proporción de hospitalizados variable | Entre 30 % (2016) y 54 % (2022): cambia con las epidemias y la clasificación, no es una tasa fija |
 | Sin identificador de paciente | No se pueden detectar notificaciones repetidas de la misma persona |
+| Pacientes que viajan | El 71 % de los hospitalizados fue notificado por una sede de su mismo municipio de ocurrencia; el resto viajó, sobre todo a las capitales (Jamundí 2024: 24,6 % Hospital Piloto Jamundí, 14,8 % Valle del Lili, 11,7 % Club Noel) |
+| Conteos pequeños | En el área de influencia, el 75 % de las combinaciones sede × origen × año tiene menos de 5 hospitalizados (solo el 5,6 % de los pacientes). Se conservan y se marcan con `small_count` para que una vista pública pueda ocultarlos |
 
 ## 11. Boletines Epidemiológicos Semanales 2026 (tarea T03)
 

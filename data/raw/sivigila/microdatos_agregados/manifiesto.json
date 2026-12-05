@@ -1,5 +1,5 @@
 {
-  "extracted_at": "2026-12-04T22:56:04+00:00",
+  "extracted_at": "2026-12-05T02:41:43+00:00",
   "source": "INS - SIVIGILA microdatos (portal Microdatos), eventos 210 y 220",
   "source_files": [
     {
@@ -173,6 +173,11 @@
       "grain": "sede notificadora (cod_pre + cod_sub) x mes de hospitalización x evento",
       "rows": 70516,
       "sha256": "cc4c9607f8586d6db95837f61aa7c9ddd799c8eeed15c057f18c1654d09b0629"
+    },
+    "hospitalizados_sede_origen_anio.parquet": {
+      "grain": "sede notificadora x año de hospitalización x municipio de ocurrencia x municipio de residencia x evento",
+      "rows": 59061,
+      "sha256": "8dac351cc929ea03df8411b004687388f08e99bb67626c598d007dce55f5296c"
     }
   }
 }
