@@ -835,8 +835,10 @@ function drawSummary(){
 }
 function drawSeries(){
   const sc = scope();
+  const town = state.h ? state.h.at : state.m, s26 = town && Period.F.muni[town.c]?.s26;
   const where = sc.kind === "municipio" || sc.kind === "hospital"
-    ? "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025."
+    ? (s26 ? `${esc(town.n)} aparece en la tabla municipal de los boletines del INS de 2026: su parte del departamento usa sus casos de 2026, no la historia. No hay serie mensual de 2026 por municipio.`
+           : "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025.")
     : "2016-2025: microdatos SIVIGILA por inicio de síntomas. 2026: boletines del INS (casos notificados).";
   $("seriesCard").innerHTML = `<h2>Predicciones: ${esc(sc.name)}</h2>` +
     Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;

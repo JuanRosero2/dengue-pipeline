@@ -526,3 +526,33 @@ reales.
 | Error a 2 meses en 2026 | No medido | 40,8 % | **39,4 %** |
 | Meses "disponibles" | 0 (mostraba meses ya pasados) | 2 | **3** (diciembre, enero y febrero) |
 | Modelos comparados | Stacking sin documentar | Poisson, LightGBM y 4 líneas base | Además: con clima, ensamble y Chronos-2, con hiperparámetros ajustados antes de evaluar |
+
+## Reparto a municipios con la tabla municipal de los boletines de 2026
+
+**Fuente.** Cada boletín de 2026 trae la tabla *"Municipios por encima de lo esperado según
+canal endémico de dengue con población mayor a 100 000 habitantes en riesgo"*: casos
+acumulados en 2026 por municipio. La extrae `dengue-pipeline extract-bulletin-municipalities`
+(Felipe) y queda versionada en `data/raw/boletines_2026/municipios_boletin_2026.csv`: 184
+filas, 37 municipios y 11 boletines.
+
+**Cómo se usa.**
+
+- **Municipio listado:** su peso de 2026 = sus casos acumulados en el último boletín que lo
+  lista ÷ los casos acumulados de su departamento (sin distritos) en ese mismo boletín. Así
+  quedan 34 municipios; los 3 distritos listados son su propia entidad.
+- **Resto del departamento:** se reparte lo que queda entre los demás municipios según su
+  peso de 2023-2025. Los pesos siguen sumando 1 por entidad.
+- **Un municipio que no aparece no tiene 0 casos.** Solo significa que no estaba por encima
+  de lo esperado, y conserva su peso histórico ajustado.
+
+**Qué tan equivocado estaba el reparto histórico.** Con el peso de 2023-2025, los casos de
+2026 de esos 34 municipios se habrían estimado con un **WAPE del 31 %** y un sesgo del
+**−12 %** (subestimados). Ejemplos de cambio de peso:
+
+- Cartago dentro del Valle sin sus distritos: de 6 % a 42 %.
+- Villavicencio en el Meta: de 49 % a 70 %.
+- Bucaramanga en Santander: de 32 % a 39 %.
+
+**Límites.** La tabla es parcial: solo municipios grandes, y solo cuando estaban por encima de
+lo esperado. Además cuenta notificaciones y no inicio de síntomas. Por eso corrige el reparto
+de esos municipios, pero no permite un pronóstico municipal propio.
