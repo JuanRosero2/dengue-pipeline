@@ -111,7 +111,62 @@ def build_nowcast(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
         "CREATE OR REPLACE TABLE gold.bulletin_nowcast AS SELECT * FROM _nowcast"
     ).fetchall()
     con.unregister("_nowcast")
+    apply_nowcast(con)
     return result
+
+
+def apply_nowcast(con: duckdb.DuckDBPyConnection) -> None:
+    """Copy each target week's latest nowcast into the continuous entity-week series.
+
+    Only bulletin rows are touched: SIVIGILA rows are already closed-year onsets. The
+    series keeps the raw weekly count in ``cases`` and the nowcast estimate in
+    ``cases_nowcast``, so the two are never confused.
+    """
+    exists = con.sql(
+        "SELECT count(*) FROM information_schema.tables "
+        "WHERE table_schema = 'gold' AND table_name = 'entity_week_cases'"
+    ).fetchall()
+    if not exists or not exists[0][0]:
+        return
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE gold.entity_week_cases AS
+        SELECT
+            e.territorial_entity,
+            e.epi_year,
+            e.epi_week,
+            e.cases,
+            e.cases_raw,
+            e.case_source,
+            e.measure,
+            e.geography_basis,
+            e.is_first_week,
+            e.is_negative_revision,
+            CASE
+                WHEN e.case_source = 'bulletin'
+                    THEN cast(round(n.nowcast_cases) AS INTEGER)
+                ELSE e.cases_nowcast
+            END AS cases_nowcast
+        FROM gold.entity_week_cases AS e
+        LEFT JOIN (
+            SELECT
+                bulletin_entity,
+                epi_year,
+                target_week,
+                nowcast_cases,
+                row_number() OVER (
+                    PARTITION BY bulletin_entity, epi_year, target_week
+                    ORDER BY report_week DESC
+                ) AS rank
+            FROM gold.bulletin_nowcast
+        ) AS n
+            ON
+                e.territorial_entity = n.bulletin_entity
+                AND e.epi_year = n.epi_year
+                AND e.epi_week = n.target_week
+                AND n.rank = 1
+        """
+    ).fetchall()
 
 
 def main(argv: Sequence[str] | None = None) -> int:

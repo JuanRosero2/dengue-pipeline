@@ -203,12 +203,16 @@ El resto del país queda sin clima y así se muestra.
 * **Trampas:** códigos sin cero inicial (`5001`, `8001`); "departamento" `01` = casos
   importados con códigos ISO de país (`01862` Venezuela); códigos fuera del catálogo.
 
-## 10. Microdatos SIVIGILA 2016-2025 (tarea T01)
+## 10. Microdatos SIVIGILA 2007-2025 (tarea T01)
 
 * **Qué es:** un registro por caso notificado de dengue (210) y dengue grave (220), del
   portal de microdatos del INS. Se descargan con el comando de la rama de Matatrolls
-  (`uv run dengue-pipeline --scope national download-sivigila --start-year 2016`): 20
-  archivos, ≈680 MB, **1 052 654 registros**, 69 columnas iguales en todos los años.
+  (`uv run dengue-pipeline --scope national download-sivigila --start-year 2007`): 38
+  archivos, **más de 1 700 000 registros**, 69 columnas iguales en todos los años.
+* **Historia para entrenar:** `gold.municipality_monthly_cases_history` cubre **2007-2025**
+  (255 816 filas municipio × mes), separada de `gold.municipality_monthly_cases` (2016-2025,
+  la del producto y sus pruebas). Enero de 2007 no incluye inicios del 31 de diciembre de
+  2006 (año epidemiológico 2006, no descargado).
 * **Privacidad:** los microdatos **no salen de `datasets/sivigila/`** (ignorado por Git).
   `uv run dengue-pipeline aggregate-sivigila` publica solo conteos en
   `data/raw/sivigila/microdatos_agregados/`, con un manifiesto que resume cada archivo
@@ -289,3 +293,17 @@ El resto del país queda sin clima y así se muestra.
 | Columnas que cambian | Semanas 4-12: "esperado" y "observado"; desde la 16: casos del periodo anterior y del último (4 semanas cada uno). `tipo_columnas` lo indica |
 | Tabla parcial | Solo municipios con más de 100 000 habitantes en riesgo **y** por encima de lo esperado esa semana: un municipio ausente no tiene 0 casos |
 | No encaja en `wns8-p38i` | Es acumulado de notificación, sin separar los eventos 210 y 220: forzarlo a ese esquema obligaría a inventar el evento y la semana |
+
+## 13. Índice El Niño (ONI) · NOAA CPC
+
+* **Qué es:** el Oceanic Niño Index, media móvil de 3 meses de la anomalía de la región Niño
+  3.4. Se publica por temporadas solapadas (DJF, JFM, …), cada una centrada en un mes.
+* **Dónde:** <https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt>. Comando:
+  `uv run dengue-pipeline download-oni`.
+* **En el repo:** `data/raw/clima/oni_mensual.csv` (1950 a hoy) y `oni_manifiesto.json` con
+  URL, fecha, rango y SHA-256. Termina en `silver.enso_monthly`.
+* **Uso:** predictor **rezagado** (el estado del clima se conoce con antelación, no es un
+  resultado de dengue). Años de El Niño fuerte coinciden con epidemias grandes en Colombia
+  (2010, 2013, 2024); no se usa el ONI del mes pronosticado como si fuera observado.
+* **Trampa:** la etiqueta de temporada es el mes central (`DJF 2024` = enero de 2024). Si se
+  leyera como el año de inicio se desplazaría un mes toda la serie.

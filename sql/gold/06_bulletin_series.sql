@@ -20,6 +20,8 @@ SELECT
     weekly_cases AS cases,
     weekly_cases_raw AS cases_raw,
     'bulletin' AS case_source,
+    'notification' AS measure,
+    'occurrence' AS geography_basis,
     is_first_week,
     is_negative_revision,
     NULL::INTEGER AS cases_nowcast
@@ -35,6 +37,8 @@ SELECT
     cases,
     cases AS cases_raw,
     'sivigila' AS case_source,
+    'onset' AS measure,
+    'occurrence' AS geography_basis,
     FALSE AS is_first_week,
     FALSE AS is_negative_revision,
     NULL::INTEGER AS cases_nowcast

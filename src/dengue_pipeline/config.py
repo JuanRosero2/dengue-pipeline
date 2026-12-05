@@ -358,6 +358,15 @@ class Paths:
         return self.climate / "manifiesto.json"
 
     @property
+    def oni(self) -> Path:
+        """Monthly El Niño index (ONI) from NOAA CPC, committed with the climate data."""
+        return self.climate / "oni_mensual.csv"
+
+    @property
+    def oni_manifest(self) -> Path:
+        return self.climate / "oni_manifiesto.json"
+
+    @property
     def hospitals(self) -> Path:
         """Health-facility references (task T06), committed for every scope."""
         return self.data / "reference" / "hospitales"

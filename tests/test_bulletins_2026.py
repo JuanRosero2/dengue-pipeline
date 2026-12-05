@@ -58,6 +58,23 @@ def test_rows_in_every_2026_format(line: str, entity: str, cases: int) -> None:
     assert (row.territorial_entity, row.total_cases) == (entity, cases)
 
 
+def test_split_variation_recovers_expected_and_observed() -> None:
+    assert bulletin.parse_variation("2 139 20 79") == (2139, 2079)
+    assert bulletin.parse_variation("43 77") == (43, 77)
+    row = bulletin.parse_row("Meta 9 504 30,3 0,9 2 139 20 79")
+    assert row is not None
+    assert (row.expected_cases, row.observed_cases) == (2139, 2079)
+
+
+def test_bulletin_week_from_both_naming_patterns() -> None:
+    from pathlib import Path
+
+    from dengue_pipeline.pipeline import _bulletin_week
+
+    assert _bulletin_week(Path("bes_2026_s04.pdf")) == 4
+    assert _bulletin_week(Path("2026_Boletin_epidemiologico_semana_16.pdf")) == 16
+
+
 def test_colombia_row_is_the_total() -> None:
     row = bulletin.parse_row("Colombia 9 383 38,4 1,0 7 980 9 751")
     assert row is not None

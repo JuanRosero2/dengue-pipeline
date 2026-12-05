@@ -42,6 +42,18 @@ DAILY_VARIABLES: tuple[str, ...] = (
     "precipitation_sum",
     "relative_humidity_2m_mean",
 )
+#: Extra Open-Meteo variables for models that use more than the three core ones. Request
+#: them with ``download-climate --extended``; the default download stays at three variables
+#: because the free plan counts variables per call.
+EXTENDED_VARIABLES: tuple[str, ...] = (
+    *DAILY_VARIABLES,
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "dew_point_2m_mean",
+    "et0_fao_evapotranspiration",
+    "soil_moisture_0_to_10cm_mean",
+    "precipitation_hours",
+)
 
 
 @dataclass(frozen=True)
@@ -91,19 +103,28 @@ def priority_municipalities(
     return data.with_row_index("rango", offset=1).with_columns(pl.col("rango").cast(pl.Utf8))
 
 
-def daily_url(location: Location, start: date, end: date) -> str:
+def daily_url(
+    location: Location,
+    start: date,
+    end: date,
+    variables: tuple[str, ...] = DAILY_VARIABLES,
+) -> str:
     params = {
         "latitude": f"{location.latitude:.6f}",
         "longitude": f"{location.longitude:.6f}",
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
-        "daily": ",".join(DAILY_VARIABLES),
+        "daily": ",".join(variables),
         "timezone": "America/Bogota",
     }
     return f"{ARCHIVE_URL}?{urllib.parse.urlencode(params)}"
 
 
-def parse_daily(payload: dict[str, Any], municipality_code: str) -> pl.DataFrame:
+def parse_daily(
+    payload: dict[str, Any],
+    municipality_code: str,
+    variables: tuple[str, ...] = DAILY_VARIABLES,
+) -> pl.DataFrame:
     """Turn an archive response into one text row per day, keeping the grid cell used."""
     daily = payload["daily"]
     rows = len(daily["time"])
@@ -111,7 +132,7 @@ def parse_daily(payload: dict[str, Any], municipality_code: str) -> pl.DataFrame
         "municipality_code": [municipality_code] * rows,
         "date": [str(v) for v in daily["time"]],
     }
-    for variable in DAILY_VARIABLES:
+    for variable in variables:
         columns[variable] = [None if v is None else str(v) for v in daily[variable]]
     for key in ("latitude", "longitude", "elevation"):
         columns[f"grid_{key}"] = [str(payload.get(key))] * rows
@@ -124,6 +145,7 @@ def download_daily(
     end: date,
     cache: Path,
     *,
+    variables: tuple[str, ...] = DAILY_VARIABLES,
     opener: JsonOpener = _open_json,
     pause: float = 9.0,
     rate_limit_wait: float = 600.0,
@@ -143,7 +165,7 @@ def download_daily(
             continue
         while True:
             try:
-                payload = opener(daily_url(location, start, end), 120.0)
+                payload = opener(daily_url(location, start, end, variables), 120.0)
                 break
             except urllib.error.HTTPError as error:
                 if error.code != 429 or waits >= max_rate_limit_waits:
@@ -151,7 +173,7 @@ def download_daily(
                 waits += 1
                 log.warning("Open-Meteo limit reached; waiting %ss (%s)", rate_limit_wait, waits)
                 sleep(rate_limit_wait)
-        parse_daily(payload, location.municipality_code).write_parquet(target)
+        parse_daily(payload, location.municipality_code, variables).write_parquet(target)
         log.info("Open-Meteo %s saved", location.municipality_code)
         sleep(pause)
     files = sorted(cache.glob("*.parquet"))
