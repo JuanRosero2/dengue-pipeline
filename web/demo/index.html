@@ -123,7 +123,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   </div>
   <h1>Dengue en Colombia: cuántos casos se esperan y dónde</h1>
   <p class="muted">Para clínicas, hospitales y secretarías de salud. Elige tu hospital y mira cómo viene el dengue.</p>
-  <div class="banner">PROTOTIPO. Casos reales de SIVIGILA hasta diciembre de 2025. Los meses siguientes son estimaciones. Las cifras por hospital son de la institución que notificó el caso.</div>
+  <div class="banner">PROTOTIPO. Casos reales de SIVIGILA hasta diciembre de 2025 y boletines INS de 2026. Los meses siguientes son estimaciones. Las cifras por hospital son de la institución que notificó el caso.</div>
   <div class="search" id="search">
     <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
     <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
@@ -192,6 +192,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <script src="geo.js"></script>
 <script src="data.js"></script>
 <script src="news.js"></script>
+<script src="bulletin.js"></script>
 <script src="report.js"></script>
 <script src="charts.js"></script>
 <script>
@@ -546,6 +547,26 @@ function addNews(side){
       "Lluvias, sequía, calor o fenómeno del Niño en el país. Pueden favorecer al mosquito."));
   }
 }
+/* what the INS reports for the current year, shown apart from the forecast */
+function situationCard(town, place){
+  const s = Report.situation(town);
+  if (!s) return null;
+  const box = document.createElement("div"), b = s.b;
+  box.className = "card";
+  const scope = s.level === "department" && state.m ? ` Es el total del departamento, no de ${state.m.n}.` : "";
+  box.innerHTML = `<h3>${b.year} hasta el ${Report.day(b.cutoff)}: ${esc(place)}</h3><div class="tiles">` +
+    `<div class="tile"><b>${s.cases.toLocaleString("es-CO")}</b><span class="small muted">casos acumulados</span></div>` +
+    `<div class="tile"><b>${Report.signed(s.change)}</b><span class="small muted">desde la semana ${b.previousWeek}</span></div></div>` +
+    `<p class="small muted">Boletín del INS, semana ${b.week}. Dato preliminar; no entra en el pronóstico.${esc(scope)}</p>`;
+  return box;
+}
+function addSituation(side){
+  const {d, m, h} = state, town = h ? h.at : m;
+  const code = town ? town.c : d ? d.m[0].c.slice(0, 2) : null;
+  const district = town && window.BULLETIN?.districts[town.c];
+  const card = situationCard(code, district ? town.n : d ? d.n : "Colombia");
+  if (card) side.insertBefore(card, side.children[1] || null);
+}
 function drawSide(){
   const side = $("side"), {d, m, h} = state;
   side.innerHTML = "";
@@ -568,6 +589,7 @@ function drawSide(){
     add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
     side.appendChild(ranking("Departamentos con más casos esperados", DEPTS, pickDept));
   }
+  addSituation(side);
   addNews(side);
 }
 function drawCrumbs(){

@@ -19,6 +19,12 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
 `report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
 
+## Situación 2026
+
+`bulletin.js` resume `data/gold/bulletin_2026_entities.parquet` (boletines del INS). Se genera con
+`uv run python -m dengue_pipeline.bulletin_web`. Es por departamento o distrito y no entra en el
+pronóstico.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
