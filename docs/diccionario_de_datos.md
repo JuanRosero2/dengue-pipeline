@@ -211,3 +211,28 @@ Una fila por sede notificadora y mes de hospitalización con al menos un hospita
 
 Un mes sin fila significa que la sede no notificó hospitalizados ese mes. Son
 **hospitalizaciones notificadas por la sede**, no ingresos confirmados ni camas ocupadas.
+
+## Situación 2026 (tarea T03)
+
+### `gold.bulletin_2026_entities`
+
+Una fila por entidad territorial del boletín (32 departamentos, 5 distritos, "Exterior" y el
+total nacional) y boletín de fin de mes de 2026 (11 cortes, semanas 4 a 47).
+**Llave:** `file_week` + `entity_code` (el total y "Exterior" no tienen código).
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `bulletin_year` | entero | 2026 |
+| `file_week` | entero | Semana epidemiológica del boletín (nombre del archivo) |
+| `bulletin_week` | entero | Semana impresa en el título de la tabla de dengue |
+| `week_label_mismatch` | booleano | Las dos semanas difieren (archivo 16 = "semana 15") |
+| `cutoff_date` | fecha | Sábado en que termina `file_week` |
+| `territorial_entity` | texto | Nombre como lo imprime el boletín |
+| `entity_code` | texto | DIVIPOLA: 2 dígitos para departamentos, 5 para distritos (`76001` Cali) |
+| `entity_type` | texto | `departamento`, `distrito`, `exterior` o `total` |
+| `cumulative_cases` | entero | Casos notificados acumulados en 2026 hasta el corte |
+| `cases_since_previous_cutoff` | entero | Diferencia con el corte anterior de la misma entidad; puede ser negativa por reclasificaciones |
+| `warning_signs_pct`, `severe_pct` | decimal | Porcentaje de dengue con signos de alarma y de dengue grave |
+
+Los departamentos **no incluyen** sus distritos: para el total del Valle del Cauca hay que
+sumar Valle, Cali y Buenaventura.

@@ -315,6 +315,24 @@ class Paths:
         return self.sivigila_microdata_aggregates / "hospitalizados_sede_mes.parquet"
 
     @property
+    def bulletins_current(self) -> Path:
+        """Extracted dengue tables of the current-year INS bulletins (task T03)."""
+        return self.data / "raw" / "boletines_2026"
+
+    @property
+    def bulletins_current_table(self) -> Path:
+        return self.bulletins_current / "dengue_entidades_2026.csv"
+
+    @property
+    def bulletin_pdfs(self) -> Path:
+        """Downloaded INS bulletin PDFs (git-ignored)."""
+        return self.root / "datasets" / "boletines"
+
+    @property
+    def bulletin_entities(self) -> Path:
+        return self.reference / "entidades_boletin_ins.csv"
+
+    @property
     def climate(self) -> Path:
         """Open-Meteo climate (task T04), committed for every scope."""
         return self.data / "raw" / "clima"

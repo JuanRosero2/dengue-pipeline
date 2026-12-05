@@ -22,10 +22,12 @@ from dengue_pipeline.extract import bulletin, references, sivigila, sivigila_por
 from dengue_pipeline.pipeline import (
     aggregate_sivigila_microdata,
     download_climate,
+    download_current_bulletins,
     download_geography,
     download_hospitals,
     download_ideam_variable,
     download_sivigila_aggregate,
+    extract_current_bulletins,
     run_pipeline,
 )
 
@@ -132,6 +134,22 @@ def _cmd_download_climate(args: argparse.Namespace, paths: Paths) -> int:
     for name, entry in manifest["files"].items():
         print(f"  {name:<36} {entry['rows']:>8,}")
     print(f"Clima guardado en {paths.climate.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_bulletins(args: argparse.Namespace, paths: Paths) -> int:
+    for path in download_current_bulletins(paths, args.year):
+        print(f"  {path.name}")
+    return 0
+
+
+def _cmd_extract_bulletins(args: argparse.Namespace, paths: Paths) -> int:
+    manifest = extract_current_bulletins(paths, args.year)
+    for entry in manifest["bulletins"]:
+        status = "cuadra" if entry["totals_match"] else "RECHAZADO"
+        print(f"  semana {entry['week']:>2}: total {entry['reported_total']} ({status})")
+    table = paths.bulletins_current_table.relative_to(paths.root)
+    print(f"{manifest['rows']} filas guardadas en {table}")
     return 0
 
 
@@ -278,6 +296,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=CLIMATE_PRIORITY_LIMIT, help="Priority municipalities."
     )
     download_clim.set_defaults(func=_cmd_download_climate)
+
+    bulletins = sub.add_parser(
+        "download-bulletins", help="Download month-end INS bulletins of a year (T03)."
+    )
+    bulletins.add_argument("--year", type=int, default=2026)
+    bulletins.set_defaults(func=_cmd_download_bulletins)
+
+    extract_b = sub.add_parser(
+        "extract-bulletins", help="Extract and version the dengue table of the bulletins (T03)."
+    )
+    extract_b.add_argument("--year", type=int, default=2026)
+    extract_b.set_defaults(func=_cmd_extract_bulletins)
 
     aggregate = sub.add_parser(
         "aggregate-sivigila",

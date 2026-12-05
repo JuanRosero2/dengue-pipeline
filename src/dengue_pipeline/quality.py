@@ -474,6 +474,59 @@ def facility_hospitalizations_match(con: duckdb.DuckDBPyConnection) -> CheckResu
     )
 
 
+def bulletins_current_consistent(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Every 2026 bulletin entity is mapped and entities add up to the national row."""
+    unmapped = _codes(
+        con,
+        """
+        SELECT DISTINCT territorial_entity FROM gold.bulletin_2026_entities
+        WHERE entity_type IS NULL ORDER BY 1
+        """,
+    )
+    mismatched = _codes(
+        con,
+        """
+        SELECT file_week FROM gold.bulletin_2026_entities GROUP BY file_week
+        HAVING sum(cumulative_cases) FILTER (WHERE entity_type <> 'total')
+            <> max(cumulative_cases) FILTER (WHERE entity_type = 'total')
+        ORDER BY 1
+        """,
+    )
+    bulletins = _scalar(con, "SELECT count(DISTINCT file_week) FROM gold.bulletin_2026_entities")
+    return CheckResult(
+        "Boletines INS 2026",
+        not unmapped and not mismatched and bulletins > 0,
+        f"{bulletins} boletines; entidades sin código: {_sample(unmapped) or 0}; "
+        f"boletines que no suman al total: {_sample(mismatched) or 0}",
+    )
+
+
+def bulletins_current_corrections(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Report entities whose cumulative count went down between bulletins."""
+    rows = _codes(
+        con,
+        """
+        SELECT territorial_entity || ' (semana ' || file_week || ': '
+               || cases_since_previous_cutoff || ')'
+        FROM gold.bulletin_2026_entities WHERE cases_since_previous_cutoff < 0 ORDER BY 1
+        """,
+    )
+    mismatch = _codes(
+        con,
+        """
+        SELECT DISTINCT 'archivo ' || file_week || ' dice semana ' || bulletin_week
+        FROM gold.bulletin_2026_entities WHERE week_label_mismatch ORDER BY 1
+        """,
+    )
+    return CheckResult(
+        "Correcciones en boletines 2026",
+        not rows and not mismatch,
+        f"acumulados que bajan: {_sample(rows) or 0}; semanas mal rotuladas: "
+        f"{_sample(mismatch) or 0}",
+        critical=False,
+    )
+
+
 CHECKS = (
     unique_key,
     complete_entities,
@@ -494,6 +547,8 @@ CHECKS = (
     monthly_cases_reconcile,
     monthly_cases_vs_aggregate,
     facility_hospitalizations_match,
+    bulletins_current_consistent,
+    bulletins_current_corrections,
 )
 
 

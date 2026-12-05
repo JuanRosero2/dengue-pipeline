@@ -226,3 +226,35 @@ El resto del país queda sin clima y así se muestra.
 | Municipios desconocidos | 1 639 casos (0,16 %) con municipio no identificado (`05000`, `00000`, …) y 2 828 importados: se excluyen y se reportan |
 | Proporción de hospitalizados variable | Entre 30 % (2016) y 54 % (2022): cambia con las epidemias y la clasificación, no es una tasa fija |
 | Sin identificador de paciente | No se pueden detectar notificaciones repetidas de la misma persona |
+
+## 11. Boletines Epidemiológicos Semanales 2026 (tarea T03)
+
+* **Qué es:** la tabla *"Casos notificados de dengue por entidad territorial de procedencia
+  y clasificación"* de los boletines del INS del año en curso: casos **acumulados** en 2026
+  por departamento y distrito, con el porcentaje de dengue con signos de alarma y grave.
+* **Por qué:** los microdatos llegan solo a 2025 (año cerrado). Los boletines son la única
+  fuente oficial de 2026 y permiten mostrar la situación actual y contrastar pronósticos.
+* **Descarga:** la página del INS carga los PDF desde una biblioteca pública de SharePoint
+  (lista `46C5247C-687B-46E8-ABE8-6E38E644CEB9`); se consulta la misma API anónima que usa la
+  página, sin adivinar nombres de archivo. `uv run dengue-pipeline download-bulletins` baja
+  el boletín de fin de cada mes y el más reciente (11 boletines, semanas 4 a 47) a
+  `datasets/boletines/` (ignorado por Git).
+* **En el repo:** `uv run dengue-pipeline extract-bulletins` guarda solo las tablas extraídas
+  en `data/raw/boletines_2026/dengue_entidades_2026.csv` (429 filas), con un manifiesto que
+  registra cada PDF (semana, página, total, SHA-256) y si sus entidades suman el total.
+  Las 11 tablas suman exactamente su fila de total.
+
+| Corte | Fin de enero | Fin de febrero | Fin de junio | 28 de noviembre |
+|---|---|---|---|---|
+| Casos acumulados de dengue en Colombia | 9 383 | 18 272 | 54 438 | 114 715 |
+
+| Trampa | Evidencia y solución |
+|---|---|
+| El formato cambia durante el año | "semana 04 **del** 2026" (no "de"), decimales con punto (`30.2`), números sin separador de miles (`14988`), número de página pegado a una fila (`22 La Guajira …`). El extractor acepta los cuatro casos sin cambiar los valores de los boletines del taller (sus pruebas siguen pasando) |
+| La fila de total cambia de nombre | "Total" o "Colombia": ambos se reconocen como total |
+| Filas partidas | "Archipiélago de San Andrés y" / "7 14,3 0,0 0 7" / "Providencia" (semana 12): se une la etiqueta con sus números |
+| Nombres que cambian entre boletines | Cali aparece como "Cali", "Santiago de Cali" y "Santiago de Cali D. E.". `data/reference/entidades_boletin_ins.csv` lista solo los distritos, San Andrés, "Exterior" y el total; los departamentos se unen con DIVIPOLA por nombre normalizado |
+| Distritos aparte | La fila de un departamento excluye sus distritos (Valle del Cauca sin Cali ni Buenaventura). Bogotá no aparece como entidad |
+| Semana mal rotulada | El archivo de la semana 16 titula su tabla "semana 15": se guardan las dos (`file_week`, `bulletin_week`) y se marca `week_label_mismatch` |
+| Acumulados que bajan | 14 bajas pequeñas por reclasificación (por ejemplo, Caldas −8 en la semana 8): se reportan, no se corrigen |
+| No es comparable sin cuidado con los microdatos | El boletín cuenta **notificaciones** acumuladas y es preliminar; la serie mensual cuenta **inicios de síntomas** en años cerrados |
