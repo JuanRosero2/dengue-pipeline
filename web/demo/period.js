@@ -135,10 +135,11 @@ const Period = (() => {
   }
 
   /* ---------- time-series chart: observed (solid), forecast (dashed) with its 80 % band ---- */
-  function chart(getter, {title, months = 48} = {}){
+  function chart(getter, {title, months = 48, wide = false} = {}){
     const end = F.timeline.length - 1, start = Math.max(0, end - months - F.forecastMonths.length);
     const pts = F.timeline.slice(start).map(ym => ({ym, k:kind(ym), v:getter(ym)}));
-    const W = 640, H = 230, L = 52, R = 12, T = 14, B = 40;
+    /* wide: a full-width panoramic version for the page; the report keeps 640 x 230 */
+    const W = wide ? 1100 : 640, H = wide ? 260 : 230, L = 52, R = 12, T = 14, B = 40;
     const vals = pts.flatMap(p => { const r = p.k === "fc" ? range(p.v, p.ym) : null; return [p.v, r?.[1]]; }).filter(v => v != null && v >= 0);
     if (!vals.length) return `<p class="small muted">Sin datos para graficar en este nivel.</p>`;
     const max = Math.max(...vals) * 1.08 || 1;

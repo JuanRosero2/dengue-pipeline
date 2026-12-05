@@ -54,7 +54,7 @@ svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
 .wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
 .btn.linkish{display:none;border:0;background:none;color:var(--accent);padding:0 0 6px;font-size:13px;text-decoration:underline}
-.twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
 .brandmini svg{width:28px;height:26px}
 .btn.ghost{border-color:transparent;background:transparent} .btn.ghost:hover{background:var(--none)}
@@ -77,7 +77,10 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .topnav{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line)}
 .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .navin{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.navsec{display:flex;gap:2px;flex:1 1 auto;min-width:0}
+.navsec{display:flex;gap:2px;flex:0 1 auto;min-width:0}
+.navin .period{margin-left:auto}
+.period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (min-width:861px){#pmonth{max-width:180px}}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 main>*,.twocol>*,.kpis>*{min-width:0}
 .toolbar{margin-bottom:8px}
@@ -91,7 +94,8 @@ main>*,.twocol>*,.kpis>*{min-width:0}
 @media (max-width:860px){[id]{scroll-margin-top:12px}}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-aside{display:grid;gap:10px}
+aside{display:grid;gap:10px;align-content:start}
+@media (min-width:861px){aside.fit{overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile b{display:block;font-size:26px;line-height:1.15}
 .row{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:7px 0;cursor:pointer;text-align:left}
@@ -132,7 +136,6 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 @media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;overflow:visible;width:100%} dialog pre{border:0} .options,.ask,.actions,.status,dialog .muted,dialog h2,figcaption .btn{display:none!important}}
 @media (max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)} .kpi.main{grid-column:1/-1}}
-@media (max-width:1200px){.twocol{grid-template-columns:1fr}}
 @media (max-width:860px){
   .topnav{position:static}
   .navin{display:grid;grid-template-columns:1fr auto;gap:8px}
@@ -863,7 +866,7 @@ function drawSeries(){
            : "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025.")
     : "2016-2025: microdatos SIVIGILA por inicio de síntomas. 2026: boletines del INS (casos notificados).";
   $("seriesCard").innerHTML = `<h2>Predicciones: ${esc(sc.name)}</h2>` +
-    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;
+    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`, wide:innerWidth > 860}) + `<p class="small muted">${where}</p>`;
   const rows = Period.F.forecastMonths.map(ym => {
     const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
     return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td title="${Period.modelName(i.model)}">${Period.modelShort(i.model)}</td>` +
@@ -979,12 +982,22 @@ function go(d, m, h, remember = true){
   $("back").disabled = !past.length;
   $("up").disabled = !d;
   drawCrumbs(); drawMap(); drawSide(); drawViews();
+  fitSide();
 }
 const goBack = () => { if (past.length) go(...past.pop(), false); };
 const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(state.d); else if (state.d) go(null, null, null); };
 const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
 $("home").onclick = () => go(null, null, null);
 $("reportBtn").onclick = () => openReport();
+/* when map and panel are side by side, the panel takes the map card's height and scrolls,
+   so neither column leaves a blank area under it */
+function fitSide(){
+  const side = $("side"), map = $("mapcard"), sideBySide = getComputedStyle(document.querySelector("main")).gridTemplateColumns.split(" ").length > 1;
+  side.classList.toggle("fit", sideBySide);
+  side.style.maxHeight = sideBySide ? map.offsetHeight + "px" : "";
+}
+new ResizeObserver(fitSide).observe($("mapcard"));
+addEventListener("resize", fitSide);
 $("pnoteMore").onclick = () => {
   const open = $("pnote").classList.toggle("open");
   $("pnoteMore").setAttribute("aria-expanded", open);
