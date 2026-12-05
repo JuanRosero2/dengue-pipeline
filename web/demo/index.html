@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:light;
   --bg:#F5F9FC; --surface:#fff; --ink:#102A43; --muted:#52677A; --line:#D6E4EE; --accent:#0B5CAD; --green:#1B7F5A;
-  --s1:#E4F4EA; --s2:#AEDFC2; --s3:#57B6A9; --s4:#1F7FAE; --s5:#0A3F78; --none:#E8F1F6; --sel:#7FCFA0; --host:#A9CDF2; --reach:#F6C9A0;
+  --s1:#E4F4EA; --s2:#AEDFC2; --s3:#57B6A9; --s4:#1F7FAE; --s5:#0A3F78; --none:#E8F1F6; --sel:#7FCFA0; --host:#A9CDF2; --reach:#F6C9A0; --nodata:#F1F3F5;
   --warn-bg:#EAF6EF; --warn-ink:#14573F; --arc1:#1B7F5A; --arc2:#4CB88A; --up:#B4400F;
 }
 *{box-sizing:border-box}
@@ -48,6 +48,29 @@ svg#map{width:100%;height:600px;display:block;touch-action:none;cursor:grab}
 .hosp{cursor:pointer}
 .hosp .side{fill:#1f6fe0} .hosp .top{fill:#4b92f5} .hosp .cross{fill:#fff}
 .hosp.on .side{fill:#0b2e63} .hosp.on .top{fill:#14437f}
+.hosp.approx .side,.hosp.approx .top{fill-opacity:.45;stroke:#1f6fe0;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+.hosp:focus,.cluster:focus{outline:none} .hosp:focus .top,.cluster:focus circle{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.cluster{cursor:pointer} .cluster circle{fill:#1f6fe0;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
+.wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
+.twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
+.brandmini svg{width:28px;height:26px}
+.btn.ghost{border-color:transparent;background:transparent} .btn.ghost:hover{background:var(--none)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.period{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .period label{font-size:13px;color:var(--muted)}
+select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chip{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.chip.obs{background:#E8F1F6;color:var(--accent)} .chip.fc{background:var(--warn-bg);color:var(--warn-ink)} .chip.warn{background:#FFF3E6;color:var(--up)}
+.pnote{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:8px 0}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,42,67,.05)}
+.kpi b{display:block;font-size:24px;line-height:1.2} .kpi span{font-size:12.5px;color:var(--muted)} .kpi .lvl{font-weight:700;color:var(--ink);font-size:13px}
+.kpi.main{border-left:4px solid var(--accent)} .kpi.main b{font-size:30px}
+.up{color:var(--up)} .down{color:var(--green)}
+.ts{margin:0} .ts figcaption{font-weight:700;margin-bottom:4px} .tslegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.htable td,.htable th{font-size:13px} .st{font-weight:700} .st.ok{color:var(--green)} .st.warn{color:var(--up)}
+#pick{position:absolute;z-index:15;width:270px;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:5px 8px;font-size:13px;display:none;z-index:30}
 .topnav{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -103,33 +126,40 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 .flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 @media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;overflow:visible;width:100%} dialog pre{border:0} .options,.ask,.actions,.status,dialog .muted,dialog h2,figcaption .btn{display:none!important}}
-@media (max-width:860px){main,.search{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
+@media (max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)} .kpi.main{grid-column:1/-1}}
+@media (max-width:860px){main,.search,.twocol{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<nav class="topnav" aria-label="Accesos rápidos"><div>
-  <button class="btn" id="navHome">⌂ Inicio</button>
-  <button class="btn" data-go="mapcard">Mapa</button>
-  <button class="btn" data-go="search">Buscador</button>
-  <button class="btn" data-go="offer">Qué ofrecemos</button>
-  <button class="btn" data-go="models">Modelos</button>
+<nav class="topnav" aria-label="Navegación principal"><div>
+  <button class="brandmini" id="navHome" aria-label="DengueReady, ir al inicio"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>DengueReady</button>
+  <button class="btn ghost" data-go="summary">Resumen</button>
+  <button class="btn ghost" data-go="mapcard">Mapa y hospitales</button>
+  <button class="btn ghost" data-go="series">Predicciones</button>
+  <button class="btn ghost" data-go="climate">Clima</button>
+  <button class="btn ghost" data-go="method">Metodología</button>
+  <span class="spacer"></span>
+  <div class="period" role="group" aria-label="Periodo consultado">
+    <label for="pmonth">Periodo</label>
+    <select id="pmonth" aria-label="Mes"></select><select id="pyear" aria-label="Año"></select>
+    <span id="pchip" class="chip" aria-live="polite"></span>
+  </div>
+  <button class="btn on" id="reportBtn">Crear reporte</button>
 </div></nav>
 <header>
-  <div class="brand">
-    <svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>
-    <span>DengueReady</span>
-  </div>
   <h1>Dengue en Colombia: cuántos casos se esperan y dónde</h1>
-  <p class="muted">Para clínicas, hospitales y secretarías de salud. Elige tu hospital y mira cómo viene el dengue.</p>
-  <div class="banner">PROTOTIPO. Casos reales de SIVIGILA hasta diciembre de 2025. Los meses siguientes son estimaciones. Las cifras por hospital son de la institución que notificó el caso.</div>
+  <p class="muted">Para secretarías de salud, epidemiólogos y hospitales: casos observados y esperados por departamento, municipio y hospital. Elige el periodo arriba y el lugar en el mapa o el buscador.</p>
+  <p class="pnote small" id="pnote" aria-live="polite"></p>
   <div class="search" id="search">
     <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
     <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
     <div class="field"><label for="q3">3. Hospital o clínica</label><input id="q3" autocomplete="off" placeholder="Primero elige municipio" disabled><div class="list" id="l3"></div></div>
   </div>
 </header>
+
+<section class="wrap" id="summary" aria-live="polite"></section>
 
 <main>
   <div class="card" id="mapcard">
@@ -145,6 +175,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
     <div class="mapwrap" id="mapwrap">
       <svg id="map" role="img" aria-label="Mapa interactivo"></svg>
       <div id="view3d"></div>
+      <div id="pick" hidden></div>
       <div class="zoom"><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button><button class="btn" id="zfit" aria-label="Centrar">⤢</button><button class="btn only3d" id="rleft" aria-label="Girar a la izquierda">⟲</button><button class="btn only3d" id="rright" aria-label="Girar a la derecha">⟳</button></div>
     </div>
     <div class="legend" id="legend"></div>
@@ -152,25 +183,22 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   <aside id="side"></aside>
 </main>
 
-<section class="offer" id="offer">
-  <h2>Qué ofrecemos</h2>
-  <div class="grid4">
-    <div class="card"><h3>Anticipación</h3><p class="small muted">Casos esperados a uno y dos meses, siempre con un rango y la tendencia.</p></div>
-    <div class="card"><h3>Hasta el hospital</h3><p class="small muted">De Colombia al departamento, al municipio y a cada hospital, con los municipios de donde vienen sus casos.</p></div>
-    <div class="card"><h3>Búsqueda en 3 pasos</h3><p class="small muted">Departamento, municipio y hospital, sin necesidad de usar el mapa.</p></div>
-    <div class="card"><h3>Reporte en un clic</h3><p class="small muted">Elige los datos, pide las gráficas con tus palabras y descarga el PDF.</p></div>
-  </div>
-  <div class="card" id="models" style="margin-top:10px">
-    <h3>Qué tan bien funciona (probado de 2022 a 2025, 1.080 municipios)</h3>
-    <table>
-      <tr><th>Error medio en casos por municipio y mes</th><th>1 mes</th><th>2 meses</th></tr>
-      <tr><td>Repetir el último mes (referencia)</td><td>4,62</td><td>7,10</td></tr>
-      <tr><td>Mediana histórica</td><td>9,94</td><td>9,94</td></tr>
-      <tr><td>Poisson</td><td>4,58</td><td><b>6,34</b></td></tr>
-      <tr><td>LightGBM</td><td>4,70</td><td>6,80</td></tr>
-      <tr><td>Stacking (combina los modelos)</td><td><b>4,44</b></td><td>6,59</td></tr>
-    </table>
-    <div id="quality" class="small" style="margin-top:8px"></div>
+<section class="wrap twocol" id="series">
+  <div class="card" id="seriesCard"></div>
+  <div class="card" id="horizonCard"></div>
+</section>
+<section class="wrap" id="climate"><div class="card" id="climateCard"></div></section>
+
+<section class="wrap" id="method">
+  <div class="card">
+    <h2>Metodología y fuentes</h2>
+    <div class="grid4">
+      <div><h3>Datos observados</h3><p class="small muted">2016-2025: casos reales por municipio y mes de inicio de síntomas (microdatos SIVIGILA del INS). 2026: boletines semanales del INS, solo por departamento y distrito.</p></div>
+      <div><h3>Pronóstico</h3><p class="small muted">Por departamento y distrito. Para cada horizonte se elige el mejor entre Poisson, LightGBM, su ensamble (con y sin clima) y Chronos-2, frente a cuatro líneas base, en dos evaluaciones cronológicas. Cada municipio recibe su parte histórica.</p></div>
+      <div><h3>Hospitales</h3><p class="small muted">Pacientes por sede = casos esperados de cada municipio × la parte de sus hospitalizados que atendió (2023-2025), o por distancia y camas. Los pesos suman 1.</p></div>
+      <div><h3>Ubicaciones</h3><p class="small muted">REPS (corte 2023). Las sedes sin dirección geocodificada se buscaron en OpenStreetMap y solo se aceptaron dentro de su municipio; el resto se marca como ubicación aproximada.</p></div>
+    </div>
+    <p class="small muted" style="margin-top:10px">Detalle completo, métricas por horizonte y limitaciones: <code>docs/evaluacion_modelos.md</code> y <code>docs/diccionario_de_datos.md</code> del repositorio. Fuentes: INS (SIVIGILA y Boletín Epidemiológico Semanal), DANE (DIVIPOLA, MGN 2025, población), Ministerio de Salud (REPS vía SISPRO), Open-Meteo y © colaboradores de OpenStreetMap (ODbL).</p>
   </div>
 </section>
 
@@ -192,6 +220,8 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <script src="geo.js"></script>
 <script src="data.js"></script>
 <script src="catchment.js"></script>
+<script src="forecast.js"></script>
+<script src="period.js"></script>
 <script src="news.js"></script>
 <script src="report.js"></script>
 <script src="charts.js"></script>
@@ -202,7 +232,7 @@ const NS = "http://www.w3.org/2000/svg";
 const fmt = n => Math.round(n).toLocaleString("es-CO");
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const MONTHS = DATA.months.map(m => Report.monthName(m).replace(/^./, c => c.toUpperCase()));
+document.head.insertAdjacentHTML("beforeend", `<style>${Period.CHART_CSS}</style>`);
 
 /* ---------- real aggregated data (data.js) joined to the map ---------- */
 function bounds(rings){
@@ -216,7 +246,7 @@ for (const d of DEPTS){
   d.m.sort((a, b) => a.n.localeCompare(b.n, "es"));
   for (const m of d.m){
     const t = DATA.towns[m.c];
-    Object.assign(m, {dept:d, h:[], next:t ? t.next : [0, 0], trend:t ? t.trend : "pocos"});
+    Object.assign(m, {dept:d, h:[], v:null, trend:t ? t.trend : "pocos"});
     TOWNS.set(m.c, m);
   }
 }
@@ -228,37 +258,29 @@ const NOTIFIED = new Set(DATA.hospitals.map(h => h.id));
 for (const [id, s] of Object.entries(REACH.sites)){
   const town = TOWNS.get(s.t);
   if (NOTIFIED.has(id) || !town) continue;
-  DATA.hospitals.push({id, n:s.n, town:s.t, p:s.p || town.p, beds:s.b, quiet:true});
+  DATA.hospitals.push({id, n:s.n, town:s.t, p:town.p, beds:s.b, quiet:true, unused:s.r === 0});
 }
 for (const h of DATA.hospitals){
   const town = TOWNS.get(h.town);
   if (!town) continue;
   h.at = town;
   town.h.push(h);
+  /* one source of coordinates for the map: gold.health_facilities, with the OpenStreetMap
+     geocoding. approx = the point is the town's reference point, not the site's address */
+  const place = REACH.places?.[h.id];
+  if (place){
+    h.p = place[0] == null ? town.p : [place[0], place[1]];
+    h.approx = place[2] === 1;
+  }
 }
 const HOSP_BY_ID = new Map(DATA.hospitals.map(h => [h.id, h]));
-/* expected cases per hospital = Σ expected cases of each town × share of the town's patients
-   the hospital receives. Weights add up to 1 per town, so hospitals add up to their towns. */
-if (Object.keys(REACH.split).length){
-  const main = new Map();  /* the town that sends each hospital most of its expected cases */
-  for (const h of DATA.hospitals) h.next = [0, 0];
-  for (const [code, s] of Object.entries(REACH.split)){
-    const town = TOWNS.get(code);
-    if (!town) continue;
-    for (const [id, w] of s.w){
-      const h = HOSP_BY_ID.get(id);
-      if (!h) continue;
-      h.next = h.next.map((v, i) => v + town.next[i] * w);
-      if (!main.has(id) || town.next[0] * w > main.get(id)[1]) main.set(id, [town, town.next[0] * w]);
-    }
-  }
-  /* the trend compares with recent observed cases, which only data.js has per hospital; for
-     sites added above, use the trend of the town that sends them most patients */
-  for (const h of DATA.hospitals){
-    if (Math.max(...h.next) < 5) h.trend = "pocos";
-    else if (h.quiet || h.trend === "pocos") h.trend = main.has(h.id) ? main.get(h.id)[0].trend : "pocos";
-  }
+/* every level's value for the selected month (period.js); null = no data, never 0 */
+function refreshValues(){
+  for (const d of DEPTS) d.v = Period.dept(d.c);
+  for (const m of TOWNS.values()) m.v = Period.muni(m.c);
+  for (const h of DATA.hospitals) h.v = Period.hospital(h);
 }
+refreshValues();
 const townName = code => TOWNS.has(code) ? `${TOWNS.get(code).n} (${TOWNS.get(code).dept.n})` : "Municipio sin identificar";
 const siteName = id => HOSP_BY_ID.get(id)?.n || REACH.sites[id]?.n || "Sede " + id;
 const METHOD = {r:"Según pacientes registrados", e:"Estimado por distancia y camas"};
@@ -269,11 +291,10 @@ const SERVED = [...TOWNS.values()].filter(m => m.h.length);
 for (const d of DEPTS){
   const withH = d.m.filter(m => m.h.length), near = withH.length ? withH : SERVED;
   for (const m of d.m){
-    m.h.sort((a, b) => b.next[0] - a.next[0]);
+    m.h.sort((a, b) => (b.beds || 0) - (a.beds || 0));
     const host = m.h.length ? m : near.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
     m.refer = host.h;
   }
-  d.next = [0, 1].map(i => d.m.reduce((s, m) => s + m.next[i], 0));
   d.hosp = d.m.flatMap(m => m.h);
 }
 
@@ -292,10 +313,16 @@ function el(tag, attrs, parent){
 }
 const level = v => v < 0.2 ? 1 : v < 0.4 ? 2 : v < 0.6 ? 3 : v < 0.8 ? 4 : 5;
 const LEVEL_NAMES = ["Muy bajo","Bajo","Medio","Alto","Muy alto"];
+/* quintiles of the visible items; "menos de 5" (-1) counts as 1; no data -> 0 (grey) */
+const num1 = v => v < 0 ? 1 : v;
 function colorer(items){
-  const sorted = items.map(i => i.next[0]).sort((a, b) => a - b);
-  return item => level(sorted.filter(v => v < item.next[0]).length / Math.max(1, sorted.length));
+  const sorted = items.map(i => i.v).filter(v => v != null).map(num1).sort((a, b) => a - b);
+  return item => item.v == null ? 0 : level(sorted.filter(v => v < num1(item.v)).length / Math.max(1, sorted.length));
 }
+const fillOf = c => c ? `var(--s${c})` : "var(--nodata)";
+const isFc = () => Period.kind(Period.get()) === "fc";
+const noun = () => isFc() ? "casos esperados" : "casos";
+const valueText = v => v == null ? "sin dato para este periodo" : `${Period.number(v)} ${noun()}`;
 function frame(rings){
   const [x0, y0, x1, y1] = bounds(rings);
   const w = x1 - x0, h = y1 - y0, pad = Math.max(w, h) * 0.04;
@@ -315,6 +342,7 @@ function hover(node, text){
 }
 let labels = [];
 function placeLabels(){
+  drawMarkers();
   svg.querySelectorAll(".lbl").forEach(n => n.remove());
   const rect = svg.getBoundingClientRect();
   if (!rect.width) return;
@@ -331,6 +359,82 @@ function placeLabels(){
   }
 }
 function applyView(){ svg.setAttribute("viewBox", view.join(" ")); placeLabels(); }
+
+/* ---------- hospital markers ----------
+   Drawn in screen pixels on every zoom and pan, so they separate as the person zooms in.
+   Markers closer than GROUP_PX merge into a numbered group: a click zooms into it, or lists
+   its sites when they share the same point (several sites in one building). */
+let markers = [];
+const MARK_PX = 20, GROUP_PX = 24;
+/* a box around the sites, never smaller than about 2 km, inside the town's own box */
+function padded(points){
+  const b = bounds([points]), pad = Math.max((b[2] - b[0]) * 0.15, (b[3] - b[1]) * 0.15, 0.01);
+  return [[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]];
+}
+function zoomTo(b){
+  const pad = Math.max(b[2] - b[0], b[3] - b[1]) * 0.3 + 1e-4;
+  const w = Math.max(b[2] - b[0] + 2 * pad, fit[2] / 40), hgt = Math.max(b[3] - b[1] + 2 * pad, fit[3] / 40);
+  view = [(b[0] + b[2]) / 2 - w / 2, (b[1] + b[3]) / 2 - hgt / 2, w, hgt];
+  applyView();
+}
+function pickList(e, items){
+  const box = $("pick");
+  box.innerHTML = `<p class="small muted">${items.length} sedes en el mismo punto. Elige una:</p>`;
+  for (const it of items.slice().sort((a, b) => a.n.localeCompare(b.n, "es"))){
+    const b = document.createElement("button");
+    b.className = "row";
+    b.innerHTML = `<span>${esc(it.n)}</span><strong>${it.beds} camas</strong>`;
+    b.onclick = () => { box.hidden = true; pickHospital(it); };
+    box.appendChild(b);
+  }
+  const r = $("mapwrap").getBoundingClientRect();
+  box.style.left = Math.min(e.clientX - r.left, r.width - 280) + "px";
+  box.style.top = (e.clientY - r.top + 10) + "px";
+  box.hidden = false;
+}
+function drawMarkers(){
+  svg.querySelectorAll(".mk").forEach(n => n.remove());
+  if (!markers.length || state.mode === "3d") return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const scale = Math.min(rect.width / view[2], rect.height / view[3]), unit = MARK_PX / scale;
+  const groups = [];
+  /* bigger sites first, so a group sits on its main hospital */
+  for (const mk of markers.slice().sort((a, b) => b.selected - a.selected || (b.h.beds || 0) - (a.h.beds || 0))){
+    const [x, y] = px(mk.h.p);
+    const g = groups.find(g => Math.hypot(g.x - x, g.y - y) * scale < GROUP_PX);
+    if (g) g.items.push(mk); else groups.push({x, y, items:[mk]});
+  }
+  const layer = el("g", {class:"mk"});
+  for (const g of groups){
+    if (g.items.length === 1){
+      const {h, selected, tip} = g.items[0];
+      const n = cylinder(g.x, g.y, unit * (h.beds >= 100 ? 1.2 : 1), selected);
+      layer.appendChild(n);
+      if (h.approx) n.classList.add("approx");
+      n.setAttribute("tabindex", "0");
+      n.setAttribute("aria-label", h.n);
+      n.addEventListener("click", () => { if (!moved) pickHospital(h); });
+      n.addEventListener("keydown", e => { if (e.key === "Enter") pickHospital(h); });
+      hover(n, tip + (h.approx ? " · ubicación aproximada (centro del municipio)" : ""));
+      continue;
+    }
+    const c = el("g", {class:"cluster" + (g.items.some(m => m.selected) ? " on" : ""), tabindex:"0"}, layer);
+    el("circle", {cx:g.x, cy:g.y, r:unit * 0.8}, c);
+    el("text", {x:g.x, y:g.y + unit * 0.27, "font-size":unit * 0.75}, c).textContent = g.items.length;
+    const names = g.items.map(m => m.h.n);
+    hover(c, `${names.length} sedes: ${names.slice(0, 4).join("; ")}${names.length > 4 ? "…" : ""}`);
+    const open = e => {
+      const pts = g.items.map(m => px(m.h.p)), b = bounds([pts]);
+      /* the same building, or as close as the map can zoom: list them */
+      if (Math.max(b[2] - b[0], b[3] - b[1]) * scale < 2 || view[2] <= fit[2] / 39) pickList(e, g.items.map(m => m.h));
+      else zoomTo(b);
+    };
+    c.addEventListener("click", e => { if (!moved) open(e); });
+    c.addEventListener("keydown", e => { if (e.key === "Enter") open(e); });
+    c.setAttribute("aria-label", `${names.length} sedes; Enter para acercar o elegir`);
+  }
+}
 function zoom(factor, cx, cy){
   cx = cx ?? view[0] + view[2]/2; cy = cy ?? view[1] + view[3]/2;
   const w = Math.min(fit[2] * 1.5, Math.max(fit[2] / 40, view[2] * factor)), f = w / view[2];
@@ -340,7 +444,7 @@ function zoom(factor, cx, cy){
 const toSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
 svg.addEventListener("wheel", e => { e.preventDefault(); const p = toSvg(e); zoom(e.deltaY < 0 ? 0.8 : 1.25, p.x, p.y); }, {passive:false});
 let drag = null, moved = false;
-svg.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, v:view.slice()}; moved = false; });
+svg.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, v:view.slice()}; moved = false; $("pick").hidden = true; });
 addEventListener("pointermove", e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -359,9 +463,9 @@ addEventListener("resize", placeLabels);
 function drawAreas(items, onPick, noun){
   const color = colorer(items);
   for (const it of items){
-    const n = el("path", {d:path(it.r), class:"area", fill:`var(--s${color(it)})`});
+    const n = el("path", {d:path(it.r), class:"area", fill:fillOf(color(it))});
     n.addEventListener("click", () => { if (!moved) onPick(it); });
-    hover(n, `${it.n}: ${fmt(it.next[0])} casos esperados (${noun})`);
+    hover(n, `${it.n}: ${valueText(it.v)}`);
   }
   labels = items.slice().sort((a, b) => area(b) - area(a)).map(i => ({p:i.p, text:i.n}));
 }
@@ -385,11 +489,11 @@ const swatch = (color, text) => `<span><i style="background:var(${color})"></i>$
 function levelRanges(items){
   const color = colorer(items);
   return LEVEL_NAMES.map((name, i) => {
-    const v = items.filter(x => color(x) === i + 1).map(x => Math.round(x.next[0]));
+    const v = items.filter(x => color(x) === i + 1).map(x => Math.round(num1(x.v)));
     if (!v.length) return "";
-    const lo = Math.min(...v), hi = Math.max(...v);
-    return swatch("--s" + (i + 1), `${name}: ${lo === hi ? fmt(lo) : fmt(lo) + " a " + fmt(hi)}`);
-  }).join("");
+    const lo = Math.min(...v), hi = Math.max(...v), t = x => x < 5 ? "menos de 5" : fmt(x);
+    return swatch("--s" + (i + 1), `${name}: ${lo === hi ? t(lo) : t(lo) + " a " + t(hi)}`);
+  }).join("") + (items.some(x => x.v == null) ? swatch("--nodata", "Sin dato para este periodo") : "");
 }
 function referLabels(town, host){
   const up = town.p[1] >= host.p[1] ? -1 : 1;   /* the northern one is labelled above */
@@ -407,7 +511,8 @@ function drawLegend(){
       swatch("--none", "Municipio del hospital, fuera del área") + hospitals;
   } else if (!m){
     const items = d ? d.m : DEPTS, noun = d ? "municipios" : "departamentos";
-    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> casos de dengue esperados en ${MONTHS[0]}, comparando los ${noun} que ves. Entre más oscuro, más casos (número total, no por habitante).</p>` + levelRanges(items);
+    const what = isFc() ? "casos de dengue esperados" : "casos de dengue";
+    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> ${what} en ${Period.name(Period.get())}, comparando los ${noun} que ves. Entre más oscuro, más casos (número total, no por habitante).</p>` + levelRanges(items);
   } else if (m.h.length){
     $("legend").innerHTML = "<p><b>Qué significan los colores:</b></p>" + swatch("--none", "Municipio seleccionado") + hospitals;
   } else {
@@ -433,8 +538,7 @@ function drawReach(h){
       `${it.n}: ${v == null ? "menos de 5 pacientes" : pct(v) + " de sus pacientes"}`;
     hover(n, text);
   }
-  const [x, y] = px(h.p);
-  cylinder(x, y, Math.max(fit[2], fit[3]) / 45 * (h.beds >= 100 ? 1.25 : 1), true);
+  markers = [{h, selected:true, tip:h.n}];
   labels = [{p:h.p, text:h.n, dy:-24}].concat(towns.map(t => ({p:t.p, text:t.n})));
 }
 /* the town's department, plus the hospital's department when it is a different one */
@@ -442,6 +546,8 @@ const around =(d, host) => host.dept === d ? d.m : d.m.concat(host.dept.m);
 function drawMap(){
   if (state.mode === "3d") return draw3D();
   svg.replaceChildren();
+  markers = [];
+  $("pick").hidden = true;
   const {d, m, h} = state;
   if (!d){
     frame(DEPTS.flatMap(x => x.r));
@@ -467,15 +573,11 @@ function drawMap(){
       const [ax, ay] = px(m.p), [bx, by] = px(list[0].p);
       el("line", {x1:ax, y1:ay, x2:bx, y2:by, class:"link"});
     } else {
-      frame(m.r.concat([list.map(it => it.p)].filter(x => x.length)));
+      /* frame the sites (the urban area), not the whole rural polygon; zoom out to see it */
+      frame(list.length > 1 ? [padded(list.map(it => it.p))] : m.r.concat([list.map(it => it.p)].filter(x => x.length)));
       el("path", {d:path(m.r), class:"area", fill:"var(--none)"});
     }
-    const size = Math.max(fit[2], fit[3]) / (host ? 60 : 55) / Math.max(1, Math.sqrt(list.length / 8));
-    for (const it of list){
-      const [x, y] = px(it.p), n = cylinder(x, y, size * (it.beds >= 100 ? 1.25 : 1), h === it);
-      n.addEventListener("click", () => { if (!moved) pickHospital(it); });
-      hover(n, `${it.n}: ${fmt(it.next[0])} casos esperados`);
-    }
+    markers = list.map(it => ({h:it, selected:h === it, tip:it.unused && isFc() ? `${it.n}: sin pacientes con dengue registrados (${REACH.period})` : `${it.n}: ${valueText(it.v)}`}));
     /* only the two towns that matter are named; the rest show their name on hover */
     labels = host ? referLabels(m, host) : [{p:m.p, text:m.n}];
   }
@@ -491,7 +593,7 @@ function draw3D(){
   if (!m){
     const items = d ? d.m : DEPTS, color = colorer(items), noun = d ? "municipio" : "departamento";
     spec.areas = items.map(it => ({rings:it.r, p:it.p, label:it.n, height:color(it), color:cssColor("--s" + color(it)),
-      tip:`${it.n}: ${fmt(it.next[0])} casos esperados (${noun})`, pick:() => d ? pickTown(it) : pickDept(it)}));
+      tip:`${it.n}: ${valueText(it.v)}`, pick:() => d ? pickTown(it) : pickDept(it)}));
     spec.frame = bounds(items.flatMap(x => x.r));
   } else {
     const host = m.h.length || !m.refer.length ? null : m.refer[0].at;
@@ -512,7 +614,7 @@ function draw3D(){
     }
     const size = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]) / (host ? 70 : 38) / Math.max(1, Math.sqrt(m.refer.length / 8));
     spec.hospitals = m.refer.map(it => ({p:it.p, reach:0, size:size * (it.beds >= 100 ? 1.2 : 0.95), selected:h === it,
-      tip:`${it.n}: ${fmt(it.next[0])} casos esperados`, pick:() => pickHospital(it)}));
+      tip:`${it.n}: ${valueText(it.v)}`, pick:() => pickHospital(it)}));
   }
   Map3D.show(spec);
   drawLegend();
@@ -533,16 +635,15 @@ function setMode(mode){
 
 /* ---------- side panel ---------- */
 const few = v => v < 0 || v < 5 ? "menos de 5" : fmt(v);
-const tiles = next => `<div class="tiles">${next.map((v, i) => `<div class="card tile"><span class="small muted">${MONTHS[i]}</span><b>${few(v)}</b><span class="small muted">casos esperados<br>${v < 5 ? "&nbsp;" : Report.range(v, i)}</span></div>`).join("")}</div>`;
-const trendCard = t => `<div class="card trend ${t}"><span class="small muted">Tendencia para los próximos dos meses</span><b>${Report.TREND[t][0]} ${Report.TREND[t][1]}</b></div>`;
+
 function ranking(title, items, onPick){
   const box = document.createElement("div");
   box.className = "card";
   box.innerHTML = `<h3>${title}</h3>`;
-  for (const it of items.slice().sort((a, b) => b.next[0] - a.next[0]).slice(0, 5)){
+  for (const it of items.slice().sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || a.n.localeCompare(b.n, "es")).slice(0, 5)){
     const b = document.createElement("button");
     b.className = "row";
-    b.innerHTML = `<span>${esc(it.n)}</span><strong>${few(it.next[0])}</strong>`;
+    b.innerHTML = `<span>${esc(it.n)}</span><strong>${Period.number(it.v)}</strong>`;
     b.onclick = () => onPick(it);
     box.appendChild(b);
   }
@@ -577,20 +678,22 @@ function hospitalPanel(h, add, side){
   const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
   add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span></div>`);
-  add(trendCard(h.trend));
-  add(tiles(h.next));
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
-    add(`<div class="card"><p class="small muted">Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.</p></div>`);
+    add(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
     add(reachCard(h));
     return;
   }
   add(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
   add(reachCard(h));
   const button = document.createElement("button");
-  button.className = "btn primary"; button.textContent = "Crear reporte";
-  button.onclick = () => Report.open(h, townName);
+  button.className = "btn primary"; button.textContent = "Reporte del hospital";
+  button.onclick = openReport;
   side.appendChild(button);
+  const assistant = document.createElement("button");
+  assistant.className = "btn"; assistant.textContent = "Asistente con gráficas (IA local)";
+  assistant.onclick = () => Report.open(h, townName);
+  side.appendChild(assistant);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
   add(`<details class="card"><summary>Ver más detalle</summary>
     <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
@@ -645,19 +748,15 @@ function drawSide(){
   } else if (m){
     const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas en este departamento.";
     add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
-    add(trendCard(m.trend));
-    add(tiles(m.next));
     add(splitCard(m));
     if (m.refer.length) side.appendChild(ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital));
   } else if (d){
     add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
-    add(tiles(d.next).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
-    side.appendChild(ranking("Municipios con más casos esperados", d.m, pickTown));
-    if (d.hosp.length) side.appendChild(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
+    side.appendChild(ranking(`Municipios con más ${noun()}`, d.m, pickTown));
+    if (d.hosp.length && isFc()) side.appendChild(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
   } else {
     add(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
-    add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
-    side.appendChild(ranking("Departamentos con más casos esperados", DEPTS, pickDept));
+    side.appendChild(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
   }
   addNews(side);
 }
@@ -676,6 +775,172 @@ function drawCrumbs(){
   });
 }
 
+/* ---------- summary, chart, horizons, climate and reports: the same values as the map ---------- */
+const prevYear = ym => `${+ym.slice(0, 4) - 1}${ym.slice(4)}`;
+const ALL_TOWNS = [...TOWNS.values()];
+const sumPop = towns => towns.reduce((s, m) => s + (Period.population(m.c) || 0), 0);
+const per100k = (v, pop) => v == null || v < 0 || !pop ? null : v * 1e5 / pop;
+const dec = v => v == null ? "–" : v.toLocaleString("es-CO", {maximumFractionDigits:1});
+const change = (v, prev) => v == null || prev == null || prev <= 0 || v < 0 ? null : v / prev - 1;
+const signed = c => c == null ? "–" : `${c > 0 ? "+" : ""}${Math.round(c * 100)} %`;
+/* expected hospitalizations: each town's expected cases × its 2023-2025 hospitalization rate */
+function hospitalizations(towns, ym = Period.get()){
+  if (Period.kind(ym) !== "fc") return null;
+  let total = 0, any = false;
+  for (const m of towns){
+    const v = Period.muni(m.c, ym), r = Period.hospitalizationRate(m.c);
+    if (v != null && r != null){ total += v * r; any = true; }
+  }
+  return any ? total : null;
+}
+function hospitalHospitalizations(h, ym = Period.get()){
+  if (Period.kind(ym) !== "fc") return null;
+  let total = 0;
+  for (const [code, s] of Object.entries(REACH.split)){
+    const w = s.w.find(([id]) => id === h.id)?.[1];
+    const v = w ? Period.muni(code, ym) : null, r = Period.hospitalizationRate(code);
+    if (v != null && r != null) total += v * w * r;
+  }
+  return total;
+}
+function scope(){
+  const {d, m, h} = state;
+  if (h) return {kind:"hospital", name:h.n, place:`${h.at.n}, ${h.at.dept.n}`, get:ym => Period.hospital(h, ym), towns:[], sites:[h]};
+  if (m) return {kind:"municipio", name:m.n, place:m.dept.n, get:ym => Period.muni(m.c, ym), towns:[m], sites:m.h};
+  if (d) return {kind:"departamento", name:d.n, place:"Colombia", get:ym => Period.dept(d.c, ym), towns:d.m, sites:d.hosp};
+  return {kind:"país", name:"Colombia", place:"", get:ym => Period.nation(ym), towns:ALL_TOWNS, sites:DATA.hospitals};
+}
+function drawViews(){ drawSummary(); drawSeries(); drawClimate(); }
+function drawSummary(){
+  const sc = scope(), ym = Period.get(), v = sc.get(ym), prev = sc.get(prevYear(ym)), c = change(v, prev);
+  const r = isFc() ? Period.range(v, ym) : null, beds = sc.sites.reduce((s, x) => s + (x.beds || 0), 0);
+  const kpi = (inner, text, cls = "") => `<div class="kpi ${cls}">${inner}<span>${text}</span></div>`;
+  let third, fourth;
+  if (sc.kind === "hospital"){
+    const a = REACH.areas[state.h.id], hh = hospitalHospitalizations(state.h, ym);
+    third = kpi(`<b>${a ? `${a.t.length} ${a.t.length === 1 ? "municipio" : "municipios"}` : "–"}</b>`, a ? `en su área (${METHOD[a.m].toLowerCase()})` : "sin área: pocos pacientes registrados");
+    fourth = kpi(`<b>${hh == null ? "–" : Period.number(hh)}</b>`, isFc() ? "hospitalizaciones estimadas" : "hospitalizaciones: solo en meses de pronóstico");
+  } else {
+    third = kpi(`<b>${dec(per100k(v, sumPop(sc.towns)))}</b>`, "casos por 100.000 hab. (población 2025)");
+    const hz = hospitalizations(sc.towns, ym);
+    fourth = kpi(`<b>${hz == null ? "–" : Period.number(hz)}</b>`, isFc() ? "hospitalizaciones estimadas (tasa 2023-2025)" : "hospitalizaciones: solo en meses de pronóstico");
+  }
+  $("summary").innerHTML = `<div class="kpis">` +
+    kpi(`<span class="lvl">${esc(sc.name)} · ${Period.Name(ym)}</span><b>${Period.number(v)}</b>`,
+      v == null ? (sc.kind === "hospital" ? "sin dato por hospital para este mes" : "sin dato para este nivel y mes") : `${noun()}${r ? ` · entre ${Period.number(r[0])} y ${Period.number(r[1])} (80 %)` : ""}`, "main") +
+    kpi(`<b class="${c == null ? "" : c > 0 ? "up" : "down"}">${signed(c)}</b>`, `frente a ${Period.name(prevYear(ym))}${prev == null ? " (sin dato)" : `: ${Period.number(prev)}`}`) +
+    third + fourth +
+    kpi(`<b>${fmt(sc.sites.length)} · ${fmt(beds)}</b>`, sc.kind === "hospital" ? "sede · camas instaladas (REPS)" : "sedes con camas · camas instaladas (REPS)") +
+    `</div>`;
+}
+function drawSeries(){
+  const sc = scope();
+  const where = sc.kind === "municipio" || sc.kind === "hospital"
+    ? "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025."
+    : "2016-2025: microdatos SIVIGILA por inicio de síntomas. 2026: boletines del INS (casos notificados).";
+  $("seriesCard").innerHTML = `<h2>Predicciones: ${esc(sc.name)}</h2>` +
+    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;
+  const rows = Period.F.forecastMonths.map(ym => {
+    const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
+    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td>${Period.modelName(i.model)}</td>` +
+      `<td class="st ${i.status === "disponible" ? "ok" : "warn"}">${i.status}</td>` +
+      `<td>${Period.pct(i.wape_a)} <span class="muted">(${Period.pct(i.baseline_wape_a)})</span></td>` +
+      `<td>${Period.pct(i.wape_b)} <span class="muted">(${base})</span></td><td>${Period.pct(i.coverage_b)}</td></tr>`;
+  }).join("");
+  $("horizonCard").innerHTML = `<h2>Qué tan confiable es cada mes</h2>
+    <table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small muted" style="margin-top:8px">Error (WAPE) por departamento y distrito del modelo elegido para cada mes y, entre paréntesis, de la mejor línea base. <b>Disponible</b>: supera a la línea base en las dos evaluaciones y erra menos del 50 %. <b>Con advertencia</b>: solo da el orden de magnitud. Repartir a municipios añade error (${Period.pct(Period.F.shareError)} en 2025 aun conociendo el total real). Se compararon Poisson, LightGBM, su ensamble (con y sin clima), Chronos-2, persistencia, promedio móvil y dos referencias estacionales.</p>`;
+}
+function drawClimate(){
+  const {m, h} = state, town = h ? h.at : m, c = town && Period.F.climate[town.c];
+  const count = Object.keys(Period.F.climate).length;
+  const base = `El clima observado (Open-Meteo) existe para ${count} municipios prioritarios, de 2016 a 2025. El pronóstico de 2027 no usa clima: no hay clima de 2026 por departamento.`;
+  if (!c){
+    $("climateCard").innerHTML = `<h2>Clima</h2><p class="small muted">${town ? `No hay serie de clima para ${esc(town.n)}.` : "Elige un municipio para ver su lluvia y temperatura."} ${base}</p>`;
+    return;
+  }
+  const months = Period.F.timeline.filter(ym => ym <= Period.F.microdataUntil).slice(-36), start = Period.F.timeline.indexOf(months[0]);
+  const rain = c.r.slice(start, start + 36), temp = c.t.slice(start, start + 36);
+  const W = 1100, H = 190, L = 44, R = 44, T = 10, B = 30, n = months.length, bw = (W - L - R) / n;
+  const rmax = Math.max(...rain.filter(v => v != null), 1), tv = temp.filter(v => v != null), tmin = Math.min(...tv) - 1, tmax = Math.max(...tv) + 1;
+  const yr = v => T + (H - T - B) * (1 - v / rmax), yt = v => T + (H - T - B) * (1 - (v - tmin) / (tmax - tmin));
+  const bars = rain.map((v, i) => v == null ? "" : `<rect x="${L + i * bw + 2}" y="${yr(v)}" width="${bw - 4}" height="${H - B - yr(v)}" fill="#4B92F5" opacity=".55"><title>${Period.Name(months[i])}: ${dec(v)} mm</title></rect>`).join("");
+  const line = temp.map((v, i) => v == null ? "" : `${i ? "L" : "M"}${L + i * bw + bw / 2} ${yt(v)}`).join("");
+  const xt = months.map((ym, i) => ym.endsWith("-01") ? `<text class="ax" x="${L + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle">${Period.short(ym)}</text>` : "").join("");
+  $("climateCard").innerHTML = `<h2>Clima observado: ${esc(town.n)}</h2>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Lluvia y temperatura mensuales">${bars}<path d="${line}" fill="none" stroke="#B4400F" stroke-width="2.2"/>
+    <text class="ax" x="${L - 6}" y="${yr(rmax) + 8}" text-anchor="end">${fmt(rmax)} mm</text><text class="ax" x="${W - R + 6}" y="${yt(tmax - 1) + 4}">${dec(tmax - 1)} °C</text><text class="ax" x="${W - R + 6}" y="${yt(tmin + 1) + 4}">${dec(tmin + 1)} °C</text>${xt}</svg>
+    <div class="tslegend small muted"><span><i class="k" style="border-top:10px solid rgba(75,146,245,.55);vertical-align:-1px"></i>Lluvia del mes (mm)</span><span><i class="k" style="border-color:#B4400F"></i>Temperatura media (°C)</span></div>
+    <p class="small muted">${base} En Colombia, la temperatura se asocia con más dengue 0 a 2 meses después y la lluvia 2 a 3 meses después; en nuestra evaluación el clima mejoró el error mensual municipal solo entre 0,7 y 3,3 puntos.</p>`;
+}
+
+/* ---------- reports for Colombia, department, municipality and hospital ---------- */
+function openReport(){
+  const {d, m, h} = state, ym = Period.get(), sc = scope(), fc = isFc(), v = sc.get(ym), prev = sc.get(prevYear(ym));
+  const c = change(v, prev), r = fc ? Period.range(v, ym) : null, info = Period.info(ym);
+  const summary = [`${Period.Name(ym)}: ${Period.number(v)} ${noun()} en ${sc.name}${r ? ` (rango del 80 %: ${Period.number(r[0])} a ${Period.number(r[1])})` : ""}.`];
+  if (v == null) summary.push(sc.kind === "hospital" || sc.kind === "municipio" ? "No hay dato por municipio ni por hospital para este mes: en 2026 solo hay boletines por departamento y distrito." : "No hay dato para este mes.");
+  if (c != null) summary.push(`Frente a ${Period.name(prevYear(ym))} (${Period.number(prev)}): ${signed(c)}.`);
+  if (fc) summary.push(`Pronóstico a ${info.h} ${info.h === 1 ? "mes" : "meses"} (${info.status}): error histórico de ${Period.pct(info.wape_a)} en 2024-2025 y ${Period.pct(info.wape_b)} en 2026.`);
+  const tables = [], sections = [];
+  const rowsOf = (items, extra) => items.map(it => [it, it.v]).sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)).map(([it, val]) => extra(it, val));
+  const numOrNull = x => x == null ? null : Period.number(x);
+  const bedsOf = sites => sites.reduce((s, x) => s + (x.beds || 0), 0);
+  let hosp = null, pop = null, title, fileName;
+  if (!d){
+    title = "Reporte nacional"; fileName = "Colombia"; pop = sumPop(ALL_TOWNS); hosp = hospitalizations(ALL_TOWNS, ym);
+    const list = DEPTS.map(x => ({x, inc:per100k(x.v, sumPop(x.m))}));
+    const top = list.filter(e => e.x.v != null).sort((a, b) => b.x.v - a.x.v).slice(0, 3).map(e => e.x.n);
+    const topInc = list.filter(e => e.inc != null).sort((a, b) => b.inc - a.inc).slice(0, 3).map(e => `${e.x.n} (${dec(e.inc)})`);
+    if (top.length) summary.push(`Más casos: ${top.join(", ")}. Mayor incidencia por 100.000 hab.: ${topInc.join(", ")}.`);
+    tables.push({title:"Departamentos", header:["Departamento", fc ? "Casos esperados" : "Casos", "Por 100.000 hab.", "Hospitalizaciones estimadas", "Sedes con camas", "Camas"],
+      rows:rowsOf(DEPTS, (x, val) => [x.n, numOrNull(val), dec(per100k(val, sumPop(x.m))), numOrNull(hospitalizations(x.m, ym)), x.hosp.length, bedsOf(x.hosp)]),
+      note:"Cada departamento incluye sus distritos (Cali y Buenaventura están en Valle del Cauca). No se cuentan dos veces."});
+  } else if (!m){
+    title = `Reporte departamental: ${d.n}`; fileName = d.n; pop = sumPop(d.m); hosp = hospitalizations(d.m, ym);
+    const top = d.m.filter(x => x.v != null && x.v >= 5).sort((a, b) => b.v - a.v).slice(0, 3).map(x => x.n);
+    if (top.length) summary.push(`Municipios con más ${noun()}: ${top.join(", ")}.`);
+    tables.push({title:`Municipios de ${d.n}`, header:["Municipio", fc ? "Casos esperados" : "Casos", "Por 100.000 hab.", "Hospitalizaciones estimadas", "Sedes con camas", "Camas"],
+      rows:rowsOf(d.m, (x, val) => [x.n, numOrNull(val), dec(per100k(val, Period.population(x.c))), numOrNull(hospitalizations([x], ym)), x.h.length, bedsOf(x.h)])});
+    if (fc && top.length) sections.push({title:"Preparación (orientación general)", lines:[
+      `Priorizar la revisión de la vigilancia y de la red de atención en ${top.join(", ")}, donde se espera la mayor carga.`,
+      `Para planear, considerar el extremo alto del rango (${Period.number(r?.[1])} casos en el departamento), no solo la cifra central.`,
+      "Contrastar cada mes con el boletín semanal del INS: el pronóstico se actualiza con cada nuevo corte."]});
+  } else if (!h){
+    title = `Reporte municipal: ${m.n}`; fileName = m.n; pop = Period.population(m.c); hosp = hospitalizations([m], ym);
+    const s = REACH.split[m.c];
+    if (s) tables.push({title:"Hospitales que atienden a sus pacientes", header:["Sede", "Municipio de la sede", "Parte de los pacientes", fc ? "Casos esperados atribuidos" : "Casos", "Camas", "Método"],
+      rows:s.w.slice(0, 15).map(([id, w]) => { const x = HOSP_BY_ID.get(id); return [siteName(id), x ? x.at.n : "", `${dec(100 * w)} %`, fc && m.v != null ? numOrNull(m.v * w) : null, x?.beds ?? null, METHOD[s.m]]; }),
+      note:"Parte de los pacientes hospitalizados del municipio que atendió cada sede en 2023-2025 (o estimada por distancia y camas). Los pesos suman 100 %."});
+    const climate = Period.F.climate[m.c];
+    if (climate){
+      const last = Period.F.timeline.filter(x => x <= Period.F.microdataUntil).slice(-12), i0 = Period.F.timeline.indexOf(last[0]);
+      tables.push({title:"Clima observado, últimos 12 meses con datos", header:["Mes", "Lluvia (mm)", "Temperatura media (°C)"],
+        rows:last.map((x, i) => [Period.Name(x), dec(climate.r[i0 + i]), dec(climate.t[i0 + i])])});
+    } else sections.push({title:"Clima", lines:["No hay serie de clima para este municipio (solo para 106 municipios prioritarios)."]});
+    if (fc) sections.push({title:"Planeación (orientación general)", lines:[
+      `Escenarios de demanda del municipio: bajo ${Period.number(r?.[0])}, central ${Period.number(v)} y alto ${Period.number(r?.[1])} casos.`,
+      s ? `La mayor parte de sus pacientes hospitalizados va a ${siteName(s.w[0][0])} (${dec(100 * s.w[0][1])} %).` : "Sin reparto por hospital.",
+      "La cifra municipal reparte la del departamento según 2023-2025: revisar la situación local con la secretaría de salud."]});
+  } else {
+    title = `Reporte institucional: ${h.n}`; fileName = "Institucion"; hosp = hospitalHospitalizations(h, ym);
+    const a = REACH.areas[h.id];
+    summary.push(`Sede con ${h.beds} camas instaladas en ${h.at.n} (${h.at.dept.n}). La capacidad disponible (camas libres) no está en las fuentes públicas.`);
+    sections.push({title:"Identificación y ubicación", lines:[
+      `Código de habilitación (REPS): ${h.id}.`, `Municipio: ${h.at.n}, ${h.at.dept.n}.`,
+      `Coordenadas: ${h.p[1].toFixed(5)}, ${h.p[0].toFixed(5)}${h.approx ? " (aproximadas: centro del municipio)" : ""}.`]});
+    if (a) tables.push({title:"Área de alcance", header:["Municipio", "Parte de los pacientes de la sede"],
+      rows:a.t.map(([code, share]) => [townName(code), a.m === "r" ? (share == null ? "menos de 5 pacientes" : `${dec(share)} %`) : "estimada"]),
+      note:a.m === "r" ? `Municipios de donde vino el 80 % de sus ${a.n} pacientes hospitalizados (${REACH.period}).` : "Municipios para los que es el hospital más probable por distancia y camas."});
+    if (fc) sections.push({title:"Escenarios de demanda y preparación (orientación general)", lines:[
+      `Pacientes con dengue atribuidos a la sede en ${Period.name(ym)}: bajo ${Period.number(r?.[0])}, central ${Period.number(v)}, alto ${Period.number(r?.[1])}.`,
+      `Hospitalizaciones estimadas: ${hosp == null ? "sin dato" : Period.number(hosp)} (tasa de hospitalización 2023-2025 de los municipios que atiende).`,
+      "Asignación: casos esperados de cada municipio × la parte de sus pacientes que atendió esta sede. No es una predicción clínica validada para la institución."]});
+  }
+  Period.report({title, fileName, place:sc.place, value:v, population:pop, hospitalizations:hosp,
+    chartHtml:Period.chart(sc.get, {title:"Casos por mes, observados y pronosticados"}), summary, tables, sections});
+}
+
 /* ---------- navigation ---------- */
 function go(d, m, h, remember = true){
   if (remember && (d !== state.d || m !== state.m || h !== state.h)) past.push([state.d, state.m, state.h]);
@@ -689,12 +954,13 @@ function go(d, m, h, remember = true){
   $("q3").placeholder = m ? "Escribe o elige" : "Primero elige municipio";
   $("back").disabled = !past.length;
   $("up").disabled = !d;
-  drawCrumbs(); drawMap(); drawSide();
+  drawCrumbs(); drawMap(); drawSide(); drawViews();
 }
 const goBack = () => { if (past.length) go(...past.pop(), false); };
 const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(state.d); else if (state.d) go(null, null, null); };
 const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
 $("home").onclick = () => go(null, null, null);
+$("reportBtn").onclick = () => openReport();
 $("navHome").onclick = () => { go(null, null, null); scrollTo({top:0, behavior:"smooth"}); };
 $("back").onclick = goBack;
 $("up").onclick = goUp;
@@ -744,13 +1010,9 @@ function combo(input, list, source, label, pick){
 }
 combo($("q1"), $("l1"), () => DEPTS, o => o.n, pickDept);
 combo($("q2"), $("l2"), () => state.d ? state.d.m : [], o => o.n, pickTown);
-combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => `${o.n} (${few(o.next[0])} esperados)`, pickHospital);
-for (const k of [1, 2]){
-  const q = DATA.quality[k], c = q.chosen, base = q.persistence, line = document.createElement("p");
-  line.textContent = `A ${k} mes${k > 1 ? "es" : ""}: detecta ${Report.pct(c.detected)} de los brotes (repetir el último mes: ${Report.pct(base.detected)}); ` +
-    `alertas falsas ${Report.pct(c.false_alarms)} (${Report.pct(base.false_alarms)}); el valor real cayó dentro del rango ${Report.pct(q.coverage)} de las veces.`;
-  $("quality").appendChild(line);
-}
+combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => o.n, pickHospital);
+Period.onChange(() => { refreshValues(); drawMap(); drawSide(); drawViews(); });
+Period.selector($("pyear"), $("pmonth"), $("pchip"), $("pnote"));
 go(null, null, null);
 </script>
 </body>

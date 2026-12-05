@@ -1,0 +1,467 @@
+facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_at
+050011679101,05001,sin resultado,,,,,2026-12-05
+050020436001,05002,sin resultado,,,,,2026-12-05
+050040547802,05004,sin resultado,,,,,2026-12-05
+050210509801,05021,sin resultado,,,,,2026-12-05
+050340443201,05034,ubicada,5.661034,-75.876598,"AV MEDELLIN # 48-20, ANDES, ANTIOQUIA, Colombia","Hospital San Rafael, 48-20, Avenida Medellín, Andes, Suroeste, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+050360510801,05036,sin resultado,,,,,2026-12-05
+050380153801,05038,sin resultado,,,,,2026-12-05
+050420547801,05042,sin resultado,,,,,2026-12-05
+050510232301,05051,sin resultado,,,,,2026-12-05
+050550547901,05055,ubicada,5.731151,-75.140432,"CALLE 31 # 32-14, ARGELIA, ANTIOQUIA, Colombia","Calle 31, Argelia, Oriente, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+050860550701,05086,sin resultado,,,,,2026-12-05
+050880210702,05088,sin resultado,,,,,2026-12-05
+050910457201,05091,sin resultado,,,,,2026-12-05
+050930237102,05093,sin resultado,,,,,2026-12-05
+051070231101,05107,sin resultado,,,,,2026-12-05
+051130559601,05113,sin resultado,,,,,2026-12-05
+051250831301,05125,sin resultado,,,,,2026-12-05
+051340593001,05134,sin resultado,,,,,2026-12-05
+051420410301,05142,sin resultado,,,,,2026-12-05
+051450158501,05145,ubicada,5.546018,-75.644811,"E.S.E. HOSPITAL SAN ANTONIO, CARAMANTA, ANTIOQUIA, Colombia","E.S.E. Hospital San Antonio, Carrera 21, Caramanta, Suroeste, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+051900559201,05190,fuera del municipio,,,,,2026-12-05
+051970559301,05197,sin resultado,,,,,2026-12-05
+052060478001,05206,sin resultado,,,,,2026-12-05
+052340231401,05234,sin resultado,,,,,2026-12-05
+052370594801,05237,sin resultado,,,,,2026-12-05
+052640230901,05264,sin resultado,,,,,2026-12-05
+052660491001,05266,sin resultado,,,,,2026-12-05
+052820217101,05282,sin resultado,,,,,2026-12-05
+053060447701,05306,sin resultado,,,,,2026-12-05
+053130510901,05313,ubicada,6.142897,-75.185488,"CL 21 # 25-02 SAN ROQUE, GRANADA, ANTIOQUIA, Colombia","Calle 21, Barrio San Roque, Granada, Oriente, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+053150458601,05315,sin resultado,,,,,2026-12-05
+053470219201,05347,sin resultado,,,,,2026-12-05
+053530238101,05353,sin resultado,,,,,2026-12-05
+053610450501,05361,sin resultado,,,,,2026-12-05
+053680483301,05368,sin resultado,,,,,2026-12-05
+053760212501,05376,ubicada,6.043291,-75.428009,"CLINICA SAN JUAN DE DIOS LA CEJA, LA CEJA, ANTIOQUIA, Colombia","Clínica San Juan de Dios, km 0.8, Via San Nicolás - La Ceja, La Ceja, Oriente, Antioquia, RAP del Agua y la Montaña, 055010, Colombia",2026-12-05
+053900509001,05390,sin resultado,,,,,2026-12-05
+054000242001,05400,ubicada,5.967249,-75.355879,"ESE HOSPITAL SAN ROQUE - LA UNION, LA UNIÓN, ANTIOQUIA, Colombia","ESE Hospital San Roque, 56, Urbanizacón Los Sauces, La Unión, Oriente, Antioquia, RAP del Agua y la Montaña, 055020, Colombia",2026-12-05
+054110157901,05411,sin resultado,,,,,2026-12-05
+054670396201,05467,sin resultado,,,,,2026-12-05
+054750502001,05475,sin resultado,,,,,2026-12-05
+054800491601,05480,sin resultado,,,,,2026-12-05
+054950491501,05495,ubicada,8.094174,-74.776332,"CL LA MISERICORDIA, NECHÍ, ANTIOQUIA, Colombia","Calle 30, Barrio la Misericordia, Las Flores, Nechí, Bajo Cauca, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+055010556901,05501,sin resultado,,,,,2026-12-05
+055410197901,05541,sin resultado,,,,,2026-12-05
+055430629901,05543,sin resultado,,,,,2026-12-05
+055760592901,05576,sin resultado,,,,,2026-12-05
+055850472501,05585,sin resultado,,,,,2026-12-05
+055850472503,05585,sin resultado,,,,,2026-12-05
+056040550901,05604,sin resultado,,,,,2026-12-05
+056280510701,05628,ubicada,6.848574,-75.816658,"ESE HOSPITAL SAN PEDRO, SABANALARGA, ANTIOQUIA, Colombia","ESE Hospital San Pedro, 15-94, Carrera 17, Urbanizacion Maria del Pardo, Sabanalarga, Occidente, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+056470217401,05647,sin resultado,,,,,2026-12-05
+056520601601,05652,sin resultado,,,,,2026-12-05
+056600227701,05660,sin resultado,,,,,2026-12-05
+056640448101,05664,sin resultado,,,,,2026-12-05
+056650551401,05665,sin resultado,,,,,2026-12-05
+056670151201,05667,sin resultado,,,,,2026-12-05
+056700581401,05670,sin resultado,,,,,2026-12-05
+056700581402,05670,sin resultado,,,,,2026-12-05
+056740479201,05674,ubicada,6.281319,-75.330998,"AV CARVAJAL # 31-36, SAN VICENTE FERRER, ANTIOQUIA, Colombia","Avenida Carvajal, San Vicente Ferrer, San Vicente, Oriente, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+056790458201,05679,sin resultado,,,,,2026-12-05
+056900483701,05690,sin resultado,,,,,2026-12-05
+057360612501,05736,sin resultado,,,,,2026-12-05
+057560239401,05756,sin resultado,,,,,2026-12-05
+057610561201,05761,sin resultado,,,,,2026-12-05
+057890457901,05789,sin resultado,,,,,2026-12-05
+058090434901,05809,sin resultado,,,,,2026-12-05
+058190612301,05819,sin resultado,,,,,2026-12-05
+058370228701,05837,sin resultado,,,,,2026-12-05
+058420643101,05842,sin resultado,,,,,2026-12-05
+058540457701,05854,sin resultado,,,,,2026-12-05
+058560238201,05856,ubicada,5.612854,-75.624567,"E.S.E. HOSPITAL SAN JUAN DE DIOS, VALPARAÍSO, ANTIOQUIA, Colombia","E.S.E Hospital San Juan de Dios, 6-31, Carrera 12, Valparaíso, Suroeste, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
+058610145201,05861,sin resultado,,,,,2026-12-05
+058850211201,05885,sin resultado,,,,,2026-12-05
+058900243101,05890,sin resultado,,,,,2026-12-05
+058930322701,05893,sin resultado,,,,,2026-12-05
+058951664701,05895,sin resultado,,,,,2026-12-05
+080780210001,08078,ubicada,10.807619,-74.916069,"CLÍNICA REINA CATALINA BARANOA, BARANOA, ATLÁNTICO, Colombia","Clínica Reina Catalina, Carrera 19, BARANOA, Baranoa, Atlántico, RAP Caribe, 082020, Colombia",2026-12-05
+084210014401,08421,ubicada,10.609981,-75.141964,"CARRERA 20 Nº 21 - 181, LURUACO, ATLÁNTICO, Colombia","Carrera 20, Luruaco, Atlántico, RAP Caribe, 080032, Colombia",2026-12-05
+084330015101,08433,sin resultado,,,,,2026-12-05
+084330220301,08433,sin resultado,,,,,2026-12-05
+084360007801,08436,sin resultado,,,,,2026-12-05
+085200007401,08520,sin resultado,,,,,2026-12-05
+085490046101,08549,sin resultado,,,,,2026-12-05
+085730056701,08573,sin resultado,,,,,2026-12-05
+086060015601,08606,sin resultado,,,,,2026-12-05
+087700036001,08770,sin resultado,,,,,2026-12-05
+110010918630,11001,sin resultado,,,,,2026-12-05
+110013029446,11001,sin resultado,,,,,2026-12-05
+130010162605,13001,sin resultado,,,,,2026-12-05
+130060015901,13006,sin resultado,,,,,2026-12-05
+130300030601,13030,sin resultado,,,,,2026-12-05
+130420026801,13042,ubicada,8.456276,-73.940844,"CALLE 15 # 14-21, ARENAL, BOLÍVAR, Colombia","Calle 15, Arenal, Bolívar, RAP Caribe, Colombia",2026-12-05
+130620031401,13062,ubicada,10.16842,-75.108942,"CARRERA 1° # 104, ARROYOHONDO, BOLÍVAR, Colombia","Vía San Joaquín, San Francisco (Solabanda), Arroyohondo, Dique, Bolívar, RAP Caribe, Colombia",2026-12-05
+130740003101,13074,sin resultado,,,,,2026-12-05
+131600013501,13160,sin resultado,,,,,2026-12-05
+131880029501,13188,sin resultado,,,,,2026-12-05
+132120002901,13212,sin resultado,,,,,2026-12-05
+134300049201,13430,sin resultado,,,,,2026-12-05
+134330010009,13433,sin resultado,,,,,2026-12-05
+134330010010,13433,sin resultado,,,,,2026-12-05
+134580022201,13458,sin resultado,,,,,2026-12-05
+134730023114,13473,sin resultado,,,,,2026-12-05
+134900030510,13490,sin resultado,,,,,2026-12-05
+135490009501,13549,sin resultado,,,,,2026-12-05
+135800030511,13580,sin resultado,,,,,2026-12-05
+136000030501,13600,sin resultado,,,,,2026-12-05
+136200003013,13620,ubicada,10.393322,-75.066181,"Calle 17 #17-24, SAN CRISTÓBAL, BOLÍVAR, Colombia","Calle 17, San Cristóbal, Dique, Bolívar, RAP Caribe, Colombia",2026-12-05
+136550031201,13655,sin resultado,,,,,2026-12-05
+136730048901,13673,sin resultado,,,,,2026-12-05
+136830023201,13683,sin resultado,,,,,2026-12-05
+136880000301,13688,sin resultado,,,,,2026-12-05
+138100002701,13810,sin resultado,,,,,2026-12-05
+138380022501,13838,sin resultado,,,,,2026-12-05
+138730003012,13873,sin resultado,,,,,2026-12-05
+150470059901,15047,fuera del municipio,,,,,2026-12-05
+152440084401,15244,ubicada,6.407004,-72.444171,"CALLE 6 # 11-22, EL COCUY, BOYACÁ, Colombia","Calle 6, El Cocuy, Gutiérrez, Boyacá, RAP (Especial) Central, 151280, Colombia",2026-12-05
+153220108401,15322,ubicada,5.01174,-73.466976,"KM 1 VIA SUTATENZA, GUATEQUE, BOYACÁ, Colombia","Vía Guateque - Sutatenza, Guateque, Oriente, Boyacá, RAP (Especial) Central, 153050, Colombia",2026-12-05
+153320058401,15332,sin resultado,,,,,2026-12-05
+153620272801,15362,sin resultado,,,,,2026-12-05
+153770053901,15377,sin resultado,,,,,2026-12-05
+154070084101,15407,sin resultado,,,,,2026-12-05
+154550072601,15455,sin resultado,,,,,2026-12-05
+154660076401,15466,sin resultado,,,,,2026-12-05
+154690082301,15469,sin resultado,,,,,2026-12-05
+154800050601,15480,sin resultado,,,,,2026-12-05
+155000276302,15500,sin resultado,,,,,2026-12-05
+155000290503,15500,sin resultado,,,,,2026-12-05
+155070063201,15507,sin resultado,,,,,2026-12-05
+155310050701,15531,sin resultado,,,,,2026-12-05
+155800081301,15580,sin resultado,,,,,2026-12-05
+156460078701,15646,sin resultado,,,,,2026-12-05
+156670080401,15667,sin resultado,,,,,2026-12-05
+157530033201,15753,sin resultado,,,,,2026-12-05
+157550077601,15755,sin resultado,,,,,2026-12-05
+157570080801,15757,sin resultado,,,,,2026-12-05
+157590080301,15759,sin resultado,,,,,2026-12-05
+158140115901,15814,sin resultado,,,,,2026-12-05
+158420077201,15842,sin resultado,,,,,2026-12-05
+170420060801,17042,ubicada,5.225071,-75.789529,"ESE HOSPITAL SAN VICENTE DE PAUL, ANSERMA, CALDAS, Colombia","IPS ESE Hospital San Vicente de Paúl, Calle 1 Sur, Anserma, Bajo Occidente, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+171740068501,17174,sin resultado,,,,,2026-12-05
+172720082001,17272,sin resultado,,,,,2026-12-05
+173880051101,17388,ubicada,5.395488,-75.547185,"TRANSVERSAL 4 # 7-75, LA MERCED, CALDAS, Colombia","Transversal 4, La Merced, Alto Occidente, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+174420016101,17442,sin resultado,,,,,2026-12-05
+174440086601,17444,sin resultado,,,,,2026-12-05
+174460046201,17446,ubicada,5.284112,-75.260144,"CARRERA 5 # 8-56, MARULANDA, CALDAS, Colombia","Carrera 5, Marulanda, Alto Oriente, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+174860046301,17486,sin resultado,,,,,2026-12-05
+174950088701,17495,sin resultado,,,,,2026-12-05
+175410087801,17541,ubicada,5.378696,-75.16839,"AVENIDA LA SALLE, PENSILVANIA, CALDAS, Colombia","Avenida La Salle, Pensilvania, Alto Oriente, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+175410087819,17541,sin resultado,,,,,2026-12-05
+175410087822,17541,sin resultado,,,,,2026-12-05
+176160052001,17616,ubicada,5.160187,-75.770831,"CARRERA 4 # 10-39, RISARALDA, CALDAS, Colombia","Carrera 4, Pio XII, Risaralda, Bajo Occidente, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+176620011901,17662,sin resultado,,,,,2026-12-05
+176620011912,17662,sin resultado,,,,,2026-12-05
+176620011913,17662,ubicada,5.666454,-74.934047,"CENTRO DE SALUD SAN DIEGO, SAMANÁ, CALDAS, Colombia","Centro de Salud San Diego, Calle 9, Pueblo Nuevo, San Diego, Samaná, Magdalena Caldense, Caldas, RAP Eje Cafetero, Colombia",2026-12-05
+178670072001,17867,ubicada,5.316179,-74.912837,"CARRERA 4 # 8-23, VICTORIA, CALDAS, Colombia","Carrera 4, Victoria, Magdalena Caldense, Caldas, RAP del Agua y la Montaña, Colombia",2026-12-05
+178770082701,17877,sin resultado,,,,,2026-12-05
+180290200303,18029,ubicada,1.328237,-75.879137,"CENTRO DE SALUD ALBANIA, ALBANIA, CAQUETÁ, Colombia","Centro de Salud, Calle 4, Albania, Caquetá, RAP Amazonía, Colombia",2026-12-05
+180940200301,18094,sin resultado,,,,,2026-12-05
+182050200304,18205,sin resultado,,,,,2026-12-05
+182050751101,18205,sin resultado,,,,,2026-12-05
+182560200203,18256,sin resultado,,,,,2026-12-05
+184100002502,18410,sin resultado,,,,,2026-12-05
+184600200105,18460,sin resultado,,,,,2026-12-05
+184790002507,18479,sin resultado,,,,,2026-12-05
+186100200302,18610,ubicada,1.137264,-76.176315,"CENTRO DE SALUD SAN JOSE DEL FRAGUA, SAN JOSÉ DEL FRAGUA, CAQUETÁ, Colombia","Centro de Salud Sabaleta, Carrera 5, Zabaleta, San José del Fragua, Caquetá, RAP Amazonía, Colombia",2026-12-05
+187560200103,18756,sin resultado,,,,,2026-12-05
+187850200102,18785,sin resultado,,,,,2026-12-05
+190220005105,19022,sin resultado,,,,,2026-12-05
+190750011409,19075,sin resultado,,,,,2026-12-05
+191100000501,19110,sin resultado,,,,,2026-12-05
+191300508603,19130,sin resultado,,,,,2026-12-05
+191370754728,19137,sin resultado,,,,,2026-12-05
+192900011408,19290,sin resultado,,,,,2026-12-05
+193550007502,19355,sin resultado,,,,,2026-12-05
+193640004006,19364,sin resultado,,,,,2026-12-05
+193970005101,19397,sin resultado,,,,,2026-12-05
+194180006403,19418,sin resultado,,,,,2026-12-05
+194550720914,19455,ubicada,3.254026,-76.22814,"CL 11 4 20, MIRANDA, CAUCA, Colombia","Calle 11, Miranda, Norte, Cauca, RAP Pacífico, 191520, Colombia",2026-12-05
+194730508607,19473,sin resultado,,,,,2026-12-05
+195130719602,19513,sin resultado,,,,,2026-12-05
+195330754725,19533,ubicada,1.030398,-76.44147,"CL PRINCIPAL DE PIAMONTE, PIAMONTE, CAUCA, Colombia","Vía Principal, Miraflor, Piamonte, Piedemonte Amazónico, Cauca, RAP Pacífico, Colombia",2026-12-05
+195850754723,19585,sin resultado,,,,,2026-12-05
+196220002302,19622,sin resultado,,,,,2026-12-05
+196930005107,19693,sin resultado,,,,,2026-12-05
+197800000503,19780,sin resultado,,,,,2026-12-05
+197850011406,19785,sin resultado,,,,,2026-12-05
+198240754713,19824,sin resultado,,,,,2026-12-05
+200010162603,20001,sin resultado,,,,,2026-12-05
+200110198401,20011,sin resultado,,,,,2026-12-05
+200450092501,20045,sin resultado,,,,,2026-12-05
+201750036001,20175,sin resultado,,,,,2026-12-05
+201780056801,20178,sin resultado,,,,,2026-12-05
+202380082801,20238,sin resultado,,,,,2026-12-05
+202380186005,20238,sin resultado,,,,,2026-12-05
+202950056701,20295,sin resultado,,,,,2026-12-05
+204000220801,20400,sin resultado,,,,,2026-12-05
+205500021301,20550,sin resultado,,,,,2026-12-05
+206140032801,20614,sin resultado,,,,,2026-12-05
+207100000501,20710,ubicada,7.761304,-73.393076,"CL 2 6B-40, SAN ALBERTO, CESAR, Colombia","Calle 2, San Alberto, Cesar, RAP Caribe, Colombia",2026-12-05
+207500045001,20750,sin resultado,,,,,2026-12-05
+207700009401,20770,sin resultado,,,,,2026-12-05
+230010202901,23001,ubicada,8.760108,-75.871709,"Clinica Universitaria Medicina Integral - CUMI, MONTERÍA, CÓRDOBA, Colombia","Clínica Universitaria Medicina Integral CUMI, 14 - 232, Calle 44, Los Angeles, Comuna 8, Perímetro Urbano Montería, Centro, Córdoba, RAP Caribe, 230002, Colombia",2026-12-05
+230790043001,23079,sin resultado,,,,,2026-12-05
+230790055201,23079,sin resultado,,,,,2026-12-05
+230900066001,23090,sin resultado,,,,,2026-12-05
+231680122904,23168,sin resultado,,,,,2026-12-05
+231820052001,23182,sin resultado,,,,,2026-12-05
+234170208301,23417,sin resultado,,,,,2026-12-05
+235700040401,23570,sin resultado,,,,,2026-12-05
+236700066301,23670,sin resultado,,,,,2026-12-05
+250530002301,25053,sin resultado,,,,,2026-12-05
+251750324301,25175,sin resultado,,,,,2026-12-05
+251830002501,25183,ubicada,5.145572,-73.683419,"CARRERA 4 N° 8-12, CHOCONTÁ, CUNDINAMARCA, Colombia","Carrera 4, Rufino, Pueblo de Chocontá, Chocontá, Almeidas, Cundinamarca, RAP (Especial) Central, Colombia",2026-12-05
+252790005501,25279,sin resultado,,,,,2026-12-05
+252810021201,25281,sin resultado,,,,,2026-12-05
+252900003601,25290,sin resultado,,,,,2026-12-05
+252970003501,25297,ubicada,4.819754,-73.643241,"CARRERA 8 No 6A 121, GACHETÁ, CUNDINAMARCA, Colombia","Carrera 8, Gachetá, Guavio, Cundinamarca, RAP (Especial) Central, Colombia",2026-12-05
+253170004401,25317,ubicada,5.381951,-73.686886,"ESE HOSPITAL SAN JOSE DE GUACHETA, GUACHETÁ, CUNDINAMARCA, Colombia","ESE Hospital San José de Guachetá, Carrera 2A, Frontera, Guachetá, Ubaté, Cundinamarca, RAP (Especial) Central, 250610, Colombia",2026-12-05
+253720031401,25372,sin resultado,,,,,2026-12-05
+255720005201,25572,ubicada,5.461231,-74.647931,"calle 14# 2-91, PUERTO SALGAR, CUNDINAMARCA, Colombia","Calle 14, Centro, Puerto Salgar, Bajo Magdalena, Cundinamarca, RAP (Especial) Central, 175030, Colombia",2026-12-05
+256450217301,25645,sin resultado,,,,,2026-12-05
+256620006101,25662,sin resultado,,,,,2026-12-05
+257180001801,25718,sin resultado,,,,,2026-12-05
+257360001701,25736,sin resultado,,,,,2026-12-05
+257720037801,25772,sin resultado,,,,,2026-12-05
+257990005601,25799,sin resultado,,,,,2026-12-05
+258150002701,25815,sin resultado,,,,,2026-12-05
+258850003409,25885,sin resultado,,,,,2026-12-05
+270500063604,27050,sin resultado,,,,,2026-12-05
+270730063603,27073,sin resultado,,,,,2026-12-05
+270770032404,27077,sin resultado,,,,,2026-12-05
+271350120905,27135,sin resultado,,,,,2026-12-05
+271500064315,27150,sin resultado,,,,,2026-12-05
+271600120903,27160,sin resultado,,,,,2026-12-05
+272450001401,27245,sin resultado,,,,,2026-12-05
+273610007701,27361,sin resultado,,,,,2026-12-05
+274250064321,27425,ubicada,5.995433,-76.78331,"IPS SERVIMEDICO MEDIO ATRATO, MEDIO ATRATO, CHOCÓ, Colombia","IPS Servimedico, Beté, Medio Atrato (Beté), Atrato, Chocó, RAP Pacífico, Colombia",2026-12-05
+274300032405,27430,sin resultado,,,,,2026-12-05
+274300065705,27430,sin resultado,,,,,2026-12-05
+274500120902,27450,sin resultado,,,,,2026-12-05
+275800120906,27580,sin resultado,,,,,2026-12-05
+276000013804,27600,sin resultado,,,,,2026-12-05
+276150064314,27615,sin resultado,,,,,2026-12-05
+276150064317,27615,sin resultado,,,,,2026-12-05
+276150114004,27615,sin resultado,,,,,2026-12-05
+276600092802,27660,sin resultado,,,,,2026-12-05
+278000007128,27800,sin resultado,,,,,2026-12-05
+410160037601,41016,sin resultado,,,,,2026-12-05
+410780035201,41078,sin resultado,,,,,2026-12-05
+412060043301,41206,sin resultado,,,,,2026-12-05
+413190036201,41319,ubicada,2.023387,-75.76066,"CALLE 4 # 9-61, GUADALUPE, HUILA, Colombia","Calle 4, Aránzazu, Guadalupe, Centro, Huila, RAP (Especial) Central, Colombia",2026-12-05
+413780038201,41378,ubicada,2.198169,-75.97909,"CALLE 7 # 4-90, LA ARGENTINA, HUILA, Colombia","Calle 7, La Pedregosa, La Argentina, Occidente, Huila, RAP (Especial) Central, Colombia",2026-12-05
+413960040702,41396,sin resultado,,,,,2026-12-05
+414830038801,41483,sin resultado,,,,,2026-12-05
+415030048001,41503,ubicada,2.023234,-75.995603,"CALLE 5 # 7-88, OPORAPA, HUILA, Colombia","Calle 5, Oporapa, Sur, Huila, RAP (Especial) Central, Colombia",2026-12-05
+415180047501,41518,sin resultado,,,,,2026-12-05
+415300048101,41530,sin resultado,,,,,2026-12-05
+415480051701,41548,sin resultado,,,,,2026-12-05
+416600065801,41660,ubicada,1.992042,-76.044017,"CALLE 2 No. 3-22, SALADOBLANCO, HUILA, Colombia","Calle 2, Saladoblanco, Sur, Huila, RAP (Especial) Central, Colombia",2026-12-05
+416760041501,41676,sin resultado,,,,,2026-12-05
+417700042001,41770,sin resultado,,,,,2026-12-05
+417910033301,41791,sin resultado,,,,,2026-12-05
+417990053001,41799,sin resultado,,,,,2026-12-05
+418010026101,41801,sin resultado,,,,,2026-12-05
+418720056601,41872,sin resultado,,,,,2026-12-05
+440010113201,44001,sin resultado,,,,,2026-12-05
+440780072704,44078,sin resultado,,,,,2026-12-05
+440900022701,44090,sin resultado,,,,,2026-12-05
+441100028001,44110,ubicada,10.64922,-72.925994,"CALLE 9 # 4A -84, EL MOLINO, LA GUAJIRA, Colombia","Calle 8, El Molino, La Guajira, RAP Caribe, Colombia",2026-12-05
+442790037301,44279,sin resultado,,,,,2026-12-05
+443780034601,44378,ubicada,11.067357,-72.754814,"CALLE 15 # 12 - 73, HATONUEVO, LA GUAJIRA, Colombia","Calle 15, Hato Nuevo, Hatonuevo, Hato Nuevo, La Guajira, RAP Caribe, Colombia",2026-12-05
+446500028601,44650,sin resultado,,,,,2026-12-05
+448470040101,44847,sin resultado,,,,,2026-12-05
+470010007138,47001,sin resultado,,,,,2026-12-05
+470010148501,47001,sin resultado,,,,,2026-12-05
+471610025001,47161,sin resultado,,,,,2026-12-05
+472050006101,47205,ubicada,10.25837,-74.835339,"ESE HOSPITAL LOCAL DE CONCORDIA, CONCORDIA, MAGDALENA, Colombia","ESE hospital local de Concordia, Carrera 6, Concordia, Magdalena, RAP Caribe, 476030, Colombia",2026-12-05
+472450060501,47245,sin resultado,,,,,2026-12-05
+472680024701,47268,sin resultado,,,,,2026-12-05
+474600005101,47460,sin resultado,,,,,2026-12-05
+475410008501,47541,sin resultado,,,,,2026-12-05
+475700024401,47570,sin resultado,,,,,2026-12-05
+476050007501,47605,sin resultado,,,,,2026-12-05
+476600005001,47660,sin resultado,,,,,2026-12-05
+476750006001,47675,sin resultado,,,,,2026-12-05
+477030010301,47703,sin resultado,,,,,2026-12-05
+477450025301,47745,sin resultado,,,,,2026-12-05
+477980004001,47798,sin resultado,,,,,2026-12-05
+479800023801,47980,ubicada,10.763954,-74.137883,"Carrera 11 N 4-40, ZONA BANANERA, MAGDALENA, Colombia","Carrera 11, Macondo, Sevilla, Zona Bananera (Prado Sevilla), Magdalena, RAP Caribe, Colombia",2026-12-05
+500010199502,50001,sin resultado,,,,,2026-12-05
+501240063434,50124,sin resultado,,,,,2026-12-05
+501500083801,50150,sin resultado,,,,,2026-12-05
+502450063446,50245,sin resultado,,,,,2026-12-05
+502510063443,50251,sin resultado,,,,,2026-12-05
+502700092501,50270,sin resultado,,,,,2026-12-05
+503250063435,50325,sin resultado,,,,,2026-12-05
+504500063442,50450,sin resultado,,,,,2026-12-05
+505680063423,50568,sin resultado,,,,,2026-12-05
+505900088501,50590,sin resultado,,,,,2026-12-05
+506800088401,50680,sin resultado,,,,,2026-12-05
+506860063412,50686,sin resultado,,,,,2026-12-05
+520790140701,52079,ubicada,1.543318,-78.101463,"BARBACOAS, BARBACOAS, NARIÑO, Colombia","Junín-Barbacoas, Carcuel, Restrepo, Barbacoas, Telembí, Nariño, RAP Pacífico, Colombia",2026-12-05
+522100176201,52210,sin resultado,,,,,2026-12-05
+522150090201,52215,sin resultado,,,,,2026-12-05
+522400228301,52240,ubicada,1.359278,-77.283378,"Calle 3 # 1-04, CHACHAGÜÍ, NARIÑO, Colombia","Calle 3, Chachagüí, Centro, Nariño, RAP Pacífico, Colombia",2026-12-05
+522600143601,52260,sin resultado,,,,,2026-12-05
+523200037101,52320,sin resultado,,,,,2026-12-05
+523900146201,52390,sin resultado,,,,,2026-12-05
+524110089601,52411,sin resultado,,,,,2026-12-05
+524350090301,52435,sin resultado,,,,,2026-12-05
+524800138701,52480,sin resultado,,,,,2026-12-05
+525060143301,52506,sin resultado,,,,,2026-12-05
+525850093301,52585,sin resultado,,,,,2026-12-05
+526120139401,52612,sin resultado,,,,,2026-12-05
+526780061301,52678,sin resultado,,,,,2026-12-05
+526830060901,52683,sin resultado,,,,,2026-12-05
+526870155701,52687,sin resultado,,,,,2026-12-05
+526960149401,52696,ubicada,2.098919,-77.79391,"PUEBLO NUEVO, SANTA BÁRBARA, NARIÑO, Colombia","Escuela Rural Mixta Pueblo Nuevo, Inspección de Policía Santander, Santa Bárbara, Sanquianga, Nariño, RAP Pacífico, Colombia",2026-12-05
+528350090501,52835,sin resultado,,,,,2026-12-05
+528350148903,52835,sin resultado,,,,,2026-12-05
+528380283101,52838,sin resultado,,,,,2026-12-05
+528850138301,52885,sin resultado,,,,,2026-12-05
+540510102104,54051,ubicada,7.641626,-72.799055,"CALLE 1 #1-07, ARBOLEDAS, NORTE DE SANTANDER, Colombia","Calle 1, Arboledas, Centro, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+540990108303,54099,ubicada,7.611552,-72.646888,"CRA 3 #2-20, BOCHALEMA, NORTE DE SANTANDER, Colombia","Carrera 3, Bochalema, Suroriente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+541280064101,54128,ubicada,7.654628,-73.137504,"CACHIRA, CÁCHIRA, NORTE DE SANTANDER, Colombia","La Esperanza-Cáchira, La Vega, Cáchira, Occidente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+541280064102,54128,ubicada,7.654628,-73.137504,"CACHIRA, CÁCHIRA, NORTE DE SANTANDER, Colombia","La Esperanza-Cáchira, La Vega, Cáchira, Occidente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+541720108301,54172,sin resultado,,,,,2026-12-05
+542060102014,54206,sin resultado,,,,,2026-12-05
+542390108305,54239,sin resultado,,,,,2026-12-05
+543770108310,54377,ubicada,7.299634,-72.495548,"CALLE 4 #4-62, LABATECA, NORTE DE SANTANDER, Colombia","Calle 4, San Rafael, Labateca, Suroriente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+543850064104,54385,sin resultado,,,,,2026-12-05
+544180102106,54418,ubicada,7.945221,-72.833046,"CARRERA 5 2-33, LOURDES, NORTE DE SANTANDER, Colombia","Carrera 5, Lourdes, Centro, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+545990108302,54599,ubicada,7.578361,-72.474696,"CL 3 #8-47, RAGONVALIA, NORTE DE SANTANDER, Colombia","Calle 3, Ragonvalia, Suroriente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+546600102103,54660,sin resultado,,,,,2026-12-05
+546730102108,54673,sin resultado,,,,,2026-12-05
+546800102107,54680,ubicada,7.87195,-72.747595,"CENTRO, SANTIAGO, NORTE DE SANTANDER, Colombia","Centro Educativo Agua Dulce, Gramalote-Pomarroso, Pomarroso, Santiago, Centro, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+547200107309,54720,ubicada,8.07709,-72.801925,"CARRERA 4 4-45, SARDINATA, NORTE DE SANTANDER, Colombia","Carrera 4, Barrio El Baho, Sardinata, Norte, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+548200108306,54820,ubicada,7.307208,-72.482075,"CRA 5, TOLEDO, NORTE DE SANTANDER, Colombia","Carrera 5, San Pedro, Toledo, Suroriente, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+548710102105,54871,ubicada,7.91246,-72.972156,"CALLE 2 #1-48, VILLA CARO, NORTE DE SANTANDER, Colombia","Calle 2, Villa Caro, Centro, Norte de Santander, RAP Gran Santander, Colombia",2026-12-05
+631900052201,63190,sin resultado,,,,,2026-12-05
+633020043001,63302,sin resultado,,,,,2026-12-05
+634700046801,63470,ubicada,4.55024,-75.743529,"KM 1 VIA ARMENIA - MONTENEGRO, MONTENEGRO, QUINDÍO, Colombia","Vía Armenia - Montenegro - Alcalá, Villa Luz, Montenegro, Valle, Quindío, RAP Eje Cafetero, 633001, Colombia",2026-12-05
+635940082101,63594,sin resultado,,,,,2026-12-05
+660450080601,66045,sin resultado,,,,,2026-12-05
+660880027101,66088,sin resultado,,,,,2026-12-05
+664560028801,66456,sin resultado,,,,,2026-12-05
+665720081601,66572,sin resultado,,,,,2026-12-05
+665940076302,66594,sin resultado,,,,,2026-12-05
+680010070101,68001,ubicada,7.149103,-73.134691,"HOSPITAL LOCAL DEL NORTE, BUCARAMANGA, SANTANDER, Colombia","Hospital Local del Norte, Carrera 10D, Kennedy, Paso Malo, Comuna 1 - Norte, Perímetro Urbano Bucaramanga, Bucaramanga, Metropolitana, Santander, RAP Gran Santander, 680001, Colombia",2026-12-05
+680200078501,68020,ubicada,5.759075,-73.913253,"ESE BLANCA ALICIA HERNANDEZ, ALBANIA, SANTANDER, Colombia","Hospital ESE Blanca Alicia Hernandez, Calle 3, Albania, Vélez, Santander, RAP Gran Santander, Colombia",2026-12-05
+680510070301,68051,ubicada,6.696567,-73.014944,"AVENIDA RAMAL, ARATOCA, SANTANDER, Colombia","Avenida el Ramal, Aratoca, Guanentá, Santander, RAP Gran Santander, Colombia",2026-12-05
+680920070801,68092,sin resultado,,,,,2026-12-05
+681010070901,68101,sin resultado,,,,,2026-12-05
+681320075201,68132,sin resultado,,,,,2026-12-05
+681470071001,68147,sin resultado,,,,,2026-12-05
+681670333401,68167,ubicada,6.290291,-73.142879,"ESE HOSPITAL LUIS CARLOS GALAN SARMIENTO DE CHARALA, CHARALÁ, SANTANDER, Colombia","ESE Hospital Luis Carlos Galán Sarmiento de Charalá, Carretera A Ocamonte, Charalá, Guanentá, Santander, RAP Gran Santander, Colombia",2026-12-05
+681790076601,68179,sin resultado,,,,,2026-12-05
+682170077101,68217,ubicada,6.238129,-73.078532,"CL 3 CR 6, COROMORO, SANTANDER, Colombia","Calle 3, Corregimiento de Cincelada, Coromoro, Guanentá, Santander, RAP Gran Santander, Colombia",2026-12-05
+682350074901,68235,sin resultado,,,,,2026-12-05
+682640075401,68264,sin resultado,,,,,2026-12-05
+682660076401,68266,sin resultado,,,,,2026-12-05
+682760028901,68276,sin resultado,,,,,2026-12-05
+682960071901,68296,sin resultado,,,,,2026-12-05
+683180072101,68318,sin resultado,,,,,2026-12-05
+683200333201,68320,sin resultado,,,,,2026-12-05
+683220078401,68322,ubicada,6.310327,-73.320666,"ESE SAN CAYETANO GUAPOTA, GUAPOTÁ, SANTANDER, Colombia","ESE San Cayetano, Salida Vereda las Flores, Guapotá, Comunera, Santander, RAP Gran Santander, Colombia",2026-12-05
+683240075101,68324,sin resultado,,,,,2026-12-05
+683770078701,68377,sin resultado,,,,,2026-12-05
+684060072401,68406,sin resultado,,,,,2026-12-05
+684180333101,68418,sin resultado,,,,,2026-12-05
+684250078901,68425,sin resultado,,,,,2026-12-05
+684440072601,68444,ubicada,7.323478,-73.013178,"HOSPITAL SAN RAFAEL DE MATANZA, MATANZA, SANTANDER, Colombia","Hospital san rafael de matanza, Carrera 6, Matanza, Soto Norte, Santander, RAP Gran Santander, 680551, Colombia",2026-12-05
+684980076101,68498,sin resultado,,,,,2026-12-05
+685000072801,68500,sin resultado,,,,,2026-12-05
+685330075301,68533,sin resultado,,,,,2026-12-05
+685720073101,68572,ubicada,5.881667,-73.677327,"CARRERA 6 # 8-61, PUENTE NACIONAL, SANTANDER, Colombia","Carrera 6, Puente Nacional, Vélez, Santander, RAP Gran Santander, Colombia",2026-12-05
+685730078301,68573,ubicada,6.650212,-74.054822,"calle 8A N4-32, PUERTO PARRA, SANTANDER, Colombia","Calle 8A, Puerto Parra, Yariguíes, Santander, RAP Gran Santander, Colombia",2026-12-05
+686690073501,68669,sin resultado,,,,,2026-12-05
+686790124601,68679,ubicada,6.55263,-73.135051,"Clinica Santa Cruz de la Loma S.A., SAN GIL, SANTANDER, Colombia","Clínica Santa Cruz de la Loma, Entrada a la Clínica, San Gil, Guanentá, Santander, RAP Gran Santander, 684031, Colombia",2026-12-05
+686840073801,68684,sin resultado,,,,,2026-12-05
+686860076201,68686,sin resultado,,,,,2026-12-05
+687050078801,68705,sin resultado,,,,,2026-12-05
+687450074002,68745,sin resultado,,,,,2026-12-05
+687730076801,68773,sin resultado,,,,,2026-12-05
+688200076701,68820,sin resultado,,,,,2026-12-05
+688200076702,68820,sin resultado,,,,,2026-12-05
+688550074301,68855,sin resultado,,,,,2026-12-05
+688610079501,68861,sin resultado,,,,,2026-12-05
+701240033001,70124,ubicada,8.791506,-75.11879,"CALLE 14 No 9 - 11, CAIMITO, SUCRE, Colombia","Calle 14, Caimito, San Jorge, Sucre, RAP Caribe, Colombia",2026-12-05
+702040108201,70204,sin resultado,,,,,2026-12-05
+702300123603,70230,sin resultado,,,,,2026-12-05
+702650099401,70265,ubicada,8.466048,-74.536729,"CARRERA 8 # 7 -35, GUARANDA, SUCRE, Colombia","Carrera 8, Guaranda, La Mojana, Sucre, RAP Caribe, 704070, Colombia",2026-12-05
+704180013801,70418,sin resultado,,,,,2026-12-05
+704290023301,70429,sin resultado,,,,,2026-12-05
+704290094801,70429,sin resultado,,,,,2026-12-05
+707020104001,70702,sin resultado,,,,,2026-12-05
+708200114304,70820,ubicada,9.527881,-75.580123,"CARRERA 5 # 16 - 55, SANTIAGO DE TOLÚ, SUCRE, Colombia","Carrera 5, La Esperanza, Tolú, Morrosquillo, Sucre, RAP Caribe, 706010, Colombia",2026-12-05
+708230108401,70823,sin resultado,,,,,2026-12-05
+730240104401,73024,ubicada,3.390219,-74.931552,"CRA 5 #5-43, ALPUJARRA, TOLIMA, Colombia","Carrera 5, Alpujarra, Suroriente, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+730260011301,73026,sin resultado,,,,,2026-12-05
+730670081802,73067,sin resultado,,,,,2026-12-05
+731520104201,73152,ubicada,5.077896,-75.12123,"CALLE 6 #2-50, CASABIANCA, TOLIMA, Colombia","Calle 6, Divino Niño, Casabianca, Nevados, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+732000103001,73200,ubicada,4.429776,-74.834912,"CALLE 4 #1-37, COELLO, TOLIMA, Colombia","Calle 4, Vega Los Padres, Coello, Centro, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+732700088001,73270,ubicada,5.123627,-74.949583,"CALLE 6 #2-20, FALAN, TOLIMA, Colombia","Calle 6, Calle Antioquia, Falan, Norte, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+732750105301,73275,ubicada,4.266838,-74.828622,"CALLE 6A #9-45, FLANDES, TOLIMA, Colombia","Calle 6A, Flandes, Centro, Tolima, RAP (Especial) Central, 252432, Colombia",2026-12-05
+733520079501,73352,ubicada,4.179805,-74.534861,"CRA 7 #8-87, ICONONZO, TOLIMA, Colombia","Carrera 7, Icononzo, Oriente, Tolima, RAP Eje Cafetero, Colombia",2026-12-05
+734490104501,73449,ubicada,4.203765,-74.643227,"CRA 26 #8-10, MELGAR, TOLIMA, Colombia","Carrera 26, El Centro, Melgar, Oriente, Tolima, RAP Eje Cafetero, 734001, Colombia",2026-12-05
+734610089101,73461,ubicada,4.876983,-75.169712,"CALLE 5 # 7-29, MURILLO, TOLIMA, Colombia","Calle 5, La Esperanza, Murillo, Nevados, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+735200109501,73520,ubicada,5.119276,-75.022987,"CALLE 5 #9-50, PALOCABILDO, TOLIMA, Colombia","Calle 5, Fátima 2, Guadualito, Palocabildo, Norte, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+735550103101,73555,ubicada,3.196758,-75.644139,"CALLE 9 #5-30, PLANADAS, TOLIMA, Colombia","Calle 9, La Floresta, Planadas, Sur, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+735550103102,73555,sin resultado,,,,,2026-12-05
+735550103103,73555,sin resultado,,,,,2026-12-05
+736160109401,73616,sin resultado,,,,,2026-12-05
+736220103901,73622,sin resultado,,,,,2026-12-05
+736710070401,73671,sin resultado,,,,,2026-12-05
+736750070501,73675,sin resultado,,,,,2026-12-05
+736780091101,73678,sin resultado,,,,,2026-12-05
+736860030101,73686,sin resultado,,,,,2026-12-05
+737700042301,73770,sin resultado,,,,,2026-12-05
+738610073001,73861,ubicada,4.716106,-74.929962,"CRA 7 #6-20, VENADILLO, TOLIMA, Colombia","Carrera 7, Puerta del Area, Venadillo, Nevados, Tolima, RAP (Especial) Central, Colombia",2026-12-05
+738610295701,73861,sin resultado,,,,,2026-12-05
+738730068601,73873,ubicada,3.937301,-74.597428,"CRA 6 #5-46, VILLARRICA, TOLIMA, Colombia","Carrera 6, Miraflorez, Villarrica, Oriente, Tolima, RAP Eje Cafetero, Colombia",2026-12-05
+760010809701,76001,sin resultado,,,,,2026-12-05
+760360170701,76036,sin resultado,,,,,2026-12-05
+760540165201,76054,sin resultado,,,,,2026-12-05
+761090175001,76109,sin resultado,,,,,2026-12-05
+761300370901,76130,ubicada,3.410983,-76.34842,"CALLE 11 # 7-17, CANDELARIA, VALLE DEL CAUCA, Colombia","Calle 11, Candelaria, Sur, Valle del Cauca, RAP Pacífico, 763577, Colombia",2026-12-05
+762330322801,76233,ubicada,3.655824,-76.685377,"CALLE 10 # 21-48, DAGUA, VALLE DEL CAUCA, Colombia","Calle 10, Dagua, Sur, Valle del Cauca, RAP Pacífico, Colombia",2026-12-05
+762460210401,76246,sin resultado,,,,,2026-12-05
+762750239501,76275,sin resultado,,,,,2026-12-05
+763060252501,76306,sin resultado,,,,,2026-12-05
+763180875101,76318,ubicada,3.762081,-76.328872,"CALLE 4 # 3-25, GUACARÍ, VALLE DEL CAUCA, Colombia","Calle 4, Guacarí, Centro, Valle del Cauca, RAP Pacífico, Colombia",2026-12-05
+763770176801,76377,sin resultado,,,,,2026-12-05
+764030164701,76403,sin resultado,,,,,2026-12-05
+764970165001,76497,ubicada,4.577476,-75.973576,"CALLE 6 # 2-90, OBANDO, VALLE DEL CAUCA, Colombia","Calle 6, Obando, Norte, Valle del Cauca, RAP Pacífico, Colombia",2026-12-05
+766160168901,76616,ubicada,4.15835,-76.290198,"CALLE 7 # 10 - 65, RIOFRÍO, VALLE DEL CAUCA, Colombia","Calle 7, Riofrío, Centro, Valle del Cauca, RAP Pacífico, Colombia",2026-12-05
+766700167501,76670,sin resultado,,,,,2026-12-05
+768230220101,76823,ubicada,4.610843,-76.078412,"CALLE 11 # 6 -34, TORO, VALLE DEL CAUCA, Colombia","Calle 11, Bohio, Toro, Norte, Valle del Cauca, RAP Pacífico, Colombia",2026-12-05
+768341116802,76834,ubicada,4.08297,-76.189932,"ALVERNIA IPS, TULUÁ, VALLE DEL CAUCA, Colombia","IPS Clínica Médico Quirúrgica Alvernia, Calle 27, San Vicente, Tuluá, Centro, Valle del Cauca, RAP Pacífico, 763021, Colombia",2026-12-05
+810650020640,81065,sin resultado,,,,,2026-12-05
+850150042216,85015,sin resultado,,,,,2026-12-05
+851360042215,85136,sin resultado,,,,,2026-12-05
+852250042212,85225,sin resultado,,,,,2026-12-05
+852500042203,85250,sin resultado,,,,,2026-12-05
+852630042208,85263,sin resultado,,,,,2026-12-05
+852790042217,85279,sin resultado,,,,,2026-12-05
+853000042211,85300,sin resultado,,,,,2026-12-05
+853150042214,85315,sin resultado,,,,,2026-12-05
+853250042213,85325,ubicada,5.422364,-71.731908,"Calle 2 N° 4 - 10, SAN LUIS DE PALENQUE, CASANARE, Colombia","Calle 2, San Luis de Palenque, San Luis de Palenque - Administrative Border, Casanare, RAP Llanos, 853030, Colombia",2026-12-05
+854000042207,85400,sin resultado,,,,,2026-12-05
+862190001701,86219,sin resultado,,,,,2026-12-05
+865680081301,86568,sin resultado,,,,,2026-12-05
+865690019901,86569,sin resultado,,,,,2026-12-05
+865730018501,86573,sin resultado,,,,,2026-12-05
+867570002101,86757,sin resultado,,,,,2026-12-05
+868650001001,86865,sin resultado,,,,,2026-12-05
+910010006901,91001,sin resultado,,,,,2026-12-05
+910010016102,91001,sin resultado,,,,,2026-12-05
+915360001920,91536,sin resultado,,,,,2026-12-05
+915400001925,91540,sin resultado,,,,,2026-12-05
+916690001926,91669,sin resultado,,,,,2026-12-05
+950150000320,95015,sin resultado,,,,,2026-12-05
+950250000317,95025,sin resultado,,,,,2026-12-05
+952000000322,95200,sin resultado,,,,,2026-12-05
+997730000607,99773,ubicada,4.484914,-69.723853,"EL CENTRO, CUMARIBO, VICHADA, Colombia","Centro Recreacional El Cacique, Via Cumaribo - Palmarito, Inspeccion de Palmarito, Cumaribo, Vichada, RAP Llanos, Colombia",2026-12-05

@@ -165,6 +165,7 @@ def test_web_file_places_sites_only_with_trusted_coordinates(
             "enough_data": pl.Boolean,
         }
     )
-    sites = catchment_web.build(no_area, split, FACILITIES)["sites"]
-    assert sites[BIG] == {"n": "Grande", "t": "76001", "p": [-76.53, 3.45], "b": 300}
-    assert sites[MISPLACED]["p"] is None  # the page draws it at its town's point
+    data = catchment_web.build(no_area, split, FACILITIES)
+    assert data["sites"][BIG] == {"n": "Grande", "t": "76001", "b": 300, "r": 1}
+    assert data["places"][BIG] == [-76.53, 3.45, 0]
+    assert data["places"][MISPLACED] == [None, None, 1]  # drawn at its town's point
