@@ -307,6 +307,30 @@ def test_catchment_shows_where_patients_come_from(cases_warehouse: Warehouse) ->
     assert rows == [("76001", 2247, True), ("76130", 141, False)]
 
 
+def test_catchment_area_of_club_noel(cases_warehouse: Warehouse) -> None:
+    """Club Noel (Cali), 2023-2025: Cali, Candelaria and Jamundí make up 80% of patients."""
+    _, con = cases_warehouse
+    rows = _rows(
+        con,
+        """
+        SELECT origin_municipality_code, hospitalized, facility_hospitalized
+        FROM gold.facility_catchment_area
+        WHERE facility_id = '760010254101' AND in_catchment ORDER BY origin_rank
+        """,
+    )
+    assert rows == [("76001", 3564, 4725), ("76130", 212, 4725), ("76364", 182, 4725)]
+    result = quality.facility_catchment_area_valid(con)
+    assert result.ok, str(result)
+
+
+def test_committed_catchment_area_snapshot_is_current(
+    repo_paths: Paths, cases_warehouse: Warehouse
+) -> None:
+    paths, _ = cases_warehouse
+    name = "facility_catchment_area.parquet"
+    assert pl.read_parquet(paths.gold / name).equals(pl.read_parquet(repo_paths.gold / name))
+
+
 def test_catchment_is_consistent(cases_warehouse: Warehouse) -> None:
     _, con = cases_warehouse
     result = quality.facility_catchment_consistent(con)

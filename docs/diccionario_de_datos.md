@@ -264,3 +264,37 @@ periodo (cada año 2016-2025 y el total `2016-2025`), base de origen (`ocurrenci
 Es la sede que **notificó**; casi siempre es la que internó al paciente, pero puede haber
 remisiones. Las participaciones suman 1 por sede y por municipio de origen (control de
 calidad "Área de influencia por hospital").
+
+### `gold.facility_catchment_area` (área del 80 %, camino A)
+
+El área de alcance de cada hospital: los municipios que suman el **80 %** de sus
+hospitalizados, ordenados de más a menos e incluyendo el que cruza el 80 %. Sale de
+`gold.facility_catchment` con estas decisiones:
+
+* **Años de hospitalización 2023-2025.** Las sedes abren, cierran y cambian; sumar desde
+  2016 describiría una red que ya no existe.
+* **Municipio de ocurrencia**, la misma base de los pronósticos. Se excluyen los casos
+  importados y los municipios desconocidos.
+* **Solo sedes con camas** (`gold.health_facilities`), las que el mapa puede ubicar.
+
+Una fila por sede con camas y municipio del que recibió hospitalizados (10 328 filas, 1 237
+sedes; 745 con datos suficientes). **Llave:** `facility_id` + `origin_municipality_code`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id`, `facility_name`, `facility_municipality_code`, `care_level`, `registered_beds` | texto / entero | Datos REPS de la sede |
+| `latitude`, `longitude` | decimal | Ubicación de la sede (ver `location_quality` en `gold.health_facilities`) |
+| `origin_municipality_code`, `origin_municipality_name` | texto | Municipio de ocurrencia de los pacientes |
+| `origin_rank` | entero | Puesto del municipio en la sede (1 = el que más pacientes envía; en empate, el menor código) |
+| `hospitalized` | entero | Hospitalizados de ese municipio notificados por la sede, 2023-2025 |
+| `facility_hospitalized` | entero | Total de hospitalizados de la sede, 2023-2025 |
+| `share_of_facility`, `cumulative_share` | decimal | Parte de los pacientes de la sede, sola y acumulada en orden de `origin_rank` |
+| `in_catchment` | booleano | El municipio está dentro del área del 80 % |
+| `enough_data` | booleano | La sede tiene al menos 20 hospitalizados; si no, el mapa dice "sin datos suficientes" |
+| `small_count` | booleano | Menos de 5 hospitalizados: ocultar en vistas públicas |
+
+En pantalla: "Según pacientes registrados". Ejemplo: el área de la Clínica Infantil Club Noel
+(Cali) es Cali, Candelaria y Jamundí (3 958 de 4 725 hospitalizados). En 416 de los 745
+hospitales con datos suficientes, el área es solo su propio municipio. El control de calidad
+"Área del 80 % por hospital" verifica que cada área llegue al 80 % y no incluya municipios de
+más.
