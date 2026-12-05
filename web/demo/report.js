@@ -172,6 +172,15 @@ const Report = (() => {
     };
     find("[data-print]").onclick = () => print();
     find("[data-close]").onclick = () => box.close();
+    /* a click on the dark area around the report closes it too. The press must also start
+       outside, so selecting text and releasing there does not close it */
+    const outside = e => {
+      const r = box.getBoundingClientRect();
+      return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    let pressedOutside = false;
+    box.onpointerdown = e => { pressedOutside = outside(e); };
+    box.onclick = e => { if (pressedOutside && outside(e)) box.close(); };
     box.showModal();
   }
   return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, situation, signed, day, AGES, TREND};

@@ -478,7 +478,7 @@ function addPins(sites, selected){
   }
 }
 function popupFor(h){
-  return `<b>${esc(h.n)}</b><br>${h.beds} camas · ${esc(h.at.n)}<br>${esc(valueText(h.v))}<br><span class="muted small">La ficha completa está en el panel lateral.</span>`;
+  return `<b>${esc(h.n)}</b><br>${h.beds} camas · ${esc(h.at.n)}<br>${esc(valueText(h.v))}<br><span class="muted small">La ficha completa está debajo del mapa.</span>`;
 }
 function polygon(it, style, text, onPick){
   const layer = L.polygon(ringsLL(it.r), Object.assign({weight:1, color:"#ffffff", fillOpacity:0.55}, style));
@@ -554,9 +554,10 @@ function referLabels(town, host){
   const up = town.p[1] >= host.p[1] ? -1 : 1;   /* the northern one is labelled above */
   return [{p:town.p, text:`${town.n} (elegido)`, dy:24 * up}, {p:host.p, text:`${host.n}${host.dept === town.dept ? "" : ", " + host.dept.n} (hospital)`, dy:-24 * up}];
 }
-function pending(sites){
+/* where = how to reach the list of those sites from the current view */
+function pending(sites, where){
   const n = sites.filter(h => !hasPoint(h)).length;
-  return n ? `<span><b>${n}</b> sede(s) sin pin: ubicación exacta pendiente (ver lista)</span>` : "";
+  return n ? `<span><b>${n}</b> sede(s) sin pin: ubicación exacta pendiente. ${where}</span>` : "";
 }
 function drawLegend(){
   const {d, m} = state;
@@ -570,9 +571,10 @@ function drawLegend(){
       swatch("--none", "Municipio del hospital, fuera del área") + pins;
   } else if (!m){
     const items = d ? d.m : DEPTS, what = isFc() ? "casos de dengue esperados" : "casos de dengue";
-    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> ${what} en ${Period.name(Period.get())}, comparando los ${d ? "municipios" : "departamentos"} que ves. Entre más oscuro, más casos (número total, no por habitante).</p>` + levelRanges(items) + pins + pending(d ? d.hosp : DATA.hospitals);
+    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> ${what} en ${Period.name(Period.get())}, comparando los ${d ? "municipios" : "departamentos"} que ves. Entre más oscuro, más casos (número total, no por habitante).</p>` + levelRanges(items) + pins +
+      pending(d ? d.hosp : DATA.hospitals, `Para ver cuáles son, elige ${d ? "un municipio" : "un departamento y un municipio"}: la lista sale debajo del mapa.`);
   } else if (m.h.length){
-    $("legend").innerHTML = "<p><b>Contorno punteado:</b> límite del municipio (DANE). Acércate para ver calles y barrios.</p>" + pins + pending(m.h);
+    $("legend").innerHTML = "<p><b>Contorno punteado:</b> límite del municipio (DANE). Acércate para ver calles y barrios.</p>" + pins + pending(m.h, "La lista está debajo del mapa, en «Elige un hospital».");
   } else {
     const far = m.refer.length ? m.refer[0].at.dept : d;
     const where = far === d ? `Se muestra todo ${esc(d.n)} y el hospital con camas más cercano en línea recta.` :
@@ -755,7 +757,7 @@ function reachCard(h){
   const a = REACH.areas[h.id];
   if (!a) return `<div class="card"><h3>Área de alcance</h3><p class="small muted">Sin datos suficientes: notificó pocos pacientes hospitalizados en ${REACH.period} y no es el hospital principal de ningún municipio.</p></div>`;
   const rows = a.t.slice(0, 8).map(([c, v]) => esc(townName(c)) + (a.m === "r" ? ": " + (v == null ? "menos de 5 pacientes" : pct(v)) : "")).join("<br>");
-  const more = a.t.length > 8 ? `<br>y ${a.t.length - 8} municipios más (ver mapa)` : "";
+  const more = a.t.length > 8 ? `<br>y ${a.t.length - 8} municipios más (se ven con el botón «Ver área de alcance en el mapa», más abajo)` : "";
   const note = a.m === "r" ? `Municipios de donde vinieron el 80 % de sus ${fmt(a.n)} pacientes hospitalizados (${REACH.period}). Es la institución que notificó el caso: puede haber remisiones.` :
     "Municipios para los que es el hospital más probable según distancia en línea recta y camas. No hay suficientes pacientes registrados para medirlo.";
   return `<div class="card"><h3>Área de alcance</h3><span class="badge">${METHOD[a.m]}</span><p class="small">${rows}${more}</p><p class="small muted">${note}</p>` +
@@ -802,6 +804,8 @@ function hospitalPanel(h){
   assistant.className = "btn"; assistant.textContent = "Asistente con gráficas (IA local)";
   assistant.onclick = () => Report.open(h, townName);
   actions.append(button, assistant);
+  const reach = reachButton(h);
+  if (reach) actions.append(reach);
   Panel.wide(actions);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
   Panel.wide(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
