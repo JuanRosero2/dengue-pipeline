@@ -34,6 +34,9 @@ puede haber errores. Las noticias no cambian el pronóstico.
 
 ## IA del reporte
 
-El botón de sugerencias usa un modelo local: [Ollama](https://ollama.com) con `gemma3:4b`
-(`ollama pull gemma3:4b`). Solo recibe la tendencia y no escribe cifras. Funciona al abrir la
-página desde `http://127.0.0.1:8000`; en una página publicada no está disponible.
+La persona marca los datos y escribe qué quiere ver; un modelo local ([Ollama](https://ollama.com)
+con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su forma. Las cifras las
+dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
+ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
+
+El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.

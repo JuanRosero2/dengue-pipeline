@@ -1,7 +1,6 @@
 "use strict";
 /* Report assistant: the person picks sections and the text is built from the precomputed
-   figures in data.js and charts are drawn from the same figures. The optional AI (a model
-   running on this computer) only writes preparation suggestions, never figures. */
+   figures in data.js. Charts and the PDF live in charts.js. */
 const Report = (() => {
   const MONTH_NAMES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   const monthName = ym => `${MONTH_NAMES[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
@@ -76,50 +75,6 @@ const Report = (() => {
     return parts.join("\n\n");
   }
 
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const shown = v => v < 0 ? "<5" : Math.round(v).toLocaleString("es-CO");
-  const figure = (title, body) => `<figure><figcaption>${title}</figcaption>${body}</figure>`;
-
-  /* observed months as solid columns; estimates outlined, with their 80 % range */
-  function monthChart(h, forecast){
-    const short = ym => `${MONTH_NAMES[+ym.slice(5) - 1].slice(0, 3)}`;
-    const points = h.monthly.map((v, i) => {
-      const ym = `${year()}-${String(i + 1).padStart(2, "0")}`;
-      return {label:short(ym), v, tip:`${monthName(ym)}: ${num(v)} casos notificados`};
-    });
-    if (forecast) h.next.forEach((v, i) => {
-      const [low, high] = bounds80(v, i);
-      points.push({label:short(DATA.months[i]) + "*", v, low, high, tip:`${monthName(DATA.months[i])}: ${num(v)} casos estimados, ${range(v, i)}`});
-    });
-    const max = Math.max(1, ...points.map(p => Math.max(p.v, p.high || 0)));
-    const width = 600, base = 150, step = width / points.length, y = v => base - Math.max(v, 0) / max * 128;
-    const marks = points.map((p, i) => {
-      const x = i * step + step / 2, w = step * .62, estimate = p.low != null;
-      const column = `<rect x="${x - w / 2}" y="${y(p.v)}" width="${w}" height="${base - y(p.v)}" rx="3" class="${estimate ? "estimate" : "observed"}"/>`;
-      const whisker = estimate ? `<path class="whisker" d="M${x} ${y(p.low)}V${y(p.high)}M${x - 5} ${y(p.high)}h10M${x - 5} ${y(p.low)}h10"/>` : "";
-      return `<g><title>${esc(p.tip)}</title>${column}${whisker}<text x="${estimate ? x + 13 : x}" y="${y(p.v) - 4}">${shown(p.v)}</text><text x="${x}" y="${base + 16}" class="axis">${p.label}</text></g>`;
-    }).join("");
-    return figure(`Casos por mes, ${year()}${forecast ? " y estimación (* con rango del 80 %)" : ""}`,
-      `<svg viewBox="0 0 ${width} ${base + 22}" role="img" aria-label="Casos de dengue por mes">${marks}</svg>`);
-  }
-  function barList(title, rows, max){
-    const top = max || Math.max(1, ...rows.map(r => r[1]));
-    return figure(title, rows.map(([label, v, text]) =>
-      `<div class="hbar" title="${esc(label)}: ${esc(text)}"><span>${esc(label)}</span><i><b style="width:${Math.max(v, 0) / top * 100}%"></b></i><em>${esc(text)}</em></div>`).join(""));
-  }
-  /* each chart is chosen on its own; one without enough cases says so instead of vanishing */
-  const missing = title => figure(title, '<p class="small muted">Sin detalle: pocos casos.</p>');
-  const CHARTS = {
-    months: ["Casos por mes y estimación", h => monthChart(h, true)],
-    sex: ["Por sexo", h => h.female == null ? missing("Casos por sexo") :
-      barList(`Casos por sexo, ${year()}`, [["Mujeres", h.female], ["Hombres", 1 - h.female]].map(([l, v]) => [l, v, pct(v)]), 1)],
-    ages: ["Por edad", h => h.ages ? barList(`Casos por edad, ${year()}`, h.ages.map((v, i) => [AGES[i], v, shown(v)])) : missing("Casos por edad")],
-    severity: ["Gravedad", h => {
-      const shares = [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]].filter(r => r[1] != null);
-      return shares.length ? barList("Gravedad (% de sus casos)", shares.map(([l, v]) => [l, v, pct(v)]), 1) : missing("Gravedad");
-    }],
-    origin: ["Procedencia", (h, name) => barList("De dónde vienen sus casos", h.origins.map(([c, v]) => [name(c), v, shown(v)]))]
-  };
   /* drop-down list of check boxes; the summary shows how many are marked */
   function menu(box, title, entries, marked){
     box.innerHTML = `<summary></summary><div>${Object.entries(entries).map(([key, [label]]) =>
@@ -131,60 +86,81 @@ const Report = (() => {
     return {chosen, count};
   }
 
-  /* Local model (Ollama). It never receives or writes figures: replies with digits are refused. */
-  const AI = {url:"http://localhost:11434/api/generate", model:"gemma3:4b"};
-  const TREND_WORDS = {sube:"al alza", estable:"estable", baja:"a la baja", pocos:"de muy pocos casos"};
-  async function suggest(h){
-    const prompt = `Eres asistente de gestión hospitalaria. Un hospital espera un comportamiento ${TREND_WORDS[h.trend]} en sus casos de dengue. ` +
-      "Escribe exactamente 3 sugerencias administrativas de preparación (personal, insumos, comunicación, seguimiento), una por línea, empezando con '- '. " +
-      "Máximo 20 palabras cada una. Prohibido: números, diagnósticos, tratamientos, medicamentos, afirmar causas o decir que habrá un brote. Solo las 3 líneas, en español.";
-    const reply = await fetch(AI.url, {method:"POST", signal:AbortSignal.timeout(90000),
-      body:JSON.stringify({model:AI.model, prompt, stream:false, think:false, options:{temperature:.2, num_predict:200}})});
-    if (!reply.ok) throw new Error("respuesta " + reply.status);
-    const lines = (await reply.json()).response.split("\n").map(l => l.trim()).filter(l => l.startsWith("- ")).slice(0, 3);
-    if (!lines.length || lines.some(l => /\d/.test(l))) throw new Error("texto no válido");
-    return `SUGERENCIAS DE PREPARACIÓN (redactadas por IA local ${AI.model}; revíselas, no son criterio médico)\n${lines.join("\n")}`;
-  }
-
   let current = 0;
   function open(h, name){
-    const box = document.getElementById("report");
-    const text = box.querySelector("pre"), options = box.querySelector(".options");
-    const sections = menu(box.querySelector("[data-sections]"), "Texto del reporte", SECTIONS, ["load","severity","outlook","news"]);
-    const graphs = menu(box.querySelector("[data-graphs]"), "Gráficas", CHARTS, ["months","sex","ages"]);
-    const opened = ++current, ai = box.querySelector("[data-ai]"), status = box.querySelector(".status");
-    let extra = "";
+    const box = document.getElementById("report"), find = q => box.querySelector(q);
+    const text = find("pre"), status = find(".status"), generate = find("[data-generate]"), request = find("[data-request]");
+    const sections = menu(find("[data-sections]"), "Texto del reporte", SECTIONS, ["load","severity","outlook","news"]);
+    const data = menu(find("[data-data]"), "Datos para las gráficas",
+      Object.fromEntries(Object.entries(Charts.DATASETS).map(([k, v]) => [k, [v.name]])), ["forecast","sex","ages"]);
+    const opened = ++current;
+    let specs = [], figures = [];
     const refresh = () => {
       sections.count();
-      graphs.count();
-      box.querySelector(".charts").innerHTML = graphs.chosen().map(key => CHARTS[key][1](h, name)).join("");
-      text.textContent = build(h, sections.chosen(), name) + (extra && "\n\n" + extra);
+      data.count();
+      text.textContent = build(h, sections.chosen(), name);
     };
-    ai.disabled = false;
-    status.textContent = "";
-    ai.onclick = async () => {
-      ai.disabled = true;
-      status.textContent = "La IA local está escribiendo…";
+    const paint = () => {
+      figures = specs.map(spec => Charts.draw(spec, h, name));
+      find(".charts").innerHTML = figures.map((f, i) =>
+        `<figure><figcaption>${f.title}<button class="btn" data-remove="${i}" aria-label="Quitar gráfica">✕</button></figcaption>${f.svg}</figure>`).join("");
+    };
+    find(".charts").onclick = e => {
+      const index = e.target.dataset.remove;
+      if (index === undefined) return;
+      specs.splice(+index, 1);
+      paint();
+    };
+    request.value = "";
+    generate.disabled = false;
+    status.textContent = "Elija los datos, escriba qué quiere ver y pulse Generar gráficas.";
+    generate.onclick = async () => {
+      const keys = data.chosen();
+      if (!keys.length){ status.textContent = "Marque al menos un dato para las gráficas."; return; }
+      find("[data-data]").open = false;
+      generate.disabled = true;
+      status.textContent = "La IA está armando las gráficas…";
+      let next, message;
       try {
-        const answer = await suggest(h);
-        if (opened !== current) return;
-        extra = answer;
-        status.textContent = "Sugerencias agregadas al final del texto.";
-        refresh();
+        next = await Charts.plan(keys, request.value.trim());
+        message = `Gráficas elegidas por la IA local (${Charts.model}). Solo usa los datos marcados; las cifras las dibuja el programa.`;
       } catch {
-        if (opened !== current) return;
-        status.textContent = `No se pudo usar la IA: requiere Ollama con ${AI.model} en este equipo.`;
+        next = Charts.defaults(keys);
+        message = `La IA no está disponible (requiere Ollama con ${Charts.model}). Se dibujaron las gráficas estándar de los datos marcados.`;
       }
-      ai.disabled = false;
+      if (opened !== current) return;
+      specs = next;
+      paint();
+      status.textContent = message;
+      generate.disabled = false;
     };
-    options.onchange = refresh;
+    request.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); generate.click(); } };
+    find(".options").onchange = e => { if (e.target.type === "checkbox") refresh(); };
+    specs = [];
+    paint();
     refresh();
-    box.querySelector("[data-copy]").onclick = e => navigator.clipboard?.writeText(text.textContent)
-      .then(() => { e.target.textContent = "Copiado"; }, () => { e.target.textContent = "No se pudo copiar"; });
-    box.querySelector("[data-copy]").textContent = "Copiar texto";
-    box.querySelector("[data-print]").onclick = () => print();
-    box.querySelector("[data-close]").onclick = () => box.close();
+    const copy = find("[data-copy]"), download = find("[data-pdf]");
+    copy.textContent = "Copiar texto";
+    copy.onclick = () => navigator.clipboard?.writeText(text.textContent)
+      .then(() => { copy.textContent = "Copiado"; }, () => { copy.textContent = "No se pudo copiar"; });
+    download.disabled = false;
+    download.onclick = async () => {
+      download.disabled = true;
+      try {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(await Charts.pdf(text.textContent, figures));
+        link.download = `reporte-dengue-${h.id}.pdf`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        status.textContent = `PDF descargado: ${link.download}`;
+      } catch {
+        status.textContent = "No se pudo crear el PDF. Use Imprimir.";
+      }
+      download.disabled = false;
+    };
+    find("[data-print]").onclick = () => print();
+    find("[data-close]").onclick = () => box.close();
     box.showModal();
   }
-  return {open, build, range, monthName, num, pct, newsFor, climateFor, day, AGES, TREND};
+  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, day, AGES, TREND};
 })();

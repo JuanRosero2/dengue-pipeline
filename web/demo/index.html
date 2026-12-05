@@ -92,17 +92,16 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .options input{width:auto;margin-right:6px}
 dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--line);border-radius:8px;padding:12px}
 dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:600;margin-bottom:6px}
-.charts svg{width:100%;height:auto;font-size:11px} .charts text{text-anchor:middle;fill:var(--ink)} .charts text.axis{fill:var(--muted)}
-.charts rect.observed{fill:var(--s4)} .charts rect.estimate{fill:var(--s2);stroke:var(--s5);stroke-width:1.5;stroke-dasharray:4 2}
-.charts .whisker{stroke:var(--s5);stroke-width:1.5;fill:none}
-.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) 2fr 64px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
-.hbar i{height:12px} .hbar b{display:block;height:100%;background:var(--s4);border-radius:0 4px 4px 0} .hbar em{font-style:normal}
+.charts svg{width:100%;height:auto}
+dialog figcaption{display:flex;justify-content:space-between;gap:8px;align-items:center}
+dialog figcaption .btn{padding:0 8px;font-weight:400}
+.ask{display:flex;gap:8px;margin-bottom:6px} .ask .primary{width:auto;white-space:nowrap;padding:8px 14px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .news a{display:block;border-top:1px solid var(--line);padding:7px 0;color:var(--accent);text-decoration:none}
 .news a span{display:block;color:var(--muted)} .news a:hover{text-decoration:underline}
 .flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
-@media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;width:100%} dialog pre{border:0} .options,.actions,.status,dialog .muted{display:none}}
+@media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;overflow:visible;width:100%} dialog pre{border:0} .options,.ask,.actions,.status,dialog .muted,dialog h2,figcaption .btn{display:none!important}}
 @media (max-width:860px){main,.search{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
@@ -158,7 +157,7 @@ dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:
     <div class="card"><h3>Anticipación</h3><p class="small muted">Casos esperados a uno y dos meses, siempre con un rango y la tendencia.</p></div>
     <div class="card"><h3>Hasta el hospital</h3><p class="small muted">De Colombia al departamento, al municipio y a cada hospital, con los municipios de donde vienen sus casos.</p></div>
     <div class="card"><h3>Búsqueda en 3 pasos</h3><p class="small muted">Departamento, municipio y hospital, sin necesidad de usar el mapa.</p></div>
-    <div class="card"><h3>Reporte en un clic</h3><p class="small muted">Elige qué incluir y obtén el texto listo para copiar o imprimir.</p></div>
+    <div class="card"><h3>Reporte en un clic</h3><p class="small muted">Elige los datos, pide las gráficas con tus palabras y descarga el PDF.</p></div>
   </div>
   <div class="card" id="models" style="margin-top:10px">
     <h3>Qué tan bien funciona (probado de 2022 a 2025, 1.080 municipios)</h3>
@@ -179,11 +178,12 @@ dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:
 <dialog id="report" aria-label="Asistente de reportes">
   <h2>Asistente de reportes</h2>
   <p class="small muted">Abre cada lista y marca lo que quieres incluir. Todo sale de las cifras ya calculadas.</p>
-  <div class="options"><details class="menu" data-sections></details><details class="menu" data-graphs></details></div>
+  <div class="options"><details class="menu" data-sections></details><details class="menu" data-data></details></div>
+  <div class="ask"><input data-request aria-label="Qué quiere ver en las gráficas" placeholder="¿Qué quiere ver? Ej.: torta por sexo y la tendencia en línea"><button class="btn primary" data-generate>Generar gráficas</button></div>
+  <p class="status small muted" aria-live="polite"></p>
   <div class="charts"></div>
   <pre></pre>
-  <p class="status small muted" aria-live="polite"></p>
-  <div class="actions"><button class="btn" data-ai>✨ Sugerencias con IA</button><button class="btn on" data-copy>Copiar texto</button><button class="btn" data-print>Imprimir o guardar PDF</button><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>
+  <div class="actions"><button class="btn on" data-pdf>Descargar PDF</button><button class="btn" data-print>Imprimir</button><button class="btn" data-copy>Copiar texto</button><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -192,6 +192,7 @@ dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:
 <script src="data.js"></script>
 <script src="news.js"></script>
 <script src="report.js"></script>
+<script src="charts.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
