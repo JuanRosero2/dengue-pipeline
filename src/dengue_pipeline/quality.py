@@ -581,6 +581,42 @@ def facility_catchment_area_valid(con: duckdb.DuckDBPyConnection) -> CheckResult
     )
 
 
+def hospital_split_complete(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Every municipality splits its patients among hospitals with weights adding up to 1."""
+    missing = _codes(
+        con,
+        """
+        SELECT municipality_code FROM gold.municipalities
+        WHERE municipality_code NOT IN (
+            SELECT municipality_code FROM gold.municipality_hospital_split
+        )
+        ORDER BY 1
+        """,
+    )
+    bad = _codes(
+        con,
+        """
+        SELECT municipality_code FROM gold.municipality_hospital_split
+        GROUP BY municipality_code HAVING abs(sum(weight) - 1) > 1e-9 ORDER BY 1
+        """,
+    )
+    rows = con.execute(
+        """
+        SELECT
+            count(DISTINCT municipality_code) FILTER (WHERE method = 'según pacientes registrados'),
+            count(DISTINCT municipality_code) FILTER (WHERE method = 'estimado')
+        FROM gold.municipality_hospital_split
+        """
+    ).fetchall()
+    registered, estimated = (int(v or 0) for v in rows[0])
+    return CheckResult(
+        "Reparto municipio -> hospital",
+        not missing and not bad,
+        f"según pacientes registrados: {registered} municipios; estimados: {estimated}; "
+        f"sin reparto: {_sample(missing) or 0}; pesos que no suman 1: {_sample(bad) or 0}",
+    )
+
+
 def facility_catchment_consistent(con: duckdb.DuckDBPyConnection) -> CheckResult:
     """Catchment totals match the site table and shares add up to 1."""
     rows = con.execute(
@@ -633,6 +669,7 @@ CHECKS = (
     bulletins_current_corrections,
     facility_catchment_consistent,
     facility_catchment_area_valid,
+    hospital_split_complete,
 )
 
 

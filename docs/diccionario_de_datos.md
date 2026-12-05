@@ -298,3 +298,35 @@ En pantalla: "Según pacientes registrados". Ejemplo: el área de la Clínica In
 hospitales con datos suficientes, el área es solo su propio municipio. El control de calidad
 "Área del 80 % por hospital" verifica que cada área llegue al 80 % y no incluya municipios de
 más.
+
+### `gold.municipality_hospital_split` (reparto municipio → hospital, caminos A y B)
+
+A qué hospitales van los pacientes de cada municipio. Sirve para pasar del pronóstico
+municipal a pacientes por hospital: pacientes esperados del hospital *h* = Σ casos esperados
+del municipio *m* × `weight`(*m*, *h*). **Todos** los municipios del catálogo tienen reparto
+y sus pesos suman 1, así que ningún paciente se cuenta dos veces ni se pierde (control de
+calidad crítico "Reparto municipio -> hospital").
+
+* **`según pacientes registrados` (camino A):** municipios con al menos 10 hospitalizados en
+  sedes con camas en 2023-2025 (706 municipios). El peso es la parte de esos pacientes que
+  notificó cada sede. Con varios hospitales en la misma ciudad decide la historia real, no
+  la distancia.
+* **`estimado` (camino B):** el resto (416 municipios). Los 3 hospitales con camas más
+  cercanos en línea recta, con peso proporcional a camas ÷ (km + 5)². Los 5 km evitan que
+  un hospital en el mismo punto se lleve todo. Las sedes sin coordenadas o lejos de su
+  municipio usan el punto del municipio.
+
+**Llave:** `municipality_code` + `facility_id`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `municipality_code`, `municipality_name`, `department_code` | texto | Municipio de los pacientes |
+| `facility_id`, `facility_name`, `facility_municipality_code`, `registered_beds` | texto / entero | Sede con camas |
+| `method` | texto | `según pacientes registrados` o `estimado` |
+| `hospitalized`, `municipality_hospitalized` | entero | Solo camino A: pacientes del municipio en la sede y en todas las sedes con camas |
+| `distance_km` | decimal | Distancia en línea recta del municipio a la sede (no es la ruta) |
+| `weight` | decimal | Parte de los pacientes del municipio que va a la sede; suma 1 por municipio |
+| `facility_rank` | entero | 1 = la sede que más pacientes recibe |
+
+El reparto usa todas las sedes con camas de REPS. Algunas no notificaron casos en 2025 y por
+eso no aparecen como hospital en el mapa; la web lo indica.
