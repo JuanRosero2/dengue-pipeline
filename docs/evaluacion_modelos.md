@@ -247,3 +247,75 @@ en `feature_importance_delay{0,1}.parquet`.
 **Regresión de Poisson con clima**, con estas advertencias en la interfaz:
 error esperado de ≈25 % a 1 mes y ≈55-63 % a 3 meses; tendencia a subestimar el arranque de
 epidemias excepcionales; válido solo para los 106 municipios con clima.
+
+
+## Pronóstico enero-marzo 2026 y contraste con el INS
+
+**Cómo reproducir** (requiere `--extra ml`): `uv run python -m dengue_pipeline.forecast_2026`.
+Archivos: `data/gold/forecasts/forecast_2026_q1.parquet` (pronóstico por municipio, mes y
+serie, con rango del 80 %) y `forecast_2026_vs_bulletins.parquet` (contraste).
+
+El modelo seleccionado (Poisson con clima) se entrenó con todos los meses hasta **diciembre
+de 2025**, el último año cerrado de los microdatos, y pronosticó enero, febrero y marzo de
+2026 para los 106 municipios. Esos meses ya ocurrieron, así que se contrastan con los
+boletines oficiales del INS (T03) en lugar de solo presentarlos.
+
+* **Rango del 80 %:** cuantiles 10 y 90 de la razón real / pronóstico que tuvo el mismo
+  modelo en el backtest 2024-2025, por horizonte. Es una calibración de errores pasados, no
+  una garantía estadística.
+* **Comparación:** el boletín cuenta **notificaciones** y el pronóstico **inicios de
+  síntomas**. Los 5 distritos son un solo municipio cada uno y se comparan uno a uno; el país
+  solo de forma aproximada.
+* Hospitalizados pronosticados (106 municipios): enero ≈ 2 019, febrero ≈ 1 992, marzo ≈ 1 979. El boletín no publica
+  hospitalizados por entidad, así que no se pueden contrastar.
+
+### Distritos (comparación uno a uno)
+
+| Distrito | Mes | INS (notificados) | Pronóstico | Rango 80 % | Persistencia (dic. 2025) |
+|---|---|---|---|---|---|
+| Barranquilla | Enero | 544 | 566 | 278 – 1029 | 534 |
+| Barranquilla | Febrero | 357 | 532 | 203 – 1290 | 534 |
+| Barranquilla | Marzo | 360 | 434 | 127 – 1361 | 534 |
+| Cartagena | Enero | 913 | 900 | 442 – 1634 | 945 |
+| Cartagena | Febrero | 598 | 770 | 294 – 1865 | 945 |
+| Cartagena | Marzo | 467 | 615 | 180 – 1931 | 945 |
+| Santa Marta | Enero | 502 | 656 | 322 – 1190 | 633 |
+| Santa Marta | Febrero | 382 | 556 | 212 – 1346 | 633 |
+| Santa Marta | Marzo | 321 | 459 | 134 – 1439 | 633 |
+| Cali | Enero | 139 | 171 | 84 – 310 | 145 |
+| Cali | Febrero | 149 | 236 | 90 – 572 | 145 |
+| Cali | Marzo | 128 | 298 | 87 – 935 | 145 |
+| Buenaventura | Enero | 7 | 9 | 4 – 16 | 7 |
+| Buenaventura | Febrero | 16 | 10 | 4 – 25 | 7 |
+| Buenaventura | Marzo | 6 | 14 | 4 – 44 | 7 |
+
+**Error (WAPE) en los 5 distritos:**
+
+| Horizonte | Poisson con clima | Persistencia |
+|---|---|---|
+| 1 mes (enero) | 10,6 % | 8,5 % |
+| 2 meses (febrero) | 40,8 % | 52,5 % |
+| 3 meses (marzo) | 42,0 % | 76,6 % |
+| **Total** | **28,1 %** | 39,9 % |
+
+* **A 1 mes la persistencia es un poco mejor; a 2 y 3 meses el modelo es mucho mejor**
+  (42 % contra 77 % en marzo): el mismo patrón del backtest 2024-2025.
+* **Los 15 valores reales cayeron dentro del rango del 80 %**, pero los rangos son anchos
+  (Cali en marzo: 87 a 935): el resultado indica que el rango es honesto, no que el
+  pronóstico sea preciso.
+* El modelo **sobreestimó** a Santa Marta y a Cali en febrero y marzo: los casos bajaron más
+  rápido de lo que la historia sugería. Cartagena en enero: 900 pronosticados, 913 reportados.
+* Son solo 15 comparaciones (5 distritos × 3 meses): sirve como verificación externa, no
+  como evaluación principal (esa es el backtest de T10).
+
+### Nacional (aproximado)
+
+| Mes | INS Colombia | INS × 63,5 % | Pronóstico 106 municipios | Rango 80 % |
+|---|---|---|---|---|
+| Enero | 9 383 | 5 961 | 5 390 | 2 645 – 9 787 |
+| Febrero | 8 889 | 5 647 | 5 327 | 2 031 – 12 909 |
+| Marzo | 9 403 | 5 973 | 5 231 | 1 534 – 16 412 |
+
+El pronóstico cubre solo los 106 municipios prioritarios. Si mantuvieran su peso de 2025
+(63,5 % de los casos del país), el boletín implicaría las cifras de la tercera columna: el
+pronóstico queda entre 5 % y 12 % por debajo. Ese peso es un supuesto, no una medición de 2026.
