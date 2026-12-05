@@ -66,10 +66,30 @@ class PipelineSummary:
     hospital_exports: list[Path] = field(default_factory=list)
     climate_exports: list[Path] = field(default_factory=list)
     cases_exports: list[Path] = field(default_factory=list)
+    retos_exports: list[Path] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return not quality.has_errors(self.checks)
+
+
+def _load_bulletins(paths: Paths, pdfs: list[Path]) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Parse PDFs once and reuse a cache for large national bulletin sets."""
+    if paths.is_pilot:
+        return bulletin.extract_bulletins_with_report(pdfs)
+    cache = paths.bulletins / "extracted.parquet"
+    audit_cache = paths.bulletins / "extraction_audit.parquet"
+    newest_pdf = max((path.stat().st_mtime for path in pdfs), default=0.0)
+    if (
+        cache.is_file()
+        and audit_cache.is_file()
+        and min(cache.stat().st_mtime, audit_cache.stat().st_mtime) >= newest_pdf
+    ):
+        return pl.read_parquet(cache), pl.read_parquet(audit_cache)
+    data, audit = bulletin.extract_bulletins_with_report(pdfs)
+    data.write_parquet(cache)
+    audit.write_parquet(audit_cache)
+    return data, audit
 
 
 def load_bronze(
@@ -79,8 +99,12 @@ def load_bronze(
     rows: dict[str, int] = {}
 
     pdfs = sorted(paths.bulletins.glob("*.pdf"))
+    bulletin_data, bulletin_audit = _load_bulletins(paths, pdfs)
     rows["bronze.dengue_bulletin"] = warehouse.load_dataframe(
-        con, "bronze.dengue_bulletin", bulletin.extract_bulletins(pdfs)
+        con, "bronze.dengue_bulletin", bulletin_data
+    )
+    rows["bronze.bulletin_extraction_audit"] = warehouse.load_dataframe(
+        con, "bronze.bulletin_extraction_audit", bulletin_audit
     )
 
     if not paths.sivigila_cases.is_file():
@@ -89,18 +113,52 @@ def load_bronze(
             "'dengue-pipeline prepare-sivigila <files>' (see docs/fuentes.md)."
         )
     rows["bronze.sivigila"] = warehouse.load_file(con, "bronze.sivigila", paths.sivigila_cases)
+    for column in ("cod_dpto_n", "cod_mun_n", "cod_pre", "cod_sub", "nombre_upgd"):
+        con.execute(f"ALTER TABLE bronze.sivigila ADD COLUMN IF NOT EXISTS {column} VARCHAR")
 
     if refresh_ideam:
         download_ideam(paths, end_date=date.today())
     rows["bronze.ideam_daily_precipitation"] = warehouse.load_file(
         con, "bronze.ideam_daily_precipitation", paths.ideam_precipitation
     )
+    for table, path, value_column in (
+        ("bronze.ideam_daily_temperature", paths.ideam_temperature, "temperatura_c"),
+        ("bronze.ideam_daily_humidity", paths.ideam_humidity, "humedad_pct"),
+    ):
+        if path.is_file():
+            rows[table] = warehouse.load_file(con, table, path)
+        else:
+            con.execute(
+                f"""
+                CREATE OR REPLACE TABLE {table} AS
+                SELECT
+                    NULL::VARCHAR AS codigoestacion,
+                    NULL::VARCHAR AS nombreestacion,
+                    NULL::VARCHAR AS departamento,
+                    NULL::VARCHAR AS municipio,
+                    NULL::VARCHAR AS latitud,
+                    NULL::VARCHAR AS longitud,
+                    NULL::VARCHAR AS fecha,
+                    NULL::VARCHAR AS {value_column},
+                    NULL::VARCHAR AS n_lecturas
+                WHERE false
+                """
+            )
+            rows[table] = 0
 
-    references = {
-        "bronze.divipola": "divipola_piloto.csv",
-        "bronze.territorial_entities": "entidades_territoriales_piloto.csv",
-        "bronze.ideam_municipality_aliases": "alias_municipios_ideam.csv",
-    }
+    references = (
+        {
+            "bronze.divipola": "divipola_piloto.csv",
+            "bronze.territorial_entities": "entidades_territoriales_piloto.csv",
+            "bronze.ideam_municipality_aliases": "alias_municipios_ideam.csv",
+        }
+        if paths.is_pilot
+        else {
+            "bronze.divipola": "divipola_nacional.csv",
+            "bronze.territorial_entities": "entidades_territoriales_nacional.csv",
+            "bronze.ideam_municipality_aliases": "alias_municipios_ideam_nacional.csv",
+        }
+    )
     for table, filename in references.items():
         rows[table] = warehouse.load_file(con, table, paths.reference / filename)
     rows.update(load_geography_bronze(con, paths))
@@ -583,6 +641,36 @@ CASES_TABLES = (
     "gold.facility_monthly_hospitalizations",
     "gold.bulletin_2026_entities",
 )
+RETOS_TABLES = (
+    "gold.bulletin_extraction_audit",
+    "gold.entity_week_cases",
+    "gold.case_definition_comparison",
+    "gold.municipality_week_cases",
+    "gold.upgd_case_summary",
+    "gold.municipality_weekly_ideam_climate",
+)
+
+
+def export_retos_tables(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
+    """Export the challenge tables that already exist in the warehouse."""
+    existing = {
+        row[0]
+        for row in con.execute(
+            """
+            SELECT table_schema || '.' || table_name
+            FROM information_schema.tables
+            WHERE table_schema = 'gold'
+            """
+        ).fetchall()
+    }
+    tables = tuple(table for table in RETOS_TABLES if table in existing)
+    optional = (
+        "gold.reporting_delay_curve",
+        "gold.bulletin_nowcast",
+        "gold.rainfall_case_lag",
+    )
+    tables += tuple(table for table in optional if table in existing)
+    return export_geography(con, directory, tables)
 
 
 def export_geography(
@@ -624,6 +712,8 @@ def run_pipeline(
             summary.hospital_exports = export_geography(con, paths.gold, HOSPITAL_TABLES)
             summary.climate_exports = export_geography(con, paths.gold, CLIMATE_TABLES)
             summary.cases_exports = export_geography(con, paths.gold, CASES_TABLES)
+            if not paths.is_pilot:
+                summary.retos_exports = export_retos_tables(con, paths.gold)
     finally:
         con.close()
     return summary

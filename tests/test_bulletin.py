@@ -152,3 +152,13 @@ class _FakePdf:
 def test_pdf_without_table() -> None:
     with pytest.raises(TableNotFoundError, match="Could not find the title"):
         bulletin._find_page(_FakePdf())
+
+
+def test_expected_and_observed_are_split(bulletin_26: Path, bulletin_27: Path) -> None:
+    table_26 = extract_dengue_table(bulletin_26)
+    table_27 = extract_dengue_table(bulletin_27)
+    meta_26 = next(row for row in table_26.rows if row.territorial_entity == "Meta")
+    meta_27 = next(row for row in table_27.rows if row.territorial_entity == "Meta")
+    assert (meta_26.expected_cases, meta_26.observed_cases) == (2139, 2079)
+    assert (meta_27.expected_cases, meta_27.observed_cases) == (2196, 1959)
+    assert (table_26.reported_total, table_27.reported_total) == (56797, 59262)

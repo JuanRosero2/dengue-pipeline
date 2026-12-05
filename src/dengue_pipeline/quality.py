@@ -139,6 +139,25 @@ def bulletin_totals_match(con: duckdb.DuckDBPyConnection) -> CheckResult:
         "Bulletins: entity sum = Total",
         mismatches == 0,
         "all match" if mismatches == 0 else f"{mismatches} bulletins do not match",
+        critical=False,
+    )
+
+
+def bulletin_extraction_audit(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Report PDFs that could not be parsed or whose rows do not sum to Total."""
+    failures = _scalar(
+        con,
+        """
+        SELECT count(*) FROM bronze.bulletin_extraction_audit
+        WHERE error IS NOT NULL OR NOT totals_match
+        """,
+    )
+    total = _scalar(con, "SELECT count(*) FROM bronze.bulletin_extraction_audit")
+    return CheckResult(
+        "Bulletins parsed and validated",
+        failures == 0,
+        f"{total - failures} of {total} valid" if total else "no bulletins loaded",
+        critical=False,
     )
 
 
@@ -533,6 +552,7 @@ CHECKS = (
     continuous_weeks,
     nonnegative_precipitation,
     bulletin_totals_match,
+    bulletin_extraction_audit,
     stations_without_municipality,
     suspicious_days,
     sivigila_dates_parsed,
