@@ -342,6 +342,122 @@ def facilities_location(con: duckdb.DuckDBPyConnection) -> CheckResult:
     )
 
 
+def climate_coverage(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Every priority municipality needs all 120 months of 2016-2025 with complete values."""
+    priority = _scalar(con, "SELECT count(*) FROM silver.climate_priority_municipalities")
+    incomplete = _codes(
+        con,
+        """
+        SELECT p.municipality_code
+        FROM silver.climate_priority_municipalities AS p
+        LEFT JOIN gold.municipality_monthly_climate AS c
+            ON p.municipality_code = c.municipality_code
+            AND c.precipitation_mm IS NOT NULL
+            AND c.mean_temperature_c IS NOT NULL
+            AND c.relative_humidity_pct IS NOT NULL
+        GROUP BY p.municipality_code
+        HAVING count(c.month_start) < 120
+        ORDER BY 1
+        """,
+    )
+    return CheckResult(
+        "Clima mensual 2016-2025",
+        not incomplete and priority > 0,
+        f"{priority - len(incomplete)} de {priority} municipios prioritarios completos"
+        + (f"; incompletos: {_sample(incomplete)}" if incomplete else ""),
+        critical=False,
+    )
+
+
+def climate_plausible(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Monthly values must be physically possible."""
+    bad = _scalar(
+        con,
+        """
+        SELECT count(*) FROM gold.municipality_monthly_climate
+        WHERE precipitation_mm < 0 OR precipitation_mm > 3000
+           OR mean_temperature_c NOT BETWEEN -5 AND 40
+           OR relative_humidity_pct NOT BETWEEN 0 AND 100
+           OR rainy_days > days_in_month
+        """,
+    )
+    return CheckResult(
+        "Clima mensual en rangos posibles",
+        bad == 0,
+        "todos los valores son posibles" if bad == 0 else f"{bad} meses fuera de rango",
+    )
+
+
+def monthly_cases_reconcile(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Gold must keep every in-catalog case; excluded rows are reported with the reason."""
+    kept = _scalar(con, "SELECT sum(cases) FROM silver.sivigila_aggregate_weekly WHERE in_catalog")
+    gold = _scalar(con, "SELECT sum(total_cases) FROM gold.municipality_monthly_cases")
+    foreign = _scalar(
+        con, "SELECT sum(cases) FROM silver.sivigila_aggregate_weekly WHERE is_foreign"
+    )
+    unknown = _codes(
+        con,
+        """
+        SELECT DISTINCT municipality_code FROM silver.sivigila_aggregate_weekly
+        WHERE NOT in_catalog AND NOT is_foreign ORDER BY 1
+        """,
+    )
+    unknown_cases = _scalar(
+        con,
+        """
+        SELECT sum(cases) FROM silver.sivigila_aggregate_weekly
+        WHERE NOT in_catalog AND NOT is_foreign
+        """,
+    )
+    return CheckResult(
+        "Casos mensuales cuadran con SIVIGILA",
+        kept == gold and gold > 0,
+        f"{gold} casos en gold = {kept} en silver; excluidos: {foreign} importados "
+        f"(departamento 01) y {unknown_cases} con código fuera del catálogo "
+        f"({_sample(unknown) or 'ninguno'})",
+    )
+
+
+def monthly_cases_vs_microdata(con: duckdb.DuckDBPyConnection) -> CheckResult:
+    """Measure the week-to-month approximation against exact notification dates.
+
+    The pilot microdata (Valle del Cauca and Atlántico, 2024) has the notification date of
+    each case; the aggregate only has its epidemiological week.
+    """
+    rows = con.execute(
+        """
+        WITH exact AS (
+            SELECT municipality_code,
+                   cast(date_trunc('month', notification_date) AS DATE) AS month_start,
+                   count(*) AS cases
+            FROM silver.sivigila_cases
+            WHERE epi_year = 2024 AND event_code IN ('210', '220')
+              AND notification_date IS NOT NULL
+            GROUP BY ALL
+        ),
+        approx AS (
+            SELECT municipality_code, month_start, total_cases AS cases
+            FROM gold.municipality_monthly_cases
+            WHERE year = 2024 AND department_code IN ('76', '08')
+        )
+        SELECT sum(abs(coalesce(a.cases, 0) - coalesce(e.cases, 0))),
+               sum(coalesce(e.cases, 0)),
+               sum(coalesce(a.cases, 0))
+        FROM approx AS a
+        FULL JOIN exact AS e USING (municipality_code, month_start)
+        """
+    ).fetchall()
+    abs_diff, exact_total, approx_total = (int(v or 0) for v in rows[0])
+    share = abs_diff / exact_total if exact_total else 0.0
+    return CheckResult(
+        "Meses por semana vs. fecha exacta (piloto 2024)",
+        share <= 0.15,
+        f"diferencia absoluta {abs_diff} de {exact_total} casos ({share:.1%}); "
+        f"totales anuales {approx_total} vs {exact_total}",
+        critical=False,
+    )
+
+
 CHECKS = (
     unique_key,
     complete_entities,
@@ -357,6 +473,10 @@ CHECKS = (
     coordinates_in_colombia,
     facilities_keys,
     facilities_location,
+    climate_coverage,
+    climate_plausible,
+    monthly_cases_reconcile,
+    monthly_cases_vs_microdata,
 )
 
 

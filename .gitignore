@@ -28,6 +28,9 @@ data/gold/*.csv
 # Large national SIVIGILA downloads: only the pilot file is versioned
 data/raw/sivigila/descargas/
 
+# Per-municipality Open-Meteo cache: only the combined daily file is versioned
+data/raw/clima/cache/
+
 # Downloaded datasets: only the documentation is versioned
 /datasets/*
 !/datasets/DATASETS.md

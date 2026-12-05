@@ -1,0 +1,27 @@
+{
+  "extracted_at": "2026-12-04T22:13:12+00:00",
+  "files": {
+    "municipios_prioritarios.csv": {
+      "source": "INS - SIVIGILA agregado (datos.gov.co)",
+      "url": "https://www.datos.gov.co/resource/wns8-p38i.json",
+      "rule": "top 106 municipios por casos 210+220 en (2022, 2023, 2024)",
+      "rows": 106,
+      "sha256": "6ebeef92289c72a49c47eda8563f95808d465630a4cb4ec6f98bde56ff6cf9d4"
+    },
+    "openmeteo_diario.parquet": {
+      "source": "Open-Meteo Historical Weather API (reanálisis)",
+      "url": "https://archive-api.open-meteo.com/v1/archive",
+      "variables": [
+        "temperature_2m_mean",
+        "precipitation_sum",
+        "relative_humidity_2m_mean"
+      ],
+      "start": "2016-01-01",
+      "end": "2025-12-31",
+      "point": "coordenadas DIVIPOLA del municipio",
+      "rows": 387218,
+      "license": "CC BY 4.0 (Open-Meteo)",
+      "sha256": "68ba1ccaa7e54fd197e321402e709bfaddeca4b0f961a588d8414b5afcba3ec8"
+    }
+  }
+}
