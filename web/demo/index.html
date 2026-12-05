@@ -86,9 +86,19 @@ dialog{width:min(680px,94vw);max-height:90vh;border:1px solid var(--line);border
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .options{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
 .options input{width:auto;margin-right:4px}
-dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:46vh;overflow:auto}
+dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--line);border-radius:8px;padding:12px}
+dialog figure{margin:0 0 14px;break-inside:avoid} dialog figcaption{font-weight:600;margin-bottom:6px}
+.charts svg{width:100%;height:auto;font-size:11px} .charts text{text-anchor:middle;fill:var(--ink)} .charts text.axis{fill:var(--muted)}
+.charts rect.observed{fill:var(--s4)} .charts rect.estimate{fill:var(--s2);stroke:var(--s5);stroke-width:1.5;stroke-dasharray:4 2}
+.charts .whisker{stroke:var(--s5);stroke-width:1.5;fill:none}
+.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) 2fr 64px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.hbar i{height:12px} .hbar b{display:block;height:100%;background:var(--s4);border-radius:0 4px 4px 0} .hbar em{font-style:normal}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.news a{display:block;border-top:1px solid var(--line);padding:7px 0;color:var(--accent);text-decoration:none}
+.news a span{display:block;color:var(--muted)} .news a:hover{text-decoration:underline}
+.flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
-@media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;width:100%} dialog pre{max-height:none;border:0} .options,.actions{display:none}}
+@media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;width:100%} dialog pre{border:0} .options,.actions,.status,dialog .muted{display:none}}
 @media (max-width:860px){main,.search{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
@@ -166,14 +176,17 @@ dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--lin
   <h2>Asistente de reportes</h2>
   <p class="small muted">Marca lo que quieres incluir. El texto se arma con las cifras ya calculadas.</p>
   <div class="options"></div>
+  <div class="charts"></div>
   <pre></pre>
-  <div class="actions"><button class="btn on" data-copy>Copiar texto</button><button class="btn" data-print>Imprimir o guardar PDF</button><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>
+  <p class="status small muted" aria-live="polite"></p>
+  <div class="actions"><button class="btn" data-ai>✨ Sugerencias con IA</button><button class="btn on" data-copy>Copiar texto</button><button class="btn" data-print>Imprimir o guardar PDF</button><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="map3d.js"></script>
 <script src="geo.js"></script>
 <script src="data.js"></script>
+<script src="news.js"></script>
 <script src="report.js"></script>
 <script>
 "use strict";
@@ -479,6 +492,39 @@ function hospitalPanel(h, add, side){
     <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
     <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></details>`);
 }
+/* headlines are context for the person reading: they never change a forecast */
+function newsCard(title, items, note, trend){
+  const box = document.createElement("div");
+  box.className = "card news";
+  box.innerHTML = `<h3>${esc(title)}</h3><p class="small muted">${esc(note)}</p>`;
+  if (trend && trend !== "sube" && items.some(n => n.a))
+    box.insertAdjacentHTML("beforeend", '<p class="flag small">⚠ Hay titulares de alerta aunque el modelo no muestra alza. Revíselos.</p>');
+  for (const n of items.slice(0, 4)){
+    if (!n.u.startsWith("https://")) continue;
+    const a = document.createElement("a");
+    a.href = n.u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "small";
+    a.textContent = n.t;
+    a.insertAdjacentHTML("beforeend", `<span>${esc(n.o)} · ${Report.day(n.d)}</span>`);
+    box.appendChild(a);
+  }
+  return box;
+}
+function addNews(side){
+  if (!window.NEWS) return;
+  const {d, m, h} = state;
+  const when = `Descargadas el ${Report.day(NEWS.updated)}, últimos ${NEWS.days} días. No cambian el pronóstico.`;
+  if (m || h){
+    const town = h ? h.at : m, {items, scope} = Report.newsFor(town.c);
+    const title = scope === "town" ? `Noticias de ${town.n}` : scope === "department" ? `Noticias de ${town.dept.n}` : `Noticias de ${town.n}`;
+    const note = scope === "town" ? when : scope === "department" ? `No hay titulares que nombren a ${town.n}; estos nombran al departamento. ${when}` : `No se encontraron titulares recientes. ${when}`;
+    side.appendChild(newsCard(title, items, note, (h || m).trend));
+  } else if (d){
+    const code = d.m[0].c.slice(0, 2);
+    side.appendChild(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
+  } else {
+    side.appendChild(newsCard("Noticias de Colombia", NEWS.national, when));
+  }
+}
 function drawSide(){
   const side = $("side"), {d, m, h} = state;
   side.innerHTML = "";
@@ -501,6 +547,7 @@ function drawSide(){
     add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
     side.appendChild(ranking("Departamentos con más casos esperados", DEPTS, pickDept));
   }
+  addNews(side);
 }
 function drawCrumbs(){
   const c = $("crumbs"), {d, m, h} = state;

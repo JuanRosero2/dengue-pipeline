@@ -2,8 +2,8 @@
 
 Abre `web/demo/index.html` en el navegador. El modo 3D carga `three.js` desde internet.
 
-**Las cifras y los hospitales son inventados.** Los límites y códigos de departamentos y
-municipios son del DANE (`data/reference/geografia/`).
+Usa datos reales: casos de SIVIGILA (hasta diciembre de 2025), hospitales y camas de REPS y
+límites del DANE (`data/reference/geografia/`). La carpeta se llama `demo` porque es un prototipo.
 
 `geo.js` es generado. Para rehacerlo: `python web/demo/prepare_geo.py`.
 
@@ -18,3 +18,21 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
 `report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
+
+## Noticias
+
+`news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, tomados del RSS público de
+Google Noticias (uso personal y no comercial). Para actualizarlo (unos 3 minutos):
+
+```bash
+uv run python -m dengue_pipeline.news
+```
+
+Cada titular se asigna a un municipio o departamento por el nombre escrito en el título, así que
+puede haber errores. Las noticias no cambian el pronóstico.
+
+## IA del reporte
+
+El botón de sugerencias usa un modelo local: [Ollama](https://ollama.com) con `gemma3:4b`
+(`ollama pull gemma3:4b`). Solo recibe la tendencia y no escribe cifras. Funciona al abrir la
+página desde `http://127.0.0.1:8000`; en una página publicada no está disponible.
