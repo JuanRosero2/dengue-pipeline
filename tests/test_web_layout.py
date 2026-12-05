@@ -52,6 +52,14 @@ def test_map_never_captures_the_page_scroll() -> None:
     assert "scrollWheelZoom:false" in text, "Leaflet's own wheel zoom would capture the scroll"
 
 
+def test_nearby_clinics_show_their_straight_line_distance() -> None:
+    script = _script()
+    assert "const SHOW_NEARBY = true;" in script
+    block = script[script.index("function drawNearby(") : script.index("function nearbyCard(")]
+    assert "L.polyline" in block
+    assert "Nearby.text(x)" in block
+
+
 def test_layout_values_come_from_the_tokens() -> None:
     text = PAGE.read_text(encoding="utf-8")
     for token in ("--gap", "--radius", "--pad", "--tile-min", "--page"):

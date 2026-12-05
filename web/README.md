@@ -65,6 +65,11 @@ distancias son en línea recta y no indican cupo. Sin ubicación exacta se usa e
 referencia del municipio que traen los datos (o, si falta, un punto interior de su territorio)
 y se marca con ≈; en el mismo municipio no se mide.
 
+**Mapa limpio.** El botón «Ver distancias en el mapa» dibuja solo las sedes con coordenadas
+exactas: sin líneas, sin etiquetas permanentes y sin círculos punteados. Las distancias se leen
+en la lista de la ficha. Si la clínica elegida no tiene ubicación exacta, no se marca en el mapa
+y la vista no se mueve. Las sedes aproximadas solo aparecen en la lista.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
@@ -86,6 +91,21 @@ página la calcula con los mismos datos del mapa. Solo se envía la pregunta, a 
 `proxy/api/ask.js`. Si no responde, la interpreta un lector sencillo en el navegador y la
 respuesta lo dice. Sin dato se dice "no hay datos"; los conteos de 1 a 4 salen como
 "menos de 5", y una suma que los incluye como "al menos".
+
+## Que todo siga la fecha
+
+La ficha de un hospital muestra las cifras del mes elegido: en meses observados (2016-2025),
+hospitalizados y dengue grave por fecha de hospitalización (`hospital_history.js`, que escribe
+`prepare_hospital_history.py`; de 1 a 4 sale "menos de 5"); en meses de pronóstico, lo esperado.
+El perfil por edad y origen solo existe para 2025 y lo dice. El clima termina en el año elegido
+y el boletín 2026 no aparece al consultar años anteriores.
+
+## ¿Habría acertado?
+
+Al elegir un mes pasado (desde 2019), la página compara lo observado con lo que el modelo
+habría pronosticado 1, 2 y 3 meses antes, entrenado solo con lo anterior (`hindcast.js`, que
+escribe `uv run python -m dengue_pipeline.hindcast`). Solo país y departamento. No es una prueba
+a ciegas: el tipo de modelo y sus ajustes se eligieron con datos posteriores.
 
 ## IA del reporte
 

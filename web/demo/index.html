@@ -45,7 +45,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items
 .pin path{fill:#1F6FE0;stroke:#fff;stroke-width:1.4}.pin path.x{fill:#fff;stroke:none}.pin.on path{fill:#0B3D91}
 .pin-cluster{background:#1F6FE0;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
 .leaflet-container{font:inherit}
-.kmtag{font-weight:700;padding:1px 6px}
 .nearhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .nearhead .btn.primary{width:auto;padding:6px 14px}
 .nearhead select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)}.pending{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:11px;font-weight:600}
 #map{touch-action:pan-x pan-y!important}
@@ -135,8 +134,8 @@ section.offer{margin-top:22px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
 footer{padding-top:14px;padding-bottom:24px}
-.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tiles3 b{display:block;font-size:22px;line-height:1.2}
+.tilesrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:8px 0}
+.tilesrow b{display:block;font-size:22px;line-height:1.2}
 .trend b{font-size:24px;display:block} .trend.sube b{color:var(--up)} .trend.baja b{color:var(--green)} .trend.estable b{color:var(--accent)}
 .primary{width:100%;padding:11px;font-weight:700;background:var(--green);border-color:var(--green);color:#fff}
 .topnav{border-bottom:3px solid var(--green)!important}
@@ -255,6 +254,8 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   <aside id="side"></aside>
 </main>
 
+<section class="wrap" id="hindcast"><div class="card" id="hindcastCard"></div></section>
+
 <section class="wrap twocol" id="series">
   <div class="card" id="seriesCard"></div>
   <div class="card" id="horizonCard"></div>
@@ -335,7 +336,9 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <script src="outline.js"></script>
 <script src="data.js"></script>
 <script src="catchment.js"></script>
+<script src="hospital_history.js"></script>
 <script src="forecast.js"></script>
+<script src="hindcast.js"></script>
 <script src="logo.js"></script>
 <script src="period.js"></script>
 <script src="nearby.js"></script>
@@ -667,7 +670,7 @@ function nearbyCard(h){
   if (r.fallback)
     note(`<b>Ninguna a ${r.radius} km o menos.</b> Se muestra solo la más cercana.`);
   else if (r.near.length)
-    note(`${r.total} a ${r.radius} km o menos${r.total > Nearby.MAX ? `; se muestran las ${Nearby.MAX} más cercanas` : ""}.`);
+    note(`${r.total} ${r.total === 1 ? "sede" : "sedes"} a ${r.radius} km o menos${r.total > Nearby.MAX ? `; se muestran las ${Nearby.MAX} más cercanas` : ""}.`);
   for (const x of r.near) row(x.site, Nearby.text(x));
   if (r.estimated.length){
     note("Otras sedes con camas, <b>sin pacientes de dengue registrados</b> (confirme que los atienden):");
@@ -810,10 +813,37 @@ function reachButton(h){
   b.onclick = () => { nearShown = null; drawMap(false, false); $("mapcard").scrollIntoView({behavior:"smooth", block:"start"}); };
   return b;
 }
+/* dengue hospitalizations of a site (hospital_history.js, 2016-2025): key "AAAA-MM" or "AAAA".
+   -1 = "menos de 5"; no entry = no record, which is not the same as zero cases */
+const siteHistory = (h, key) => window.HOSPITAL_HISTORY?.[h.id]?.[key] || null;
+const count = v => v == null ? "sin dato" : v < 0 ? "menos de 5" : fmt(v);
+function periodTiles(h){
+  const ym = Period.get(), kind = Period.kind(ym), year = ym.slice(0, 4), when = Period.name(ym);
+  const tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
+  const known = s => i => s ? count(s[i]) : "sin registros";
+  let tiles, note;
+  if (kind === "fc"){
+    const before = `${DATA.dataUntil.slice(0, 4)}${ym.slice(4)}`, last = siteHistory(h, before);
+    tiles = [tile(Period.number(h.v), `casos esperados en ${when}`),
+      tile(Period.number(hospitalHospitalizations(h, ym)), "hospitalizaciones estimadas"),
+      tile(known(last)(0), `hospitalizados reales en ${Period.name(before)}`)];
+    note = "Pronóstico: reparto de la cifra de cada municipio entre las sedes que suelen atenderlo.";
+  } else if (kind === "obs"){
+    const month = known(siteHistory(h, ym)), all = known(siteHistory(h, year));
+    tiles = [tile(month(0), `hospitalizados con dengue en ${when}`), tile(month(1), "de ellos, con dengue grave"),
+      tile(all(0), `hospitalizados en todo ${year}`), tile(all(1), `con dengue grave en ${year}`)];
+    if (h.v != null) tiles.unshift(tile(few(h.v), `casos notificados en ${when}`));
+    note = "Observado: hospitalizados por fecha de hospitalización, según la institución que notificó el caso (SIVIGILA). Puede diferir del perfil de casos notificados.";
+  } else {
+    return `<div class="card"><p class="small muted">En ${when} no hay datos por hospital: los boletines de 2026 solo llegan hasta departamento.</p></div>`;
+  }
+  return `<div class="card"><h3>${Period.Name(ym)}</h3><div class="tilesrow">${tiles.join("")}</div><p class="small muted">${note}</p></div>`;
+}
 function hospitalPanel(h){
-  const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
+  const year = DATA.dataUntil.slice(0, 4);
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
   Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
+  Panel.wide(periodTiles(h));
   if (SHOW_NEARBY) Panel.wide(nearbyCard(h));
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
@@ -822,7 +852,6 @@ function hospitalPanel(h){
     Panel.wide(reachButton(h));
     return;
   }
-  Panel.tile(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
   Panel.tile(reachCard(h));
   const actions = document.createElement("div");
   actions.className = "actionsrow";
@@ -837,7 +866,9 @@ function hospitalPanel(h){
   if (reach) actions.append(reach);
   Panel.wide(actions);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
-  Panel.wide(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
+  Panel.wide(`<div class="card"><h3>Perfil de referencia: casos que notificó en ${year}</h3>
+    <p class="small muted">Es el último año con detalle por sede; no cambia con la fecha elegida arriba.</p>
+    <p class="small">Casos: <b>${few(h.cases)}</b> · Hospitalizados: <b>${percent(h.admitted)}</b> · Dengue grave: <b>${percent(h.severe)}</b></p>
     <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
     <p class="small"><b>Edades</b><br>${ages}</p>
     <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
@@ -897,6 +928,7 @@ function situationCard(town, place){
   return box;
 }
 function addSituation(){
+  if (window.BULLETIN && Number(Period.get().slice(0, 4)) < 2026) return;
   const {d, m, h} = state, town = h ? h.at : m;
   const code = town ? town.c : d ? d.m[0].c.slice(0, 2) : null;
   const district = town && window.BULLETIN?.districts[town.c];
@@ -1007,7 +1039,44 @@ function scopeOf(d, m, h){
   if (d) return {kind:"departamento", name:d.n, place:"Colombia", get:ym => Period.dept(d.c, ym), towns:d.m, sites:d.hosp};
   return {kind:"país", name:"Colombia", place:"", get:ym => Period.nation(ym), towns:ALL_TOWNS, sites:DATA.hospitals};
 }
-function drawViews(){ drawSummary(); drawSeries(); drawClimate(); }
+function drawViews(){ drawSummary(); drawHindcast(); drawSeries(); drawClimate(); }
+/* for a past month: what the product model would have said 1 to 3 months before (hindcast.js,
+   country and department only) against what was observed */
+function drawHindcast(){
+  const box = $("hindcastCard"), past = window.HINDCAST, ym = Period.get();
+  if (!past){ box.parentElement.hidden = true; return; }
+  const dept = state.h ? state.h.at.dept : state.m ? state.m.dept : state.d;
+  const code = dept ? dept.m[0].c.slice(0, 2) : null;
+  const s = code ? past.dept[code] : past.nation, place = dept ? dept.n : "Colombia";
+  const i = past.months.indexOf(ym);
+  const head = `<h2>¿Habría acertado? ${esc(place)}, ${Period.name(ym)}</h2>`;
+  const scopeNote = state.m || state.h ? ` Por municipio y hospital no se evalúa así: se muestra el departamento.` : "";
+  if (!s || i < 0 || s.actual[i] == null){
+    box.innerHTML = head + `<p class="small muted">Elige arriba un mes que ya pasó (desde ${Period.name(past.months[0])}) para comparar lo que habría pronosticado el modelo con lo que ocurrió.${scopeNote}</p>` +
+      `<p><button type="button" class="btn" id="hindTry">Probar con diciembre de 2023</button></p>`;
+    $("hindTry").onclick = () => Period.set("2023-12");
+    return;
+  }
+  const real = s.actual[i];
+  const gap = v => v == null || !real ? "–" : signed(v / real - 1);
+  const rows = [1, 2, 3].map(h => {
+    const f = s[`f${h}`]?.[i], b = s[`b${h}`]?.[i], [low, high] = past.ratios[h];
+    const range = f == null ? "–" : `${fmt(f * low)} a ${fmt(f * high)}`;
+    const inside = f == null ? "–" : real >= f * low && real <= f * high ? "sí" : "no";
+    return `<tr><td>${h} ${h === 1 ? "mes" : "meses"} antes</td><td><b>${f == null ? "sin dato" : fmt(f)}</b></td><td>${range}</td><td>${gap(f)}</td><td>${inside}</td>` +
+      `<td>${b == null ? "–" : fmt(b)} <span class="muted">(${gap(b)})</span></td></tr>`;
+  }).join("");
+  /* the whole year of the chosen month, one month ahead */
+  const year = ym.slice(0, 4), inYear = past.months.map((m, k) => k).filter(k => past.months[k].startsWith(year) && s.actual[k] != null && s.f1[k] != null && s.b1[k] != null);
+  const total = inYear.reduce((sum, k) => sum + s.actual[k], 0);
+  const miss = key => inYear.reduce((sum, k) => sum + Math.abs(s[key][k] - s.actual[k]), 0) / total;
+  const yearNote = total ? `<p class="small">En ${inYear.length} ${inYear.length === 1 ? "mes" : "meses"} de ${year}, a un mes de anticipación, el modelo se equivocó en promedio un <b>${Period.pct(miss("f1"))}</b> y repetir el último dato un <b>${Period.pct(miss("b1"))}</b>.</p>` : "";
+  box.innerHTML = head +
+    `<p>Ocurrieron <b>${fmt(real)} casos</b>.</p>` +
+    `<div class="tablewrap" tabindex="0" aria-label="Tabla desplazable"><table class="htable"><thead><tr><th>Anticipación</th><th>El modelo habría dicho</th><th>Rango del 80 %</th><th>Diferencia con lo real</th><th>¿Dentro del rango?</th><th>Repetir el último dato</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    yearNote +
+    `<p class="small muted">El modelo se vuelve a entrenar solo con los meses anteriores a cada fecha. No es una prueba a ciegas: su tipo y sus ajustes se eligieron con datos posteriores, y los casos son las cifras finales, no las que se conocían entonces.${year === "2026" ? " En 2026 lo real son los boletines preliminares del INS." : ""}${scopeNote}</p>`;
+}
 function drawSummary(){
   const sc = scope(), ym = Period.get(), v = sc.get(ym), prev = sc.get(prevYear(ym)), c = change(v, prev);
   const r = isFc() ? Period.range(v, ym) : null, beds = sc.sites.reduce((s, x) => s + (x.beds || 0), 0);
@@ -1016,7 +1085,9 @@ function drawSummary(){
   if (sc.kind === "hospital"){
     const a = REACH.areas[state.h.id], hh = hospitalHospitalizations(state.h, ym);
     third = kpi(`<b>${a ? `${a.t.length} ${a.t.length === 1 ? "municipio" : "municipios"}` : "–"}</b>`, a ? `en su área (${METHOD[a.m].toLowerCase()})` : "sin área: pocos pacientes registrados");
-    fourth = kpi(`<b>${hh == null ? "–" : Period.number(hh)}</b>`, isFc() ? "hospitalizaciones estimadas" : "hospitalizaciones: solo en meses de pronóstico");
+    const seen = Period.kind(ym) === "obs" ? siteHistory(state.h, ym) : null;
+    fourth = kpi(`<b>${seen ? count(seen[0]) : hh == null ? "–" : Period.number(hh)}</b>`, isFc() ? "hospitalizaciones estimadas" :
+      seen ? "hospitalizados con dengue (observado)" : "hospitalizados: sin registros para este mes");
   } else {
     third = kpi(`<b>${dec(per100k(v, sumPop(sc.towns)))}</b>`, "casos por 100.000 hab. (población 2025)");
     const hz = hospitalizations(sc.towns, ym);
@@ -1053,12 +1124,16 @@ function drawSeries(){
 function drawClimate(){
   const {m, h} = state, town = h ? h.at : m, c = town && Period.F.climate[town.c];
   const count = Object.keys(Period.F.climate).length;
-  const base = `El clima observado (Open-Meteo) existe para ${count} municipios prioritarios, de 2016 a 2025. El pronóstico de 2027 no usa clima: no hay clima de 2026 por departamento.`;
+  const base = `El clima observado (Open-Meteo) existe para ${count} municipios prioritarios, de 2016 a 2025. Que el pronóstico de cada plazo use clima o no se ve en la columna «Modelo» de la tabla de confiabilidad.`;
   if (!c){
     $("climateCard").innerHTML = `<h2>Clima</h2><p class="small muted">${town ? `No hay serie de clima para ${esc(town.n)}.` : "Elige un municipio para ver su lluvia y temperatura."} ${base}</p>`;
     return;
   }
-  const months = Period.F.timeline.filter(ym => ym <= Period.F.microdataUntil).slice(-36), start = Period.F.timeline.indexOf(months[0]);
+  /* 36 months ending in the selected year; later years have no climate series */
+  const chosen = Period.get(), seen = Period.F.timeline.filter(ym => ym <= Period.F.microdataUntil);
+  const end = Math.max(36, seen.filter(ym => ym.slice(0, 4) <= chosen.slice(0, 4)).length);
+  const months = seen.slice(end - 36, end), start = Period.F.timeline.indexOf(months[0]);
+  const at = months.indexOf(chosen);
   const rain = c.r.slice(start, start + 36), temp = c.t.slice(start, start + 36);
   const W = 1100, H = 190, L = 44, R = 44, T = 10, B = 30, n = months.length, bw = (W - L - R) / n;
   const rmax = Math.max(...rain.filter(v => v != null), 1), tv = temp.filter(v => v != null), tmin = Math.min(...tv) - 1, tmax = Math.max(...tv) + 1;
@@ -1067,10 +1142,10 @@ function drawClimate(){
   const line = temp.map((v, i) => v == null ? "" : `${i ? "L" : "M"}${L + i * bw + bw / 2} ${yt(v)}`).join("");
   const xt = months.map((ym, i) => ym.endsWith("-01") ? `<text class="ax" x="${L + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle">${Period.short(ym)}</text>` : "").join("");
   $("climateCard").innerHTML = `<h2>Clima observado: ${esc(town.n)}</h2>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Lluvia y temperatura mensuales">${bars}<path d="${line}" fill="none" stroke="#B4400F" stroke-width="2.2"/>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Lluvia y temperatura mensuales">${at < 0 ? "" : `<rect x="${L + at * bw}" y="${T}" width="${bw}" height="${H - B - T}" fill="#022143" opacity=".12"/>`}${bars}<path d="${line}" fill="none" stroke="#B4400F" stroke-width="2.2"/>
     <text class="ax" x="${L - 6}" y="${yr(rmax) + 8}" text-anchor="end">${fmt(rmax)} mm</text><text class="ax" x="${W - R + 6}" y="${yt(tmax - 1) + 4}">${dec(tmax - 1)} °C</text><text class="ax" x="${W - R + 6}" y="${yt(tmin + 1) + 4}">${dec(tmin + 1)} °C</text>${xt}</svg>
     <div class="tslegend small muted"><span><i class="k" style="border-top:10px solid rgba(75,146,245,.55);vertical-align:-1px"></i>Lluvia del mes (mm)</span><span><i class="k" style="border-color:#B4400F"></i>Temperatura media (°C)</span></div>
-    <p class="small muted">${base} En Colombia, la temperatura se asocia con más dengue 0 a 2 meses después y la lluvia 2 a 3 meses después; en nuestra evaluación el clima mejoró el error mensual municipal solo entre 0,7 y 3,3 puntos.</p>`;
+    <p class="small muted">${at < 0 ? `No hay clima observado para ${Period.name(chosen)}: se muestra ${Period.name(months[0])} a ${Period.name(months[35])}.` : `Sombreado: ${Period.name(chosen)}.`} ${base} En Colombia, la temperatura se asocia con más dengue 0 a 2 meses después y la lluvia 2 a 3 meses después; en nuestra evaluación el clima mejoró el error mensual municipal solo entre 0,7 y 3,3 puntos.</p>`;
 }
 
 /* ---------- reports for Colombia, department, municipality, city and hospital ---------- */
