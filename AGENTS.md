@@ -118,7 +118,23 @@ pytest without network tests (slow ones included), and `dengue-pipeline run`;
 - The numbers in `docs/guia_facilitador.md` ("Números que vas a ver") come from the data.
   Update them when data or notebook logic changes.
 
+## Product name and logo
+
+- The product is **DengueMonitor** (it was called DengueReady before 5 Dec 2026; never use the
+  old name). Use it in the page, reports, report file names (`DengueMonitor_<lugar>_<AAAA-MM>`,
+  document code `DM-…`), docs and pitch material.
+- Logo files: `web/demo/assets/denguemonitor-logo.png` (monitor + wordmark),
+  `assets/denguemonitor-icon.png` (monitor only) and `assets/favicon.png`. `web/demo/logo.js`
+  embeds both as data URLs (`window.LOGO.full`, `window.LOGO.icon`) for the report window and
+  the canvas PDF; regenerate it with `uv run python web/demo/prepare_logo.py` after changing
+  the PNGs. Never redraw the logo by hand.
+- Brand colours from the logo: navy `#022143` ("Dengue") and teal `#045351` ("Monitor").
+
 ## Web demo (`web/demo/`)
+
+- The map is 2D only (Leaflet + OpenStreetMap tiles); the 3D view was removed on purpose.
+  A site gets a pin only at its own coordinates (`location_quality = 'precisa'`); the rest
+  are listed as "Ubicación exacta pendiente", never placed at the town centre.
 
 - Follow `docs/guia_interfaz.md`. Add blocks under the map only through `Panel.title`,
   `Panel.tile` or `Panel.wide`; use the layout tokens (`--gap`, `--radius`, `--pad`,

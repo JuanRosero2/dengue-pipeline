@@ -45,11 +45,13 @@ sites AS (
         f.facility_id,
         f.registered_beds,
         CASE
-            WHEN f.location_quality IN ('precisa', 'centro del municipio') THEN f.latitude
+            WHEN f.location_quality IN ('precisa', 'centro del municipio', 'punto genérico')
+                THEN f.latitude
             ELSE m.latitude
         END AS latitude,
         CASE
-            WHEN f.location_quality IN ('precisa', 'centro del municipio') THEN f.longitude
+            WHEN f.location_quality IN ('precisa', 'centro del municipio', 'punto genérico')
+                THEN f.longitude
             ELSE m.longitude
         END AS longitude
     FROM gold.health_facilities AS f

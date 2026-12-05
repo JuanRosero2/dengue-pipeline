@@ -6,6 +6,7 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 050340443201,05034,ubicada,5.661034,-75.876598,"AV MEDELLIN # 48-20, ANDES, ANTIOQUIA, Colombia","Hospital San Rafael, 48-20, Avenida Medellín, Andes, Suroeste, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
 050360510801,05036,sin resultado,,,,,2026-12-05
 050380153801,05038,sin resultado,,,,,2026-12-05
+050400326101,05040,sin resultado,,,,,2026-12-05
 050420547801,05042,sin resultado,,,,,2026-12-05
 050510232301,05051,sin resultado,,,,,2026-12-05
 050550547901,05055,ubicada,5.731151,-75.140432,"CALLE 31 # 32-14, ARGELIA, ANTIOQUIA, Colombia","Calle 31, Argelia, Oriente, Antioquia, RAP del Agua y la Montaña, Colombia",2026-12-05
@@ -76,6 +77,42 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 058900243101,05890,sin resultado,,,,,2026-12-05
 058930322701,05893,sin resultado,,,,,2026-12-05
 058951664701,05895,sin resultado,,,,,2026-12-05
+080010011801,08001,ubicada,10.993867,-74.79477,"Calle 61 50-124, BARRANQUILLA, ATLÁNTICO, Colombia","Clínica Jaller (Alta Complejidad), 50-124, Calle 61, Boston, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080002, Colombia",2026-12-05
+080010022001,08001,sin resultado,,,,,2026-12-05
+080010025901,08001,sin resultado,,,,,2026-12-05
+080010032801,08001,ubicada,11.011589,-74.796411,"CALLE 76 # 6B-36, BARRANQUILLA, ATLÁNTICO, Colombia","Calle 76, La Concepción, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080001, Colombia",2026-12-05
+080010053101,08001,sin resultado,,,,,2026-12-05
+080010078901,08001,sin resultado,,,,,2026-12-05
+080010110601,08001,ubicada,10.989554,-74.806851,"CLINICA LA ASUNCION, BARRANQUILLA, ATLÁNTICO, Colombia","Clínica La Asunción, #41 - 94, Calle 70B, Las Delicias, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080002, Colombia",2026-12-05
+080010122401,08001,sin resultado,,,,,2026-12-05
+080010123201,08001,sin resultado,,,,,2026-12-05
+080010124001,08001,sin resultado,,,,,2026-12-05
+080010132801,08001,sin resultado,,,,,2026-12-05
+080010138701,08001,sin resultado,,,,,2026-12-05
+080010193701,08001,sin resultado,,,,,2026-12-05
+080010235501,08001,ubicada,10.994215,-74.815139,"CLINICA CENTRO S.A, BARRANQUILLA, ATLÁNTICO, Colombia","Te oigo centro audiológico S.A.S, 79 - 76, Carrera 42F, El Porvenir, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080001, Colombia",2026-12-05
+080010247701,08001,ubicada,10.952653,-74.787386,"FUNDACION CAMPBELL, BARRANQUILLA, ATLÁNTICO, Colombia","Fundación Clínica Campbell, #14 - 20, Calle 31, La Unión, Localidad Suroriente, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 083002, Colombia",2026-12-05
+080010283501,08001,sin resultado,,,,,2026-12-05
+080010312601,08001,sin resultado,,,,,2026-12-05
+080010344801,08001,sin resultado,,,,,2026-12-05
+080010347301,08001,ubicada,10.996405,-74.782749,"CALLE 45 No.14-98, BARRANQUILLA, ATLÁNTICO, Colombia","Avenida Murillo, Montecristo, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080003, Colombia",2026-12-05
+080010356003,08001,ubicada,10.988126,-74.806237,"Cra 41#63-43, BARRANQUILLA, ATLÁNTICO, Colombia","Carrera 41, Las Delicias, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080002, Colombia",2026-12-05
+080010370801,08001,ubicada,10.981732,-74.791241,"CLINICA GENERAL SAN DIEGO, BARRANQUILLA, ATLÁNTICO, Colombia","Clínica General San Diego S.A.S., Carrera 39, El Recreo, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080006, Colombia",2026-12-05
+080010371201,08001,sin resultado,,,,,2026-12-05
+080010372201,08001,sin resultado,,,,,2026-12-05
+080010387601,08001,sin resultado,,,,,2026-12-05
+080010392601,08001,ubicada,10.999387,-74.813911,"CLÍNICA MISERICORDIA, BARRANQUILLA, ATLÁNTICO, Colombia","Clínica La Misericordia, Calle 80, El Porvenir, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080001, Colombia",2026-12-05
+080010397801,08001,sin resultado,,,,,2026-12-05
+080010414101,08001,sin resultado,,,,,2026-12-05
+080010415001,08001,sin resultado,,,,,2026-12-05
+080010431301,08001,sin resultado,,,,,2026-12-05
+080010445401,08001,sin resultado,,,,,2026-12-05
+080010445404,08001,ubicada,10.996405,-74.782749,"CALLE 45 No.8H-48, BARRANQUILLA, ATLÁNTICO, Colombia","Avenida Murillo, Montecristo, Localidad Norte - Centro Histórico, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 080003, Colombia",2026-12-05
+080010445408,08001,ubicada,10.930405,-74.810842,"CALLE 78 CARRERA 2 SUR, BARRANQUILLA, ATLÁNTICO, Colombia","Carrera 2 Sur, 7 de Abril, Localidad Metropolitana, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 083010, Colombia",2026-12-05
+080010445430,08001,ubicada,10.943541,-74.778157,"CALLE 23 No.5-50, BARRANQUILLA, ATLÁNTICO, Colombia","Camino Simón Bolivar, CALLE 23 No 5 -50, Carrera 5, Simón Bolívar, Localidad Suroriente, Perímetro Urbano Barranquilla, Barranquilla, Atlántico, RAP Caribe, 083002, Colombia",2026-12-05
+080010445432,08001,sin resultado,,,,,2026-12-05
+080010445437,08001,sin resultado,,,,,2026-12-05
+080010445438,08001,sin resultado,,,,,2026-12-05
 080780210001,08078,ubicada,10.807619,-74.916069,"CLÍNICA REINA CATALINA BARANOA, BARANOA, ATLÁNTICO, Colombia","Clínica Reina Catalina, Carrera 19, BARANOA, Baranoa, Atlántico, RAP Caribe, 082020, Colombia",2026-12-05
 084210014401,08421,ubicada,10.609981,-75.141964,"CARRERA 20 Nº 21 - 181, LURUACO, ATLÁNTICO, Colombia","Carrera 20, Luruaco, Atlántico, RAP Caribe, 080032, Colombia",2026-12-05
 084330015101,08433,sin resultado,,,,,2026-12-05
@@ -88,15 +125,43 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 087700036001,08770,sin resultado,,,,,2026-12-05
 110010918630,11001,sin resultado,,,,,2026-12-05
 110013029446,11001,sin resultado,,,,,2026-12-05
+130010014601,13001,sin resultado,,,,,2026-12-05
+130010016501,13001,sin resultado,,,,,2026-12-05
+130010023501,13001,sin resultado,,,,,2026-12-05
+130010054201,13001,ubicada,10.394297,-75.477128,"Clínica Madre Bernarda., CARTAGENA DE INDIAS, BOLÍVAR, Colombia","Clínica Madre Bernarda, Carrera 71, La Concepción, Cartagena de Indias, Dique, Bolívar, RAP Caribe, 130010, Colombia",2026-12-05
+130010056801,13001,sin resultado,,,,,2026-12-05
+130010056802,13001,sin resultado,,,,,2026-12-05
+130010076501,13001,sin resultado,,,,,2026-12-05
+130010081501,13001,sin resultado,,,,,2026-12-05
+130010087106,13001,sin resultado,,,,,2026-12-05
+130010087114,13001,ubicada,10.41279,-75.456991,"HOSPITAL POZON, CARTAGENA DE INDIAS, BOLÍVAR, Colombia","Hospital El Pozón, Transversal 70, El Pozón, Cartagena de Indias, Dique, Bolívar, RAP Caribe, 130010, Colombia",2026-12-05
+130010087115,13001,sin resultado,,,,,2026-12-05
+130010114501,13001,sin resultado,,,,,2026-12-05
+130010118701,13001,sin resultado,,,,,2026-12-05
 130010162605,13001,sin resultado,,,,,2026-12-05
+130010166701,13001,sin resultado,,,,,2026-12-05
+130010166702,13001,sin resultado,,,,,2026-12-05
+130010166707,13001,sin resultado,,,,,2026-12-05
+130010171201,13001,sin resultado,,,,,2026-12-05
+130010202201,13001,sin resultado,,,,,2026-12-05
+130010206701,13001,sin resultado,,,,,2026-12-05
+130010210201,13001,sin resultado,,,,,2026-12-05
+130010214101,13001,sin resultado,,,,,2026-12-05
+130010224003,13001,sin resultado,,,,,2026-12-05
+130010233601,13001,sin resultado,,,,,2026-12-05
+130010233603,13001,sin resultado,,,,,2026-12-05
+130010262801,13001,ubicada,10.392661,-75.478504,"SALUD Y BIENESTAR IPS, CARTAGENA DE INDIAS, BOLÍVAR, Colombia","Salud y Bienestar del Caribe IPS, 31-188, Carrera 71, La Concepción, Cartagena de Indias, Dique, Bolívar, RAP Caribe, 130010, Colombia",2026-12-05
+130010285801,13001,sin resultado,,,,,2026-12-05
 130060015901,13006,sin resultado,,,,,2026-12-05
 130300030601,13030,sin resultado,,,,,2026-12-05
 130420026801,13042,ubicada,8.456276,-73.940844,"CALLE 15 # 14-21, ARENAL, BOLÍVAR, Colombia","Calle 15, Arenal, Bolívar, RAP Caribe, Colombia",2026-12-05
+130520003001,13052,sin resultado,,,,,2026-12-05
 130620031401,13062,ubicada,10.16842,-75.108942,"CARRERA 1° # 104, ARROYOHONDO, BOLÍVAR, Colombia","Vía San Joaquín, San Francisco (Solabanda), Arroyohondo, Dique, Bolívar, RAP Caribe, Colombia",2026-12-05
 130740003101,13074,sin resultado,,,,,2026-12-05
 131600013501,13160,sin resultado,,,,,2026-12-05
 131880029501,13188,sin resultado,,,,,2026-12-05
 132120002901,13212,sin resultado,,,,,2026-12-05
+132480011910,13248,sin resultado,,,,,2026-12-05
 134300049201,13430,sin resultado,,,,,2026-12-05
 134330010009,13433,sin resultado,,,,,2026-12-05
 134330010010,13433,sin resultado,,,,,2026-12-05
@@ -274,6 +339,16 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 446500028601,44650,sin resultado,,,,,2026-12-05
 448470040101,44847,sin resultado,,,,,2026-12-05
 470010007138,47001,sin resultado,,,,,2026-12-05
+470010043701,47001,ubicada,11.188595,-74.226339,"CALLE 26 # 4-05, SANTA MARTA, MAGDALENA, Colombia","Calle 26, Localidad 3 Turística - Perla del Caribe, Perímetro Urbano Santa Marta, Santa Marta, Magdalena, RAP Caribe, 005075, Colombia",2026-12-05
+470010047506,47001,ubicada,11.134528,-73.699012,"BUNKWIMAKE, SANTA MARTA, MAGDALENA, Colombia","Institución Etnoeduc Tayrona de Bunkwimake, Santa Marta, Magdalena, RAP Caribe, Colombia",2026-12-05
+470010047601,47001,sin resultado,,,,,2026-12-05
+470010057701,47001,sin resultado,,,,,2026-12-05
+470010065001,47001,sin resultado,,,,,2026-12-05
+470010087701,47001,ubicada,11.216615,-74.195453,"CARRERA 20 N° 15 -110, SANTA MARTA, MAGDALENA, Colombia","Carrera 20, El Pando, Localidad 1 Cultural Tayrona - San Pedro Alejandrino, Perímetro Urbano Santa Marta, Santa Marta, Magdalena, RAP Caribe, 470003, Colombia",2026-12-05
+470010112201,47001,sin resultado,,,,,2026-12-05
+470010126903,47001,sin resultado,,,,,2026-12-05
+470010130301,47001,ubicada,11.225253,-74.174816,"AV. LIBERTADOR N° 30-380, SANTA MARTA, MAGDALENA, Colombia","Avenida del Libertador, Urbanizacion Nevada, Localidad 1 Cultural Tayrona - San Pedro Alejandrino, Perímetro Urbano Santa Marta, Santa Marta, Magdalena, RAP Caribe, 470003, Colombia",2026-12-05
+470010144301,47001,ubicada,11.251359,-74.192214,"CRA 21 #15-99, SANTA MARTA, MAGDALENA, Colombia","Carrera 21, Localidad 2 Histórica - Rodrigo de Bastidas, Perímetro Urbano Santa Marta, Santa Marta, Magdalena, RAP Caribe, 470001, Colombia",2026-12-05
 470010148501,47001,sin resultado,,,,,2026-12-05
 471610025001,47161,sin resultado,,,,,2026-12-05
 472050006101,47205,ubicada,10.25837,-74.835339,"ESE HOSPITAL LOCAL DE CONCORDIA, CONCORDIA, MAGDALENA, Colombia","ESE hospital local de Concordia, Carrera 6, Concordia, Magdalena, RAP Caribe, 476030, Colombia",2026-12-05
@@ -343,6 +418,7 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 633020043001,63302,sin resultado,,,,,2026-12-05
 634700046801,63470,ubicada,4.55024,-75.743529,"KM 1 VIA ARMENIA - MONTENEGRO, MONTENEGRO, QUINDÍO, Colombia","Vía Armenia - Montenegro - Alcalá, Villa Luz, Montenegro, Valle, Quindío, RAP Eje Cafetero, 633001, Colombia",2026-12-05
 635940082101,63594,sin resultado,,,,,2026-12-05
+660010074701,66001,sin resultado,,,,,2026-12-05
 660450080601,66045,sin resultado,,,,,2026-12-05
 660880027101,66088,sin resultado,,,,,2026-12-05
 664560028801,66456,sin resultado,,,,,2026-12-05
@@ -422,7 +498,13 @@ facility_id,municipality_code,status,latitude,longitude,query,osm_name,geocoded_
 738610073001,73861,ubicada,4.716106,-74.929962,"CRA 7 #6-20, VENADILLO, TOLIMA, Colombia","Carrera 7, Puerta del Area, Venadillo, Nevados, Tolima, RAP (Especial) Central, Colombia",2026-12-05
 738610295701,73861,sin resultado,,,,,2026-12-05
 738730068601,73873,ubicada,3.937301,-74.597428,"CRA 6 #5-46, VILLARRICA, TOLIMA, Colombia","Carrera 6, Miraflorez, Villarrica, Oriente, Tolima, RAP Eje Cafetero, Colombia",2026-12-05
+760010112501,76001,sin resultado,,,,,2026-12-05
+760010210301,76001,ubicada,3.418711,-76.54165,"CLINICA LOS ANDES S.A., SANTIAGO DE CALI, VALLE DEL CAUCA, Colombia","Clínica Los Andes S.a., Carrera 42 Bis, Los Cámbulos, Comuna 19, Cali ciudad, Cali, Sur, Valle del Cauca, RAP Pacífico, 720025, Colombia",2026-12-05
+760010395701,76001,sin resultado,,,,,2026-12-05
+760010433601,76001,ubicada,3.454823,-76.53719,"AV 4 NORTE # 7N-81, SANTIAGO DE CALI, VALLE DEL CAUCA, Colombia","Clínica Sebastian de Belalcazar, 7N - 81, Avenida 4 Norte, Juanambú, Comuna 2, Cali ciudad, Cali, Sur, Valle del Cauca, RAP Pacífico, 760045, Colombia",2026-12-05
+760010652704,76001,sin resultado,,,,,2026-12-05
 760010809701,76001,sin resultado,,,,,2026-12-05
+760010961401,76001,ubicada,3.420943,-76.538342,"CLINICA VALLE SALUD, SANTIAGO DE CALI, VALLE DEL CAUCA, Colombia","Clínica Valle Salud, Carrera 40, Los Cámbulos, Comuna 19, Cali ciudad, Cali, Sur, Valle del Cauca, RAP Pacífico, 760041, Colombia",2026-12-05
 760360170701,76036,sin resultado,,,,,2026-12-05
 760540165201,76054,sin resultado,,,,,2026-12-05
 761090175001,76109,sin resultado,,,,,2026-12-05

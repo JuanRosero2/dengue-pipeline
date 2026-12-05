@@ -1,4 +1,4 @@
-# Guía de interfaz de DengueReady
+# Guía de interfaz de DengueMonitor
 
 Reglas para agregar funciones o bloques a la web (`web/demo/`) sin perder lo que ya
 funciona: que se vea bien de 360 a 1440 px, sin huecos, sin scroll horizontal y con las
@@ -9,16 +9,29 @@ automáticamente.
 
 De arriba abajo, en `index.html`:
 
-1. **Barra superior:** logo, secciones, selector de periodo y "Crear reporte".
+1. **Barra superior:** logo de DengueMonitor, secciones (con "Reportes") y selector de periodo.
 2. **Encabezado:** título y nota del periodo.
 3. **`#summary`:** fila de indicadores del lugar elegido.
 4. **`main`:** el mapa a todo el ancho y, debajo, **`#side`**: los detalles del lugar en
    baldosas.
 5. **`#series`:** gráfica de predicciones y tabla de confianza, una debajo de la otra.
-6. **`#climate`** y **`#method`:** clima y metodología.
+6. **`#climate`:** clima.
+7. **`#reports`** y **`#labels`:** "Generar reporte" (Colombia, departamento, municipio
+   o ciudad, con su propio periodo) y "Gráficas según la etiqueta que elijas".
+8. **`#method`:** metodología.
+
+El mapa es solo 2D (Leaflet con calles de OpenStreetMap): la vista 3D se quitó.
 
 Cada sección nueva es un `<section class="wrap" id="...">` con tarjetas `.card` adentro.
 Si debe aparecer en la barra, se agrega un botón `data-go="<id>"` en `.navsec`.
+
+## Marca
+
+- El nombre es **DengueMonitor** (antes DengueReady; no usar el nombre viejo).
+- Logo: `web/demo/assets/denguemonitor-logo.png` (completo), `denguemonitor-icon.png` (solo
+  el monitor) y `favicon.png`. Para el reporte y el PDF se usa `window.LOGO` de `logo.js`
+  (se regenera con `uv run python web/demo/prepare_logo.py`). No redibujar el logo.
+- Colores del logo: azul marino `#022143` y verde azulado `#045351`.
 
 ## 2. Cómo agregar un bloque bajo el mapa
 

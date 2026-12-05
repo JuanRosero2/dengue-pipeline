@@ -1,4 +1,4 @@
-# Evaluación de modelos · DengueReady
+# Evaluación de modelos · DengueMonitor
 
 Este documento reúne las métricas de todos los métodos de pronóstico, evaluados sobre los
 **mismos municipios, meses y horizontes**. Cada modelo nuevo (T09-T11) debe compararse con

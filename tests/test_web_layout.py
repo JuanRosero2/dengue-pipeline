@@ -47,8 +47,9 @@ def test_no_collapsible_panels_outside_the_report_assistant() -> None:
 def test_map_never_captures_the_page_scroll() -> None:
     text = PAGE.read_text(encoding="utf-8")
     assert "touch-action:none" not in text.replace(" ", "")
-    wheel = text[text.index('svg.addEventListener("wheel"') :][:300]
+    wheel = text[text.index('mapBox.addEventListener("wheel"') :][:300]
     assert "e.ctrlKey || e.metaKey" in wheel, "plain wheel must scroll the page"
+    assert "scrollWheelZoom:false" in text, "Leaflet's own wheel zoom would capture the scroll"
 
 
 def test_layout_values_come_from_the_tokens() -> None:

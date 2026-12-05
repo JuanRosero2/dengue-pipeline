@@ -7,7 +7,7 @@ const Charts = (() => {
   const TYPES = {columnas:"columnas", linea:"línea", barras:"barras horizontales", dona:"dona (torta)"};
   const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const AGES = ["Menores de 5","5 a 14 años","15 a 44 años","45 a 64 años","65 o más"];
-  const BLUE = "#1F7FAE", DARK = "#0A3F78", SOFT = "#AEDFC2", INK = "#102A43", MUTED = "#52677A";
+  const GREEN = "#045351", BLUE = "#1F7FAE", DARK = "#0A3F78", SOFT = "#AEDFC2", INK = "#102A43", MUTED = "#52677A";
   const RAMP = ["#9FD0C2","#57B6A9","#1F7FAE","#0B5CAD","#0A3F78"];
 
   const year = () => DATA.dataUntil.slice(0, 4);
@@ -65,7 +65,7 @@ const Charts = (() => {
         : `<rect x="${x - w / 2}" y="${y(r.v)}" width="${w}" height="${base - y(r.v)}" rx="3" fill="${fillOf(r)}"${dashed}/>`;
       const range = r.estimate ? `<path stroke="${DARK}" stroke-width="1.5" fill="none" d="M${x} ${y(r.low)}V${y(r.high)}M${x - 5} ${y(r.high)}h10M${x - 5} ${y(r.low)}h10"/>` : "";
       return `<g><title>${esc(r.label)}: ${esc(r.text)}</title>${mark}${range}` +
-        txt(r.estimate ? x + 14 : x, y(r.v) - 6, r.text, 'text-anchor="middle"') +
+        txt(r.estimate ? x + 14 : x, y(r.v) - 6, r.text === "menos de 5" && step < 80 ? "<5" : r.text, 'text-anchor="middle"') +
         txt(x, base + 16, cut(r.label, Math.floor(step / 6)), 'text-anchor="middle"') + "</g>";
     });
     let joins = "";
@@ -109,6 +109,15 @@ const Charts = (() => {
     return {title, svg:svg(height, body, title)};
   }
 
+  /* any rows (item()) drawn as a chart: used by "Gráficas según etiqueta" */
+  function plot(rows, type, title, fixedMax){
+    if (!rows.length) return {title, svg:svg(24, `<text x="0" y="16" fill="${MUTED}">Sin datos suficientes para esta etiqueta.</text>`, title)};
+    const ok = type !== "dona" || (!rows.some(r => r.hidden) && rows.some(r => r.v > 0));
+    const shape = ok ? type : "barras", max = fixedMax || Math.max(1, ...rows.map(r => Math.max(r.v, r.high || 0)));
+    const [height, body] = shape === "dona" ? donut(rows) : shape === "barras" ? sideways(rows, max) : upright(rows, max, shape === "linea");
+    return {title, svg:svg(height, body, title)};
+  }
+
   /* ---------- AI: from the selected data and the request to a list of charts ---------- */
   async function plan(keys, request){
     const list = keys.map(k => `- ${k}: ${DATASETS[k].name}. Formas posibles: ${DATASETS[k].types.map(t => `${t} (${TYPES[t]})`).join(", ")}.`).join("\n");
@@ -144,19 +153,30 @@ const Charts = (() => {
     image.onerror = fail;
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
   });
+  /* formal layout: letterhead with the logo on every page, footer with page numbers */
+  const NAVY = "#022143", GREY = "#5B6B7C", FONT = "Arial, Helvetica, sans-serif";
   async function pages(text, figures){
-    const out = [], width = PAGE.w - PAGE.margin * 2;
+    const out = [], width = PAGE.w - PAGE.margin * 2, M = PAGE.margin, R = PAGE.w - M;
+    const logo = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = window.LOGO.full; });
+    const today = new Date().toLocaleDateString("es-CO", {day:"numeric", month:"long", year:"numeric"});
     let ctx, y;
     const page = () => {
       const canvas = document.createElement("canvas");
       canvas.width = PAGE.w; canvas.height = PAGE.h;
       ctx = canvas.getContext("2d");
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PAGE.w, PAGE.h);
-      out.push(canvas); y = PAGE.margin;
+      ctx.drawImage(logo, M, 40, 64 * logo.width / logo.height, 64);
+      ctx.textAlign = "left"; ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText("SISTEMA DE ANTICIPACIÓN DE CASOS DE DENGUE · COLOMBIA", M, 122);
+      ctx.textAlign = "right"; ctx.fillStyle = NAVY; ctx.font = `700 17px ${FONT}`; ctx.fillText("INFORME TÉCNICO INSTITUCIONAL", R, 76);
+      ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText(`Emisión: ${today}`, R, 100);
+      ctx.textAlign = "left";
+      ctx.fillStyle = NAVY; ctx.fillRect(M, 136, width, 4);
+      ctx.fillStyle = GREEN; ctx.fillRect(M, 145, width, 1.5);
+      out.push(canvas); y = 176;
     };
-    const room = height => { if (y + height > PAGE.h - PAGE.margin) page(); };
+    const room = height => { if (y + height > PAGE.h - PAGE.margin - 20) page(); };
     const write = (line, size, bold, color) => {
-      const font = `${bold ? "700 " : ""}${size}px sans-serif`;
+      const font = `${bold ? "700 " : ""}${size}px ${FONT}`;
       let row = "";
       const flush = () => { room(size * 1.5); ctx.font = font; ctx.fillStyle = color; ctx.fillText(row, PAGE.margin, y + size); y += size * 1.5; };
       ctx.font = font;
@@ -168,7 +188,7 @@ const Charts = (() => {
     };
     const [head, ...sections] = text.split("\n\n");
     page();
-    head.split("\n").forEach((line, i) => write(line, i ? 24 : 34, i < 2, i ? INK : "#0B5CAD"));
+    head.split("\n").forEach((line, i) => write(line, i ? 24 : 30, i < 2, i ? INK : NAVY));
     y += 24;
     for (const f of figures){
       const image = await load(f.svg), height = image.height * width / image.width;
@@ -179,9 +199,26 @@ const Charts = (() => {
     }
     for (const section of sections){
       room(110);
-      section.split("\n").forEach(line => write(line, 22, line === line.toUpperCase(), INK));
+      section.split("\n").forEach(line => write(line, 22, line === line.toUpperCase(), line === line.toUpperCase() ? NAVY : INK));
       y += 20;
     }
+    /* signature block, then every page's footer once the page count is known */
+    room(150);
+    y += 60;
+    [["Elaborado por", "DengueMonitor (generación automática)"], ["Revisado por", "Nombre y cargo"], ["Aprobado por", "Nombre, cargo y firma"]].forEach(([a, b], i) => {
+      const x = M + i * (width / 3);
+      ctx.fillStyle = INK; ctx.fillRect(x, y, width / 3 - 30, 1.5);
+      ctx.font = `700 18px ${FONT}`; ctx.fillText(a, x, y + 28);
+      ctx.font = `17px ${FONT}`; ctx.fillStyle = GREY; ctx.fillText(b, x, y + 52);
+    });
+    out.forEach((canvas, i) => {
+      const g = canvas.getContext("2d"), base = PAGE.h - 56;
+      g.fillStyle = "#C9D3DE"; g.fillRect(M, base - 26, width, 1.5);
+      g.font = `14px ${FONT}`; g.fillStyle = GREY; g.textAlign = "left";
+      g.fillText("DengueMonitor · Documento de apoyo a la decisión. No reemplaza el criterio clínico ni epidemiológico.", M, base);
+      g.textAlign = "right"; g.fillText(`Página ${i + 1} de ${out.length}`, R, base);
+      g.textAlign = "left";
+    });
     return out;
   }
   function wrapPdf(canvases){
@@ -213,5 +250,5 @@ const Charts = (() => {
   }
   const pdf = async (text, figures) => wrapPdf(await pages(text, figures));
 
-  return {DATASETS, model:AI.model, draw, plan, defaults, pdf};
+  return {DATASETS, TYPES, model:AI.model, draw, plot, item, plan, defaults, pdf};
 })();

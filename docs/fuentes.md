@@ -141,7 +141,7 @@ Verificado: DIVIPOLA y MGN 2025 coinciden uno a uno (1 122 códigos, sin huérfa
   oficiales de cada código (nivel de atención, naturaleza, método de ubicación…).
   Para actualizar: `uv run dengue-pipeline download-hospitals` (≈1 minuto).
 
-**Criterio de inclusión: sedes con `Camas > 0`.** Es la capacidad con la que DengueReady
+**Criterio de inclusión: sedes con `Camas > 0`.** Es la capacidad con la que DengueMonitor
 planifica, es verificable y deja fuera a los profesionales independientes (personas
 naturales). No se guardan teléfonos, correos, NIT ni barrios.
 

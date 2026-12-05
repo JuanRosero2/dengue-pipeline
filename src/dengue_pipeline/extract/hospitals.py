@@ -6,7 +6,7 @@ them in batches. Field names arrive fully qualified (``SIGMPS.DBO.Prestador.Cama
 only the last part is kept.
 
 Scope and data minimization: only sites with installed beds (``Camas > 0``) are kept.
-That is the capacity DengueReady plans with, and it leaves out independent professionals
+That is the capacity DengueMonitor plans with, and it leaves out independent professionals
 (natural persons). ``ClaseDePrestador`` cannot be used to select IPS: it is empty for
 10,047 of 12,250 sites. Contact fields (phone, e-mail, NIT, neighborhood) are never kept.
 

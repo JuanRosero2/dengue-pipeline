@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>DengueReady layout check</title></head>
+<html lang="en"><head><meta charset="utf-8"><title>DengueMonitor layout check</title></head>
 <body style="margin:0">
 <script>
 /* Loads web/demo/index.html in frames of several widths and checks the UX/UI rules in
@@ -24,7 +24,7 @@ function overflowing(d, W){
     const r = e.getBoundingClientRect();
     if (!r.width || r.right <= W + 1 || getComputedStyle(e).position === "fixed") continue;
     let p = e.parentElement, inScroller = false;
-    while (p){ const ox = getComputedStyle(p).overflowX; if (ox === "auto" || ox === "scroll" || ox === "hidden"){ inScroller = p.getBoundingClientRect().right <= W + 1; break; } p = p.parentElement; }
+    while (p){ if (p.namespaceURI === "http://www.w3.org/2000/svg"){ p = p.parentElement; continue; } const ox = getComputedStyle(p).overflowX; if (ox === "auto" || ox === "scroll" || ox === "hidden"){ inScroller = p.getBoundingClientRect().right <= W + 1; break; } p = p.parentElement; }
     if (!inScroller) out.push(`${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}`);
   }
   return out;
@@ -70,16 +70,18 @@ function checkOnce(w, win, d){
     win.eval(`Period.set(Period.F.forecastMonths[1]); ${step}; openReport()`);
   }
   const names = titles.map(t => (t.html.match(/<title>(.*?)<\/title>/) || [])[1] || "");
-  if (names.length !== 4 || names.some(n => !/^DengueReady_.+_\d{4}-\d{2}$/.test(n))) fail(w, "reportes", `se esperaban 4 reportes DengueReady_<lugar>_<AAAA-MM>, salieron: ${names.join(", ")}`);
+  if (names.length !== 4 || names.some(n => !/^DengueMonitor_.+_\d{4}-\d{2}$/.test(n))) fail(w, "reportes", `se esperaban 4 reportes DengueMonitor_<lugar>_<AAAA-MM>, salieron: ${names.join(", ")}`);
   /* cooperative gestures: the plain wheel scrolls the page, Ctrl + wheel zooms the map */
   win.eval('go(null, null, null)');
+  /* the Leaflet map (#map): its zoom level tells whether a gesture moved it */
   const svg = d.getElementById("map"), box = svg.getBoundingClientRect(), at = {clientX:box.left + box.width / 2, clientY:box.top + box.height / 2};
-  let before = svg.getAttribute("viewBox"), ev = new win.WheelEvent("wheel", {...at, deltaY:100, cancelable:true, bubbles:true});
+  const zoomNow = () => win.eval("map.getZoom()");
+  let before = zoomNow(), ev = new win.WheelEvent("wheel", {...at, deltaY:100, cancelable:true, bubbles:true});
   svg.dispatchEvent(ev);
-  if (ev.defaultPrevented || svg.getAttribute("viewBox") !== before) fail(w, "gestos", "la rueda sola mueve el mapa en vez de desplazar la página");
-  before = svg.getAttribute("viewBox"); ev = new win.WheelEvent("wheel", {...at, deltaY:-100, ctrlKey:true, cancelable:true, bubbles:true});
+  if (ev.defaultPrevented || zoomNow() !== before) fail(w, "gestos", "la rueda sola mueve el mapa en vez de desplazar la página");
+  before = zoomNow(); ev = new win.WheelEvent("wheel", {...at, deltaY:-100, ctrlKey:true, cancelable:true, bubbles:true});
   svg.dispatchEvent(ev);
-  if (!ev.defaultPrevented || svg.getAttribute("viewBox") === before) fail(w, "gestos", "Ctrl + rueda no hace zoom en el mapa");
+  if (!ev.defaultPrevented || zoomNow() === before) fail(w, "gestos", "Ctrl + rueda no hace zoom en el mapa");
   if (getComputedStyle(svg).touchAction.includes("none")) fail(w, "gestos", "el mapa bloquea el desplazamiento táctil (touch-action: none)");
   /* a device-specific message: mouse/trackpad on a PC, fingers on a phone */
   const guide = () => d.getElementById("mapguide")?.textContent || "";
