@@ -1,5 +1,6 @@
 -- Silver SIVIGILA weekly aggregate (task T02): notified dengue cases by municipality of
--- occurrence and epidemiological week of notification (datos.gov.co wns8-p38i, INS).
+-- occurrence and epidemiological week of symptom onset (datos.gov.co wns8-p38i, INS).
+-- Since T01 it validates the microdata-based monthly table (2022-2024).
 
 CREATE OR REPLACE TABLE silver.sivigila_aggregate_weekly AS
 WITH typed AS (
