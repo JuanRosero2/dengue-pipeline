@@ -80,7 +80,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .navsec{display:flex;gap:2px;flex:0 1 auto;min-width:0}
 .navin .period{margin-left:auto}
 .period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (min-width:861px){#pmonth{max-width:180px}}
+@media (min-width:861px){#pmonth{max-width:200px}}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 main>*,.twocol>*,.kpis>*{min-width:0}
 .toolbar{margin-bottom:8px}
@@ -95,7 +95,12 @@ main>*,.twocol>*,.kpis>*{min-width:0}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 aside{display:grid;gap:10px;align-content:start}
-@media (min-width:861px){aside.fit{overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}}
+/* map that stays in view while the panel beside it is read (desktop only): it sticks
+   under the top bar and is never taller than the window, so its legend stays reachable */
+@media (min-width:861px){
+  #mapcard{position:sticky;top:calc(var(--navh, 60px) + 8px)}
+  svg#map,#view3d{height:clamp(360px, calc(100vh - var(--navh, 60px) - 230px), 600px)}
+}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile b{display:block;font-size:26px;line-height:1.15}
 .row{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:7px 0;cursor:pointer;text-align:left}
@@ -130,6 +135,9 @@ dialog figcaption{display:flex;justify-content:space-between;gap:8px;align-items
 dialog figcaption .btn{padding:0 8px;font-weight:400}
 .ask{display:flex;gap:8px;margin-bottom:6px} .ask .primary{width:auto;white-space:nowrap;padding:8px 14px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.news summary{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.news summary .count{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
+.news[open] summary{margin-bottom:6px}
 .news a{display:block;border-top:1px solid var(--line);padding:7px 0;color:var(--accent);text-decoration:none}
 .news a span{display:block;color:var(--muted)} .news a:hover{text-decoration:underline}
 .flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
@@ -728,10 +736,13 @@ function hospitalPanel(h, add, side){
 }
 /* headlines are context for the person reading: they never change a forecast */
 function newsCard(title, items, note, trend){
-  const box = document.createElement("div");
+  const box = document.createElement("details");
   box.className = "card news";
-  box.innerHTML = `<h3>${esc(title)}</h3><p class="small muted">${esc(note)}</p>`;
-  if (trend && trend !== "sube" && items.some(n => n.a))
+  const shown = items.slice(0, 4).filter(n => n.u.startsWith("https://")).length;
+  const alert = trend && trend !== "sube" && items.some(n => n.a);
+  box.open = alert;
+  box.innerHTML = `<summary><span>${esc(title)}</span><span class="count">${shown ? shown + (shown === 1 ? " titular" : " titulares") : "sin titulares"}</span></summary><p class="small muted">${esc(note)}</p>`;
+  if (alert)
     box.insertAdjacentHTML("beforeend", '<p class="flag small">⚠ Hay titulares de alerta aunque el modelo no muestra alza. Revíselos.</p>');
   for (const n of items.slice(0, 4)){
     if (!n.u.startsWith("https://")) continue;
@@ -989,14 +1000,12 @@ const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(
 const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
 $("home").onclick = () => go(null, null, null);
 $("reportBtn").onclick = () => openReport();
-/* when map and panel are side by side, the panel takes the map card's height and scrolls,
-   so neither column leaves a blank area under it */
+/* the sticky map sits right under the top bar, whatever its height */
 function fitSide(){
-  const side = $("side"), map = $("mapcard"), sideBySide = getComputedStyle(document.querySelector("main")).gridTemplateColumns.split(" ").length > 1;
-  side.classList.toggle("fit", sideBySide);
-  side.style.maxHeight = sideBySide ? map.offsetHeight + "px" : "";
+  const nav = document.querySelector(".topnav");
+  document.documentElement.style.setProperty("--navh", getComputedStyle(nav).position === "sticky" ? nav.offsetHeight + "px" : "0px");
 }
-new ResizeObserver(fitSide).observe($("mapcard"));
+new ResizeObserver(fitSide).observe(document.querySelector(".topnav"));
 addEventListener("resize", fitSide);
 $("pnoteMore").onclick = () => {
   const open = $("pnote").classList.toggle("open");
