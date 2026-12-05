@@ -7,7 +7,7 @@ const Charts = (() => {
   const TYPES = {columnas:"columnas", linea:"línea", barras:"barras horizontales", dona:"dona (torta)"};
   const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const AGES = ["Menores de 5","5 a 14 años","15 a 44 años","45 a 64 años","65 o más"];
-  const GREEN = "#1B7F5A", BLUE = "#1F7FAE", DARK = "#0A3F78", SOFT = "#AEDFC2", INK = "#102A43", MUTED = "#52677A";
+  const GREEN = "#045351", BLUE = "#1F7FAE", DARK = "#0A3F78", SOFT = "#AEDFC2", INK = "#102A43", MUTED = "#52677A";
   const RAMP = ["#9FD0C2","#57B6A9","#1F7FAE","#0B5CAD","#0A3F78"];
 
   const year = () => DATA.dataUntil.slice(0, 4);
@@ -154,10 +154,10 @@ const Charts = (() => {
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
   });
   /* formal layout: letterhead with the logo on every page, footer with page numbers */
-  const NAVY = "#0A2E5C", GREY = "#5B6B7C", FONT = "Arial, Helvetica, sans-serif";
+  const NAVY = "#022143", GREY = "#5B6B7C", FONT = "Arial, Helvetica, sans-serif";
   async function pages(text, figures){
     const out = [], width = PAGE.w - PAGE.margin * 2, M = PAGE.margin, R = PAGE.w - M;
-    const logo = await load(Period.LOGO.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="120" '));
+    const logo = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = window.LOGO.full; });
     const today = new Date().toLocaleDateString("es-CO", {day:"numeric", month:"long", year:"numeric"});
     let ctx, y;
     const page = () => {
@@ -165,15 +165,14 @@ const Charts = (() => {
       canvas.width = PAGE.w; canvas.height = PAGE.h;
       ctx = canvas.getContext("2d");
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PAGE.w, PAGE.h);
-      ctx.drawImage(logo, M, 44, 72, 68);
-      ctx.textAlign = "left"; ctx.fillStyle = NAVY; ctx.font = `700 34px ${FONT}`; ctx.fillText("DengueReady", M + 86, 84);
-      ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText("SISTEMA DE ANTICIPACIÓN DE CASOS DE DENGUE · COLOMBIA", M + 86, 108);
+      ctx.drawImage(logo, M, 40, 64 * logo.width / logo.height, 64);
+      ctx.textAlign = "left"; ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText("SISTEMA DE ANTICIPACIÓN DE CASOS DE DENGUE · COLOMBIA", M, 122);
       ctx.textAlign = "right"; ctx.fillStyle = NAVY; ctx.font = `700 17px ${FONT}`; ctx.fillText("INFORME TÉCNICO INSTITUCIONAL", R, 76);
       ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText(`Emisión: ${today}`, R, 100);
       ctx.textAlign = "left";
-      ctx.fillStyle = NAVY; ctx.fillRect(M, 128, width, 4);
-      ctx.fillStyle = GREEN; ctx.fillRect(M, 137, width, 1.5);
-      out.push(canvas); y = 168;
+      ctx.fillStyle = NAVY; ctx.fillRect(M, 136, width, 4);
+      ctx.fillStyle = GREEN; ctx.fillRect(M, 145, width, 1.5);
+      out.push(canvas); y = 176;
     };
     const room = height => { if (y + height > PAGE.h - PAGE.margin - 20) page(); };
     const write = (line, size, bold, color) => {
@@ -206,7 +205,7 @@ const Charts = (() => {
     /* signature block, then every page's footer once the page count is known */
     room(150);
     y += 60;
-    [["Elaborado por", "DengueReady (generación automática)"], ["Revisado por", "Nombre y cargo"], ["Aprobado por", "Nombre, cargo y firma"]].forEach(([a, b], i) => {
+    [["Elaborado por", "DengueMonitor (generación automática)"], ["Revisado por", "Nombre y cargo"], ["Aprobado por", "Nombre, cargo y firma"]].forEach(([a, b], i) => {
       const x = M + i * (width / 3);
       ctx.fillStyle = INK; ctx.fillRect(x, y, width / 3 - 30, 1.5);
       ctx.font = `700 18px ${FONT}`; ctx.fillText(a, x, y + 28);
@@ -216,7 +215,7 @@ const Charts = (() => {
       const g = canvas.getContext("2d"), base = PAGE.h - 56;
       g.fillStyle = "#C9D3DE"; g.fillRect(M, base - 26, width, 1.5);
       g.font = `14px ${FONT}`; g.fillStyle = GREY; g.textAlign = "left";
-      g.fillText("DengueReady · Documento de apoyo a la decisión. No reemplaza el criterio clínico ni epidemiológico.", M, base);
+      g.fillText("DengueMonitor · Documento de apoyo a la decisión. No reemplaza el criterio clínico ni epidemiológico.", M, base);
       g.textAlign = "right"; g.fillText(`Página ${i + 1} de ${out.length}`, R, base);
       g.textAlign = "left";
     });

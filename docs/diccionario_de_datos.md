@@ -379,3 +379,14 @@ distritos.
 
 `entity_scores.parquet` incluye además `wape_peak` (WAPE en los meses epidémicos: valor real
 por encima del percentil 90 de la entidad antes del periodo evaluado) y `peak_forecasts`.
+
+`municipal_shares.parquet` también tiene:
+
+- `share_historical`: la parte de 2023-2025.
+- `share_source`: de dónde sale `share`. Puede ser `boletín INS 2026`,
+  `histórico 2023-2025 (ajustado)` (lo que queda del departamento, repartido por historia) o
+  `histórico 2023-2025`.
+
+`data/raw/boletines_2026/municipios_boletin_2026.csv` es la tabla municipal de los boletines
+de 2026 (ver `docs/fuentes.md`, sección 12). Se versiona porque es una tabla pública,
+pequeña y agregada; los PDF de los que sale quedan en `datasets/boletines/`, que no se sube.

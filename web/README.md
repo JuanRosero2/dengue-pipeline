@@ -1,6 +1,6 @@
-# Demo del mapa (DengueReady)
+# Demo del mapa (DengueMonitor)
 
-Abre `web/demo/index.html` en el navegador. El modo 3D carga `three.js` desde internet.
+Abre `web/demo/index.html` en el navegador. El mapa carga Leaflet y las teselas de OpenStreetMap desde internet.
 
 Usa datos reales: casos de SIVIGILA (hasta diciembre de 2025), hospitales y camas de REPS y
 límites del DANE (`data/reference/geografia/`). La carpeta se llama `demo` porque es un prototipo.
@@ -32,8 +32,8 @@ uv run python -m dengue_pipeline.catchment_web
 ```
 
 Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
-"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
-3D dibuja la misma área ("Ver área de alcance en el mapa").
+"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". Si el mapa
+centró una sede, "Ver área de alcance en el mapa" vuelve a pintar el área.
 
 **Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
 cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
@@ -108,5 +108,18 @@ pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre
 Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del
 municipio, en un punto compartido por muchas clínicas o con coordenadas redondeadas a
 minutos de arco (`punto genérico`) quedan en el listado con "Ubicación exacta pendiente".
-El 3D sigue las mismas reglas: sedes solo en su punto real, una columna por departamento en
-la vista nacional y grupos por zona en la departamental.
+
+**Gestos del mapa (como un mapa de Google insertado en una página).** La rueda del mouse
+y un dedo desplazan la página aunque pasen sobre el mapa. Para hacer zoom se usa
+**Ctrl + rueda** (⌘ en Mac) o el pellizco del trackpad; en pantallas táctiles, **dos dedos**
+mueven el mapa y pellizcar hace zoom. Arrastrar con el mouse, los clics y
+los botones + / − funcionan como siempre. Si se usa el gesto equivocado, el mapa muestra un
+aviso de un segundo y medio.
+
+## Agregar funciones o bloques
+
+Antes de tocar la interfaz, lee [`docs/guia_interfaz.md`](../docs/guia_interfaz.md). En
+resumen: los bloques bajo el mapa se agregan solo con `Panel.title`, `Panel.tile` o
+`Panel.wide`; las medidas salen de las variables de `:root`; nada se pliega; y las cifras
+salen de `period.js`. `uv run pytest tests/test_web_layout.py` comprueba estas reglas en
+5 anchos de pantalla.

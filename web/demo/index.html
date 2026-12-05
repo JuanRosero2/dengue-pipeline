@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DengueReady: mapa de dengue (demo)</title>
+<title>DengueMonitor: mapa de dengue (demo)</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
@@ -12,6 +13,8 @@
   --bg:#F5F9FC; --surface:#fff; --ink:#102A43; --muted:#52677A; --line:#D6E4EE; --accent:#0B5CAD; --green:#1B7F5A;
   --s1:#E4F4EA; --s2:#AEDFC2; --s3:#57B6A9; --s4:#1F7FAE; --s5:#0A3F78; --none:#E8F1F6; --sel:#7FCFA0; --host:#A9CDF2; --reach:#F6C9A0; --nodata:#F1F3F5;
   --warn-bg:#EAF6EF; --warn-ink:#14573F; --arc1:#1B7F5A; --arc2:#4CB88A; --up:#B4400F;
+  /* layout tokens: every block uses these, never its own values (docs/guia_interfaz.md) */
+  --gap:12px; --radius:12px; --pad:14px; --tile-min:220px; --page:1240px;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -23,7 +26,7 @@ h1{font-size:22px;line-height:1.25;margin:0 0 4px;color:var(--accent)}
 button,input{font-family:inherit} h2{font-size:17px;margin:0 0 8px} h3{font-size:14px;margin:0 0 6px}
 p{margin:0} .muted{color:var(--muted)} .small{font-size:13px}
 .banner{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:10px 0;font-weight:600}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
 .search{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
 .field{position:relative}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
@@ -32,7 +35,7 @@ input:disabled{opacity:.5}
 .list{position:absolute;z-index:20;left:0;right:0;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
 .list button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 10px;cursor:pointer}
 .list button:hover,.list button.active{background:var(--none)}
-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items:start}
 .crumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .btn[disabled]{cursor:default;font-weight:700}
@@ -42,6 +45,13 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;a
 .pin path{fill:#1F6FE0;stroke:#fff;stroke-width:1.4}.pin path.x{fill:#fff;stroke:none}.pin.on path{fill:#0B3D91}
 .pin-cluster{background:#1F6FE0;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
 .leaflet-container{font:inherit}.pending{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:11px;font-weight:600}
+#map{touch-action:pan-x pan-y!important} #mapguide{top:8px;bottom:auto}
+#maphint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;max-width:80%;text-align:center;
+  background:rgba(16,42,67,.82);color:#fff;font-weight:600;border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s}
+#maphint.on{opacity:1}
+/* always-visible, device-specific help in a corner of the map */
+#mapguide{position:absolute;left:8px;bottom:8px;z-index:11;max-width:calc(100% - 16px);background:rgba(255,255,255,.92);
+  border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted);pointer-events:none}
 .area{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 .area:hover{stroke:var(--ink);stroke-width:2}
 .area.ctx{stroke:var(--muted);stroke-width:.6}
@@ -58,10 +68,11 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;a
 .hosp:focus,.cluster:focus{outline:none} .hosp:focus .top,.cluster:focus circle{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster{cursor:pointer} .cluster circle{fill:#1f6fe0;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .cluster.on circle{fill:#0b2e63} .cluster text{fill:#fff;font-weight:700;text-anchor:middle;pointer-events:none}
-.wrap{max-width:1240px;margin:12px auto 0;padding:0 16px}
-.twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.wrap{max-width:var(--page);margin:var(--gap) auto 0;padding:0 16px}
+.actionsrow{display:flex;gap:8px;flex-wrap:wrap} .actionsrow .btn{width:auto;flex:1 1 220px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .brandmini{display:flex;gap:6px;align-items:center;border:0;background:none;font:700 17px inherit;color:var(--accent);cursor:pointer;padding:2px 6px 2px 0}
-.brandmini svg{width:28px;height:26px}
+.brandmini img{height:40px;width:auto;max-width:60vw;display:block}
 .btn.ghost{border-color:transparent;background:transparent} .btn.ghost:hover{background:var(--none)}
 .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .period{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .period label{font-size:13px;color:var(--muted)}
@@ -69,7 +80,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .chip{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
 .chip.obs{background:#E8F1F6;color:var(--accent)} .chip.fc{background:var(--warn-bg);color:var(--warn-ink)} .chip.warn{background:#FFF3E6;color:var(--up)}
 .pnote{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 12px;margin:8px 0}
-.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:10px}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:var(--gap)}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,42,67,.05)}
 .kpi b{display:block;font-size:24px;line-height:1.2} .kpi span{font-size:12.5px;color:var(--muted)} .kpi .lvl{font-weight:700;color:var(--ink);font-size:13px}
 .kpi.main{border-left:4px solid var(--accent)} .kpi.main b{font-size:30px}
@@ -80,19 +91,32 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:5px 8px;font-size:13px;display:none;z-index:30}
 .topnav{position:sticky;top:0;z-index:25;background:var(--bg);border-bottom:1px solid var(--line)}
-.topnav div,.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.topnav div{max-width:1240px;margin:0 auto;padding:8px 16px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.navin{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.navsec{display:flex;gap:2px;flex:0 1 auto;min-width:0}
+.navin .period{margin-left:auto}
+.period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (min-width:861px){#pmonth{max-width:200px}}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+main>*,.twocol>*,.kpis>*{min-width:0}
 .toolbar{margin-bottom:8px}
 .btn.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .btn.nav:disabled{opacity:.45;font-weight:400;cursor:default}
 .spacer{flex:1}
-#view3d{position:relative;height:600px;display:none}
-.is3d #view3d{display:block} .is3d #map{display:none}
-.only3d{display:none} .is3d .only3d{display:block}
-[id]{scroll-margin-top:56px}
+[id]{scroll-margin-top:104px}
+@media (max-width:860px){[id]{scroll-margin-top:12px}}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-aside{display:grid;gap:10px}
+aside{display:grid;gap:var(--gap);align-content:start}
+/* full-width map, as tall as the window allows; the panel under it flows in columns
+   (cards fill each column top to bottom, so no row leaves a blank under a short card) */
+@media (min-width:861px){
+  #map{height:clamp(420px, calc(100vh - var(--navh, 60px) - 200px), 680px)}
+  aside{grid-template-columns:repeat(var(--cols, 3),minmax(0,1fr));grid-auto-flow:dense;align-items:stretch}
+  .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  aside>.full{grid-column:1/-1}
+  aside>div>.card{height:100%}
+}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile b{display:block;font-size:26px;line-height:1.15}
 .row{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:7px 0;cursor:pointer;text-align:left}
@@ -127,37 +151,52 @@ dialog figcaption{display:flex;justify-content:space-between;gap:8px;align-items
 dialog figcaption .btn{padding:0 8px;font-weight:400}
 .ask{display:flex;gap:8px;margin-bottom:6px} .ask .primary{width:auto;white-space:nowrap;padding:8px 14px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.news .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.news .head h3{margin:0 0 4px} .news .count{font-size:12px;color:var(--muted);white-space:nowrap}
 .news a{display:block;border-top:1px solid var(--line);padding:7px 0;color:var(--accent);text-decoration:none}
 .news a span{display:block;color:var(--muted)} .news a:hover{text-decoration:underline}
 .flag{background:#FFF3E6;color:var(--up);border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:600}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 @media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;overflow:visible;width:100%} dialog pre{border:0} .options,.ask,.actions,.status,dialog .muted,dialog h2,figcaption .btn{display:none!important}}
 @media (max-width:1080px){.kpis{grid-template-columns:repeat(2,1fr)} .kpi.main{grid-column:1/-1}}
-@media (max-width:860px){main,.search,.twocol{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}#map,#view3d{height:430px}}
+@media (max-width:860px){
+  .topnav{position:static}
+  .navin{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .brandmini{grid-row:1;grid-column:1}
+  .period{grid-row:2;grid-column:1/-1} .period select{flex:1 1 auto;min-width:0} #pmonth{flex:2 1 auto}
+  .navsec{grid-row:3;grid-column:1/-1;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+  .navsec::-webkit-scrollbar{display:none} .navsec .btn{white-space:nowrap}
+  .kpi.main b{font-size:26px} .kpi b{font-size:21px}
+  .period label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .period .chip{order:3}
+}
+@media (pointer:coarse){.btn,select,input,.row{min-height:44px} .brandmini{min-height:44px}}
+@media (max-width:860px){main,.search,.twocol{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}#map{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
 /* report builder and charts by label */
 .rep h2{margin:0 0 4px} .scopebar{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .scopebar .btn{padding:8px 14px;font-weight:600} .scopebar .btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--gap);align-items:end}
 .rgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)} .rgrid select{width:100%;padding:8px}
 .rgrid label[hidden]{display:none} .ractions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .ractions .btn.primary{width:auto;padding:8px 18px}
-.rtarget{font-weight:700;color:var(--ink)} .lfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
-.lfigs figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)} .lfigs figure svg{width:100%;height:auto}
+.rtarget{font-weight:700;color:var(--ink)} .lfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--tile-min)),1fr));gap:var(--gap);margin-top:var(--gap)}
+.lfigs figure{margin:0;border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);background:var(--surface)} .lfigs figure svg{width:100%;height:auto}
 .lfigs figcaption{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13px;margin-bottom:6px}
 </style>
 </head>
 <body>
-<nav class="topnav" aria-label="Navegación principal"><div>
-  <button class="brandmini" id="navHome" aria-label="DengueReady, ir al inicio"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>DengueReady</button>
-  <button class="btn ghost" data-go="summary">Resumen</button>
-  <button class="btn ghost" data-go="mapcard">Mapa y hospitales</button>
-  <button class="btn ghost" data-go="series">Predicciones</button>
-  <button class="btn ghost" data-go="climate">Clima</button>
-  <button class="btn ghost" data-go="reports">Reportes</button>
-  <button class="btn ghost" data-go="method">Metodología</button>
-  <span class="spacer"></span>
+<nav class="topnav" aria-label="Navegación principal"><div class="navin">
+  <button class="brandmini" id="navHome" aria-label="DengueMonitor, ir al inicio"><img src="assets/denguemonitor-logo.png" alt="DengueMonitor"></button>
+  <div class="navsec" aria-label="Secciones">
+    <button class="btn ghost" data-go="summary">Resumen</button>
+    <button class="btn ghost" data-go="mapcard">Mapa y hospitales</button>
+    <button class="btn ghost" data-go="series">Predicciones</button>
+    <button class="btn ghost" data-go="climate">Clima</button>
+    <button class="btn ghost" data-go="reports">Reportes</button>
+    <button class="btn ghost" data-go="method">Metodología</button>
+  </div>
   <div class="period" role="group" aria-label="Periodo consultado">
     <label for="pmonth">Periodo</label>
     <select id="pmonth" aria-label="Mes"></select><select id="pyear" aria-label="Año"></select>
@@ -183,16 +222,14 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
       <button class="btn" id="home">⌂ Inicio</button>
       <button class="btn nav" id="back">← Atrás</button>
       <button class="btn nav" id="up">↑ Subir un nivel</button>
-      <span class="spacer"></span>
-      <button class="btn on" id="mode2d" aria-pressed="true">2D</button>
-      <button class="btn" id="mode3d" aria-pressed="false">3D</button>
     </div>
     <div class="crumbs" id="crumbs"></div>
     <div class="mapwrap" id="mapwrap">
       <div id="map" role="region" aria-label="Mapa interactivo con calles y barrios"></div>
-      <div id="view3d"></div>
       <div id="pick" hidden></div>
-      <div class="zoom"><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button><button class="btn" id="zfit" aria-label="Centrar">⤢</button><button class="btn only3d" id="rleft" aria-label="Girar a la izquierda">⟲</button><button class="btn only3d" id="rright" aria-label="Girar a la derecha">⟳</button></div>
+      <div id="maphint" role="status" aria-live="polite"></div>
+      <div id="mapguide" aria-hidden="true"></div>
+      <div class="zoom"><button class="btn" id="zin" aria-label="Acercar">+</button><button class="btn" id="zout" aria-label="Alejar">−</button><button class="btn" id="zfit" aria-label="Centrar">⤢</button></div>
     </div>
     <div class="legend" id="legend"></div>
   </div>
@@ -275,12 +312,11 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="map3d.js"></script>
 <script src="geo.js"></script>
 <script src="data.js"></script>
 <script src="catchment.js"></script>
 <script src="forecast.js"></script>
+<script src="logo.js"></script>
 <script src="period.js"></script>
 <script src="news.js"></script>
 <script src="report.js"></script>
@@ -331,7 +367,7 @@ for (const h of DATA.hospitals){
   h.exact = Boolean(place && place[0] != null && place[2] === 0);
   h.approx = !h.exact;
   if (h.exact) h.p = [place[0], place[1]];
-  else h.p = town.p;   /* only for distances and 3D: never drawn as the site's pin */
+  else h.p = town.p;   /* only for distances: never drawn as the site's pin */
 }
 const HOSP_BY_ID = new Map(DATA.hospitals.map(h => [h.id, h]));
 /* every level's value for the selected month (period.js); null = no data, never 0 */
@@ -362,11 +398,11 @@ for (const d of DEPTS){
    2D map: Leaflet over OpenStreetMap tiles, so streets, neighbourhoods,
    roads, rivers and parks show as the person zooms in. Data come as [lon, lat]; Leaflet
    wants [lat, lon]: every conversion goes through LL(). */
-const state = {d:null, m:null, h:null, mode:"2d"};
+const state = {d:null, m:null, h:null};
 const past = [];
 const LL = ([lon, lat]) => [lat, lon];
 const ringsLL = rings => rings.map(r => r.map(LL));
-const map = L.map("map", {zoomControl:false, minZoom:4, maxZoom:19, zoomSnap:0.5, worldCopyJump:false});
+const map = L.map("map", {zoomControl:false, scrollWheelZoom:false, minZoom:4, maxZoom:19, zoomSnap:0.5, worldCopyJump:false});
 /* OpenStreetMap's standard tiles: free with attribution, for light use like this prototype */
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom:19,
@@ -439,6 +475,44 @@ function fitTo(rings, keep){
   lastBounds = b;
   if (!keep) map.fitBounds(b, {padding:[16, 16]});
 }
+/* cooperative gestures, as in an embedded Google Map: the page keeps scrolling over the map;
+   Ctrl/Cmd + wheel (or a trackpad pinch) zooms, and on touch screens two fingers move it */
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+/* the help depends on the device: a touch screen (phone, tablet) or a mouse/trackpad (PC).
+   It starts from the screen type and follows the input actually used, so a touch laptop
+   gets the message of whatever the person is using at the moment. */
+const GUIDE = {
+  touch:"Usa dos dedos para mover o acercar el mapa",
+  mouse:`${MAC ? "⌘" : "Ctrl"} + rueda para acercar · arrastra para mover`
+};
+let device = matchMedia("(hover: none) and (pointer: coarse)").matches ? "touch" : "mouse";
+function setDevice(kind){
+  device = kind;
+  $("mapguide").textContent = GUIDE[kind];
+  /* one finger must scroll the page: Leaflet only drags with the mouse; two fingers pan and
+     pinch through its touch zoom */
+  map.dragging[kind === "touch" ? "disable" : "enable"]();
+}
+setDevice(device);
+$("mapwrap").addEventListener("pointerdown", e => setDevice(e.pointerType === "touch" ? "touch" : "mouse"), true);
+$("mapwrap").addEventListener("wheel", () => { if (device !== "mouse") setDevice("mouse"); }, {capture:true, passive:true});
+function mapHint(kind){
+  const h = $("maphint");
+  if (kind === "touch" && device !== "touch") setDevice("touch");
+  h.textContent = kind === "wheel" ? `Usa ${MAC ? "⌘" : "Ctrl"} + rueda para acercar o alejar el mapa` : "Usa dos dedos para mover el mapa";
+  h.classList.add("on");
+  clearTimeout(mapHint.timer);
+  mapHint.timer = setTimeout(() => h.classList.remove("on"), 1600);
+}
+window.mapHint = mapHint;
+const mapBox = $("map");
+mapBox.addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey)){ mapHint("wheel"); return; }   /* let the page scroll */
+  e.preventDefault();
+  map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 1 : -1), {animate:false});
+}, {passive:false});
+mapBox.addEventListener("touchmove", e => { if (e.touches.length < 2) mapHint("touch"); }, {passive:true});
+
 function drawAreas(items, onPick){
   const color = colorer(items);
   for (const it of items) polygon(it, {fillColor:cssColor(fillOf(color(it)).slice(4, -1))}, `${it.n}: ${valueText(it.v)}`, onPick);
@@ -489,7 +563,6 @@ function drawLegend(){
       swatch("--sel", "Municipio seleccionado") + swatch("--host", "Municipio con el hospital más cercano") +
       swatch("--none", "Otros municipios (pasa el cursor para ver el nombre)") + "<span>Línea punteada: distancia en línea recta, no la ruta</span>" + pins;
   }
-  if (state.mode === "3d") $("legend").innerHTML += "<span><b>3D:</b> arrastra para girar" + (m ? "" : "; la altura sigue el color") + ".</span>";
 }
 /* a hospital's catchment area: the municipalities it serves, plus its own town */
 function drawReach(h){
@@ -507,7 +580,6 @@ function drawReach(h){
 const around = (d, host) => host.dept === d ? d.m : d.m.concat(host.dept.m);
 /* keep = the period changed: redraw values, keep the person's view */
 function drawMap(keep = false, focus = false){
-  if (state.mode === "3d"){ reachShown = false; return draw3D(focus); }
   areaLayer.clearLayers();
   cluster.clearLayers();
   map.closePopup();
@@ -566,93 +638,9 @@ function drawMap(keep = false, focus = false){
   }
   drawLegend();
 }
-$("zin").onclick = () => state.mode === "3d" ? Map3D.zoom(0.8) : map.zoomIn();
-$("zout").onclick = () => state.mode === "3d" ? Map3D.zoom(1.25) : map.zoomOut();
-$("zfit").onclick = () => { if (state.mode === "3d") return Map3D.reset(); if (lastBounds) map.fitBounds(lastBounds, {padding:[16, 16]}); };
-
-/* ---------- 3D ---------- */
-/* Same rules as the 2D map: a site is drawn only at its own coordinates (hasPoint), never at
-   the town centre. Far away, nearby sites are grouped in one column with their count. */
-function groups3D(sites, frame, pickGroup, byDept){
-  const cell = Math.max(frame[2] - frame[0], frame[3] - frame[1]) / 14, size = cell * 0.1, cells = new Map();
-  for (const s of sites.filter(hasPoint)){
-    const key = byDept ? s.at.dept.c : Math.floor(s.p[0] / cell) + ":" + Math.floor(s.p[1] / cell);
-    if (!cells.has(key)) cells.set(key, []);
-    cells.get(key).push(s);
-  }
-  return [...cells.values()].map(list => {
-    if (list.length === 1){
-      const it = list[0];
-      return {p:it.p, reach:0, size, tip:`${it.n}: ${valueText(it.v)}`, pick:() => pickHospital(it)};
-    }
-    const p = [list.reduce((t, x) => t + x.p[0], 0) / list.length, list.reduce((t, x) => t + x.p[1], 0) / list.length];
-    return {p, reach:0, size:size * Math.min(2.2, 1 + Math.log10(list.length) * 0.7), label:String(list.length),
-      tip:`${list.length} sedes con camas con ubicación exacta: haz clic para acercarte`, pick:() => pickGroup(list)};
-  });
-}
-function draw3D(focus = false){
-  const {d, m, h} = state;
-  const spec = {areas:[], hospitals:[]};
-  if (!m){
-    const items = d ? d.m : DEPTS, color = colorer(items);
-    spec.areas = items.map(it => ({rings:it.r, p:it.p, label:it.n, height:color(it), color:cssColor("--s" + color(it)),
-      tip:`${it.n}: ${valueText(it.v)}`, pick:() => d ? pickTown(it) : pickDept(it)}));
-    /* San Andrés is drawn in its real place; the country frame leaves it out, as in 2D */
-    spec.frame = bounds((d ? items : items.filter(x => x.c !== "88")).flatMap(x => x.r));
-    spec.hospitals = groups3D(d ? d.hosp : DATA.hospitals, spec.frame,
-      list => d ? pickTown(list[0].at) : pickDept(list[0].at.dept), !d);
-  } else if (h && REACH.areas[h.id] && !focus){
-    reachShown = true;
-    const area = REACH.areas[h.id], share = new Map(area.t);
-    const towns = [...new Set(area.t.map(([c]) => TOWNS.get(c)).filter(Boolean).concat(h.at))];
-    spec.areas = towns.map(it => ({rings:it.r, p:it.p, height:0, priority:it === h.at, label:it === h.at ? it.n : "",
-      color:cssColor(share.has(it.c) ? "--reach" : "--none"),
-      tip:!share.has(it.c) ? `${it.n}: fuera del área` : area.m === "e" ? `${it.n}: área estimada` :
-        `${it.n}: ${share.get(it.c) == null ? "menos de 5 pacientes" : pct(share.get(it.c)) + " de sus pacientes"}`,
-      pick:() => pickTown(it)}));
-    spec.frame = bounds(towns.flatMap(x => x.r));
-    const size = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]) / 45;
-    if (hasPoint(h)) spec.hospitals = [{p:h.p, reach:0, size, selected:true, label:h.n, tip:`${h.n}: ${valueText(h.v)}`, pick:() => pickHospital(h)}];
-  } else {
-    const list = m.refer, host = m.h.length || !list.length ? null : list[0].at;
-    if (host){
-      const shown = around(d, host);
-      spec.areas = shown.map(it => ({rings:it.r, p:it.p, height:0, priority:it === m || it === host,
-        color:cssColor(it === m ? "--sel" : it === host ? "--host" : "--none"), tip:it.n, pick:() => pickTown(it)}));
-      spec.frame = bounds(shown.flatMap(x => x.r));
-      spec.link = [m.p, hasPoint(list[0]) ? list[0].p : host.p];
-      const [mine, theirs] = referLabels(m, host);
-      for (const a of spec.areas){
-        const special = a.p === m.p ? mine : a.p === host.p ? theirs : null;
-        if (special) Object.assign(a, {label:special.text, dy:special.dy});
-      }
-    } else {
-      spec.areas = [{rings:m.r, p:m.p, label:m.n, height:0, color:cssColor("--none")}];
-      spec.frame = bounds(m.r.concat([list.filter(hasPoint).map(it => it.p)].filter(x => x.length)));
-    }
-    const span = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]);
-    const exact = list.filter(hasPoint), size = span / (host ? 70 : 38) / Math.max(1, Math.sqrt(exact.length / 8));
-    /* 3D has no streets: the chosen site keeps the town's frame, drawn larger and named */
-    spec.hospitals = exact.map(it => ({p:it.p, reach:0, size:size * (h === it ? 1.8 : it.beds >= 100 ? 1.2 : 0.95), selected:h === it,
-      label:h === it ? it.n : "", tip:`${it.n}: ${valueText(it.v)}`, pick:() => pickHospital(it)}));
-  }
-  Map3D.show(spec);
-  drawLegend();
-}
-function setMode(mode){
-  if (mode === "3d" && !Map3D.init($("view3d"), tip)){
-    $("legend").textContent = "No se pudo activar el 3D: este navegador no tiene WebGL o no cargó la librería. El mapa 2D sigue disponible.";
-    return;
-  }
-  state.mode = mode;
-  $("mapwrap").classList.toggle("is3d", mode === "3d");
-  if (mode === "2d") setTimeout(() => map.invalidateSize(), 0);
-  for (const [id, on] of [["mode2d", mode === "2d"], ["mode3d", mode === "3d"]]){
-    $(id).classList.toggle("on", on);
-    $(id).setAttribute("aria-pressed", on);
-  }
-  drawMap();
-}
+$("zin").onclick = () => map.zoomIn();
+$("zout").onclick = () => map.zoomOut();
+$("zfit").onclick = () => { if (lastBounds) map.fitBounds(lastBounds, {padding:[16, 16]}); };
 
 /* ---------- side panel ---------- */
 const few = v => v < 0 || v < 5 ? "menos de 5" : fmt(v);
@@ -661,10 +649,10 @@ function ranking(title, items, onPick, all = false){
   const box = document.createElement("div");
   box.className = "card";
   box.innerHTML = `<h3>${title}</h3>`;
-  for (const it of items.slice().sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || a.n.localeCompare(b.n, "es")).slice(0, all ? items.length : 5)){
+  for (const it of items.slice().sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || a.n.localeCompare(b.n, "es")).slice(0, all ? items.length : innerWidth > 860 ? 8 : 5)){
     const b = document.createElement("button");
     b.className = "row";
-    b.innerHTML = `<span>${esc(it.n)}${it.approx && it.beds != null ? '<em class="pending">Ubicación exacta pendiente</em>' : ""}</span><strong>${Period.number(it.v)}</strong>`;
+    b.innerHTML = `<span title="${esc(it.n)}">${esc(it.n)}${it.approx && it.beds != null ? '<em class="pending">Ubicación exacta pendiente</em>' : ""}</span><strong>${Period.number(it.v)}</strong>`;
     b.onclick = () => onPick(it);
     box.appendChild(b);
   }
@@ -696,48 +684,51 @@ function splitCard(m){
   return `<div class="card"><h3>¿A qué hospitales van sus pacientes?</h3><span class="badge">${METHOD[s.m]}</span><p class="small">${rows}</p><p class="small muted">${note}</p></div>`;
 }
 /* the map centres a chosen site at street level; this shows its catchment area instead */
-function reachButton(h, side){
-  if (!REACH.areas[h.id]) return;
+function reachButton(h){
+  if (!REACH.areas[h.id]) return null;
   const b = document.createElement("button");
   b.className = "btn"; b.textContent = "Ver área de alcance en el mapa";
   b.onclick = () => { drawMap(false, false); $("mapcard").scrollIntoView({behavior:"smooth", block:"start"}); };
-  side.appendChild(b);
+  return b;
 }
-function hospitalPanel(h, add, side){
+function hospitalPanel(h){
   const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
-  add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
+  Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
-    add(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
-    add(reachCard(h));
-    reachButton(h, side);
+    Panel.tile(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
+    Panel.tile(reachCard(h));
+    Panel.wide(reachButton(h));
     return;
   }
-  add(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
-  add(reachCard(h));
-  reachButton(h, side);
+  Panel.tile(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
+  Panel.tile(reachCard(h));
+  const actions = document.createElement("div");
+  actions.className = "actionsrow";
   const button = document.createElement("button");
   button.className = "btn primary"; button.textContent = "Reporte del hospital";
   button.onclick = () => openReport();
-  side.appendChild(button);
   const assistant = document.createElement("button");
   assistant.className = "btn"; assistant.textContent = "Asistente con gráficas (IA local)";
   assistant.onclick = () => Report.open(h, townName);
-  side.appendChild(assistant);
+  actions.append(button, assistant);
+  Panel.wide(actions);
   const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
-  add(`<details class="card"><summary>Ver más detalle</summary>
+  Panel.wide(`<div class="card"><h3>Detalle de los casos que notificó en ${year}</h3>
     <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
     <p class="small"><b>Edades</b><br>${ages}</p>
     <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
-    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></details>`);
+    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></div>`);
 }
 /* headlines are context for the person reading: they never change a forecast */
 function newsCard(title, items, note, trend){
   const box = document.createElement("div");
   box.className = "card news";
-  box.innerHTML = `<h3>${esc(title)}</h3><p class="small muted">${esc(note)}</p>`;
-  if (trend && trend !== "sube" && items.some(n => n.a))
+  const shown = items.slice(0, 4).filter(n => n.u.startsWith("https://")).length;
+  const alert = trend && trend !== "sube" && items.some(n => n.a);
+  box.innerHTML = `<div class="head"><h3>${esc(title)}</h3><span class="count">${shown ? shown + (shown === 1 ? " titular" : " titulares") : "sin titulares"}</span></div><p class="small muted">${esc(note)}</p>`;
+  if (alert)
     box.insertAdjacentHTML("beforeend", '<p class="flag small">⚠ Hay titulares de alerta aunque el modelo no muestra alza. Revíselos.</p>');
   for (const n of items.slice(0, 4)){
     if (!n.u.startsWith("https://")) continue;
@@ -749,7 +740,7 @@ function newsCard(title, items, note, trend){
   }
   return box;
 }
-function addNews(side){
+function addNews(){
   if (!window.NEWS) return;
   const {d, m, h} = state;
   const when = `Descargadas el ${Report.day(NEWS.updated)}, últimos ${NEWS.days} días. No cambian el pronóstico.`;
@@ -757,41 +748,71 @@ function addNews(side){
     const town = h ? h.at : m, {items, scope} = Report.newsFor(town.c);
     const title = scope === "town" ? `Noticias de ${town.n}` : scope === "department" ? `Noticias de ${town.dept.n}` : `Noticias de ${town.n}`;
     const note = scope === "town" ? when : scope === "department" ? `No hay titulares que nombren a ${town.n}; estos nombran al departamento. ${when}` : `No se encontraron titulares recientes. ${when}`;
-    side.appendChild(newsCard(title, items, note, (h || m).trend));
+    Panel.tile(newsCard(title, items, note, (h || m).trend));
     const weather = Report.climateFor(town.c);
-    if (weather.length) side.appendChild(newsCard("Clima que puede influir", weather,
+    if (weather.length) Panel.tile(newsCard("Clima que puede influir", weather,
       `Lluvias, sequía, calor o fenómeno del Niño en ${town.dept.n} o en el país. Pueden favorecer al mosquito. No cambian el pronóstico.`));
   } else if (d){
     const code = d.m[0].c.slice(0, 2);
-    side.appendChild(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
+    Panel.tile(newsCard(`Noticias de ${d.n}`, NEWS.departments[code] || [], when));
   } else {
-    side.appendChild(newsCard("Noticias de Colombia", NEWS.national, when));
-    if (NEWS.climate?.national.length) side.appendChild(newsCard("Clima que puede influir", NEWS.climate.national,
+    Panel.tile(newsCard("Noticias de Colombia", NEWS.national, when));
+    if (NEWS.climate?.national.length) Panel.tile(newsCard("Clima que puede influir", NEWS.climate.national,
       "Lluvias, sequía, calor o fenómeno del Niño en el país. Pueden favorecer al mosquito."));
   }
 }
+/* ---------- Panel: the only way to add a block to the details under the map ----------
+   Panel.title(x)  the heading card of the place (first block, full width)
+   Panel.tile(x)   an equal-height tile of the grid: most blocks
+   Panel.wide(x)   a full-width block: action buttons, wide charts, long text
+   x is an HTML string or a DOM node and must be a .card (or contain one). The grid sets
+   its own columns (as many as tiles, at least --tile-min each) and fills holes, so a new
+   block never leaves a row half empty. See docs/guia_interfaz.md. */
+const Panel = {
+  root: null,
+  start(root){ this.root = root; root.innerHTML = ""; },
+  put(content, kind){
+    const node = typeof content === "string" ? Object.assign(document.createElement("div"), {innerHTML:content}) : content;
+    node.dataset.block = kind;
+    node.classList.toggle("full", kind !== "tile");
+    this.root.appendChild(node);
+    return node;
+  },
+  title(content){ return this.put(content, "title"); },
+  tile(content){ return content ? this.put(content, "tile") : null; },
+  wide(content){ return content ? this.put(content, "wide") : null; },
+  finish(){
+    const tiles = this.root.querySelectorAll(':scope > [data-block="tile"]').length;
+    const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile-min")) || 220;
+    this.root.style.setProperty("--cols", Math.max(1, Math.min(tiles, Math.floor((this.root.clientWidth || 1200) / min))));
+  }
+};
 function drawSide(){
-  const side = $("side"), {d, m, h} = state;
-  side.innerHTML = "";
-  const add = html => { const x = document.createElement("div"); x.innerHTML = html; side.appendChild(x); };
+  const {d, m, h} = state;
+  Panel.start($("side"));
   if (h){
-    hospitalPanel(h, add, side);
+    hospitalPanel(h);
   } else if (m){
     const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas en este departamento.";
-    add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
-    add(splitCard(m));
-    if (m.refer.length) side.appendChild(ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital));
-    const nopin = m.h.filter(x => x.approx);
-    if (nopin.length) side.appendChild(ranking(`Ubicación exacta pendiente (${nopin.length})`, nopin, pickHospital, true));
+    Panel.title(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
+    Panel.tile(splitCard(m));
+    if (m.refer.length){
+      const box = ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital);
+      /* sites known only by their municipality: listed here, never drawn at the town centre */
+      const nopin = m.h.filter(x => x.approx);
+      if (nopin.length) box.append(...ranking(`Ubicación exacta pendiente (${nopin.length})`, nopin, pickHospital, true).childNodes);
+      Panel.tile(box);
+    }
   } else if (d){
-    add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
-    side.appendChild(ranking(`Municipios con más ${noun()}`, d.m, pickTown));
-    if (d.hosp.length && isFc()) side.appendChild(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
+    Panel.title(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
+    Panel.tile(ranking(`Municipios con más ${noun()}`, d.m, pickTown));
+    if (d.hosp.length && isFc()) Panel.tile(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
   } else {
-    add(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
-    side.appendChild(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
+    Panel.title(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
+    Panel.tile(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
   }
-  addNews(side);
+  addNews();
+  Panel.finish();
 }
 function drawCrumbs(){
   const c = $("crumbs"), {d, m, h} = state;
@@ -868,20 +889,22 @@ function drawSummary(){
 }
 function drawSeries(){
   const sc = scope();
+  const town = state.h ? state.h.at : state.m, s26 = town && Period.F.muni[town.c]?.s26;
   const where = sc.kind === "municipio" || sc.kind === "hospital"
-    ? "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025."
+    ? (s26 ? `${esc(town.n)} aparece en la tabla municipal de los boletines del INS de 2026: su parte del departamento usa sus casos de 2026, no la historia. No hay serie mensual de 2026 por municipio.`
+           : "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025.")
     : "2016-2025: microdatos SIVIGILA por inicio de síntomas. 2026: boletines del INS (casos notificados).";
   $("seriesCard").innerHTML = `<h2>Predicciones: ${esc(sc.name)}</h2>` +
-    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;
+    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`, wide:innerWidth > 860}) + `<p class="small muted">${where}</p>`;
   const rows = Period.F.forecastMonths.map(ym => {
     const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
-    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td>${Period.modelName(i.model)}</td>` +
+    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td title="${Period.modelName(i.model)}">${Period.modelShort(i.model)}</td>` +
       `<td class="st ${i.status === "disponible" ? "ok" : "warn"}">${i.status}</td>` +
       `<td>${Period.pct(i.wape_a)} <span class="muted">(${Period.pct(i.baseline_wape_a)})</span></td>` +
       `<td>${Period.pct(i.wape_b)} <span class="muted">(${base})</span></td><td>${Period.pct(i.coverage_b)}</td></tr>`;
   }).join("");
   $("horizonCard").innerHTML = `<h2>Qué tan confiable es cada mes</h2>
-    <table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tablewrap" tabindex="0" aria-label="Tabla desplazable"><table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="small muted" style="margin-top:8px">Error (WAPE) por departamento y distrito del modelo elegido para cada mes y, entre paréntesis, de la mejor línea base. <b>Disponible</b>: supera a la línea base en las dos evaluaciones y erra menos del 50 %. <b>Con advertencia</b>: solo da el orden de magnitud. Repartir a municipios añade error (${Period.pct(Period.F.shareError)} en 2025 aun conociendo el total real). Se compararon Poisson, LightGBM, su ensamble (con y sin clima), Chronos-2, persistencia, promedio móvil y dos referencias estacionales.</p>`;
 }
 function drawClimate(){
@@ -1181,19 +1204,23 @@ function go(d, m, h, remember = true){
   $("up").disabled = !d;
   const focus = focusNext; focusNext = false;
   drawCrumbs(); drawMap(false, focus); drawSide(); drawViews();
+  fitSide();
 }
 const goBack = () => { if (past.length) go(...past.pop(), false); };
 const goUp = () => { if (state.h) pickTown(state.m); else if (state.m) pickDept(state.d); else if (state.d) go(null, null, null); };
 const scrollToId = id => $(id).scrollIntoView({behavior:"smooth", block:"start"});
 $("home").onclick = () => go(null, null, null);
+/* the sticky map sits right under the top bar, whatever its height */
+function fitSide(){
+  const nav = document.querySelector(".topnav");
+  document.documentElement.style.setProperty("--navh", getComputedStyle(nav).position === "sticky" ? nav.offsetHeight + "px" : "0px");
+}
+new ResizeObserver(fitSide).observe(document.querySelector(".topnav"));
+addEventListener("resize", fitSide);
 $("navHome").onclick = () => { go(null, null, null); scrollTo({top:0, behavior:"smooth"}); };
 $("back").onclick = goBack;
 $("up").onclick = goUp;
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => scrollToId(b.dataset.go));
-$("mode2d").onclick = () => setMode("2d");
-$("mode3d").onclick = () => setMode("3d");
-$("rleft").onclick = () => Map3D.turn(-0.4);
-$("rright").onclick = () => Map3D.turn(0.4);
 addEventListener("keydown", e => { if (e.key === "Escape" && e.target.tagName !== "INPUT") goUp(); });
 function pickDept(d){ go(d, null, null); }
 function pickTown(m){ go(m.dept, m, null); }

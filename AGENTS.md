@@ -118,6 +118,36 @@ pytest without network tests (slow ones included), and `dengue-pipeline run`;
 - The numbers in `docs/guia_facilitador.md` ("Números que vas a ver") come from the data.
   Update them when data or notebook logic changes.
 
+## Product name and logo
+
+- The product is **DengueMonitor** (it was called DengueReady before 5 Dec 2026; never use the
+  old name). Use it in the page, reports, report file names (`DengueMonitor_<lugar>_<AAAA-MM>`,
+  document code `DM-…`), docs and pitch material.
+- Logo files: `web/demo/assets/denguemonitor-logo.png` (monitor + wordmark),
+  `assets/denguemonitor-icon.png` (monitor only) and `assets/favicon.png`. `web/demo/logo.js`
+  embeds both as data URLs (`window.LOGO.full`, `window.LOGO.icon`) for the report window and
+  the canvas PDF; regenerate it with `uv run python web/demo/prepare_logo.py` after changing
+  the PNGs. Never redraw the logo by hand.
+- Brand colours from the logo: navy `#022143` ("Dengue") and teal `#045351` ("Monitor").
+
+## Web demo (`web/demo/`)
+
+- The map is 2D only (Leaflet + OpenStreetMap tiles); the 3D view was removed on purpose.
+  A site gets a pin only at its own coordinates (`location_quality = 'precisa'`); the rest
+  are listed as "Ubicación exacta pendiente", never placed at the town centre.
+
+- Follow `docs/guia_interfaz.md`. Add blocks under the map only through `Panel.title`,
+  `Panel.tile` or `Panel.wide`; use the layout tokens (`--gap`, `--radius`, `--pad`,
+  `--tile-min`, `--page`), never fixed pixel widths; wrap wide tables in `.tablewrap`.
+- No collapsible panels (`<details>`, "ver más"). The map must not capture the page scroll:
+  plain wheel and one finger scroll the page, Ctrl/Cmd + wheel and two fingers move the map.
+  The map's corner help (`#mapguide`) and its centre hint (`mapHint`) must keep a PC
+  (mouse/trackpad) message and a phone (touch) message, chosen by the input in use.
+- Every case figure comes from `period.js` (`Period.muni/dept/nation/hospital`), so the map,
+  KPIs, charts and reports agree; missing data is "sin dato", never 0.
+- Check with `uv run pytest tests/test_web_layout.py` (the headless Chrome part is marked
+  `slow` and skips without Chrome).
+
 ## Conventions
 
 - English: code, comments, docstrings, tests, filenames, tables/columns, commands.
