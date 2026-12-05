@@ -74,6 +74,7 @@ que la suma de los municipios es igual a la del departamento y la de los hospita
 
 ```bash
 uv run dengue-pipeline run
+uv run python -m dengue_pipeline.climate_2026                     # clima 2026 (internet, una vez)
 uv run --extra ml python -m dengue_pipeline.forecast_entities   # evalúa y pronostica
 uv run python -m dengue_pipeline.forecast_web                    # escribe forecast.js
 ```

@@ -369,3 +369,13 @@ Lo genera `dengue_pipeline.forecast_entities`; ver `docs/evaluacion_modelos.md`.
 Una **entidad** es un departamento sin sus distritos, o un distrito (Barranquilla,
 Cartagena, Santa Marta, Cali, Buenaventura). En la web, cada departamento suma sus
 distritos.
+
+### Clima de 2026 y error por entidad
+
+| Archivo | Contenido |
+|---|---|
+| `data/raw/clima/openmeteo_diario_2026.parquet` | Clima diario de Open-Meteo (lluvia, temperatura y humedad) del 1 de enero al 30 de noviembre de 2026 en los 106 municipios prioritarios, con las mismas columnas que `openmeteo_diario.parquet`. Lo crea `dengue_pipeline.climate_2026`; su manifiesto es `manifiesto_2026.json`. No entra a `gold.municipality_monthly_climate` (2016-2025): solo lo usa el pronóstico por entidad |
+| `data/gold/forecasts/entity_scores_by_entity.parquet` | WAPE del modelo elegido para cada horizonte, por entidad y evaluación (A o B), con los casos reales del periodo |
+
+`entity_scores.parquet` incluye además `wape_peak` (WAPE en los meses epidémicos: valor real
+por encima del percentil 90 de la entidad antes del periodo evaluado) y `peak_forecasts`.

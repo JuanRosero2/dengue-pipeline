@@ -194,7 +194,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
     <h2>Metodología y fuentes</h2>
     <div class="grid4">
       <div><h3>Datos observados</h3><p class="small muted">2016-2025: casos reales por municipio y mes de inicio de síntomas (microdatos SIVIGILA del INS). 2026: boletines semanales del INS, solo por departamento y distrito.</p></div>
-      <div><h3>Pronóstico</h3><p class="small muted">Regresión de Poisson por departamento y distrito, elegida frente a LightGBM y cuatro líneas base en dos evaluaciones cronológicas. Cada municipio recibe su parte histórica.</p></div>
+      <div><h3>Pronóstico</h3><p class="small muted">Por departamento y distrito. Para cada horizonte se elige el mejor entre Poisson, LightGBM, su ensamble (con y sin clima) y Chronos-2, frente a cuatro líneas base, en dos evaluaciones cronológicas. Cada municipio recibe su parte histórica.</p></div>
       <div><h3>Hospitales</h3><p class="small muted">Pacientes por sede = casos esperados de cada municipio × la parte de sus hospitalizados que atendió (2023-2025), o por distancia y camas. Los pesos suman 1.</p></div>
       <div><h3>Ubicaciones</h3><p class="small muted">REPS (corte 2023). Las sedes sin dirección geocodificada se buscaron en OpenStreetMap y solo se aceptaron dentro de su municipio; el resto se marca como ubicación aproximada.</p></div>
     </div>
@@ -842,14 +842,14 @@ function drawSeries(){
     Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`}) + `<p class="small muted">${where}</p>`;
   const rows = Period.F.forecastMonths.map(ym => {
     const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
-    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td>` +
+    return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td>${Period.modelName(i.model)}</td>` +
       `<td class="st ${i.status === "disponible" ? "ok" : "warn"}">${i.status}</td>` +
       `<td>${Period.pct(i.wape_a)} <span class="muted">(${Period.pct(i.baseline_wape_a)})</span></td>` +
       `<td>${Period.pct(i.wape_b)} <span class="muted">(${base})</span></td><td>${Period.pct(i.coverage_b)}</td></tr>`;
   }).join("");
   $("horizonCard").innerHTML = `<h2>Qué tan confiable es cada mes</h2>
-    <table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="small muted" style="margin-top:8px">Error (WAPE) por departamento y distrito del modelo elegido (regresión de Poisson) y, entre paréntesis, de la mejor línea base. <b>Disponible</b>: supera a la línea base en las dos evaluaciones y erra menos del 50 %. <b>Con advertencia</b>: solo da el orden de magnitud. Repartir a municipios añade error (${Period.pct(Period.F.shareError)} en 2025 aun conociendo el total real). Se compararon Poisson, LightGBM, persistencia, promedio móvil y dos referencias estacionales; Chronos-2 no se evaluó.</p>`;
+    <table class="htable"><thead><tr><th>Mes</th><th>Horizonte</th><th>Modelo</th><th>Estado</th><th>Error 2024-25</th><th>Error 2026</th><th>Rango acertó</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small muted" style="margin-top:8px">Error (WAPE) por departamento y distrito del modelo elegido para cada mes y, entre paréntesis, de la mejor línea base. <b>Disponible</b>: supera a la línea base en las dos evaluaciones y erra menos del 50 %. <b>Con advertencia</b>: solo da el orden de magnitud. Repartir a municipios añade error (${Period.pct(Period.F.shareError)} en 2025 aun conociendo el total real). Se compararon Poisson, LightGBM, su ensamble (con y sin clima), Chronos-2, persistencia, promedio móvil y dos referencias estacionales.</p>`;
 }
 function drawClimate(){
   const {m, h} = state, town = h ? h.at : m, c = town && Period.F.climate[town.c];

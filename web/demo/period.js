@@ -21,6 +21,9 @@ const Period = (() => {
     return "none";
   }
   const info = ym => F.horizons[ym] || null;
+  /* readable name of each evaluated model */
+  const MODEL_NAMES = {poisson:"regresión de Poisson", lightgbm:"LightGBM", ensamble:"ensamble (Poisson + LightGBM)", chronos2:"Chronos-2"};
+  const modelName = m => m.endsWith("_clima") ? `${MODEL_NAMES[m.slice(0, -6)] || m} con clima` : MODEL_NAMES[m] || m;
   let current = F.forecastMonths[0];
   const listeners = [];
   const get = () => current;
@@ -86,7 +89,7 @@ const Period = (() => {
     if (k === "fc"){
       const warn = h.status === "disponible" ? "" : " Error alto: úselo como orden de magnitud, no como cifra exacta.";
       return `Pronóstico generado el ${day(F.generated)} con los boletines del INS hasta ${name(F.origin)}. ` +
-        `Modelo: ${h.model === "poisson" ? "regresión de Poisson" : h.model}, por departamento y distrito; cada municipio recibe su parte histórica (2023-2025). ` +
+        `Modelo: ${modelName(h.model)}, elegido para este horizonte; por departamento y distrito; cada municipio recibe su parte histórica (2023-2025). ` +
         `Error histórico a este horizonte: ${pct(h.wape_a)} en 2024-2025 y ${pct(h.wape_b)} en 2026. Rango del 80 %.${warn}`;
     }
     if (k === "obs") return "Casos reales por mes de inicio de síntomas (microdatos SIVIGILA del INS). Los conteos de 1 a 4 se muestran como \"menos de 5\".";
@@ -231,7 +234,7 @@ const Period = (() => {
   const METHOD_LINES = [
     "Meses observados 2016-2025: casos reales por municipio y mes de inicio de síntomas (microdatos SIVIGILA, eventos 210 y 220).",
     "2026: cifras de los boletines epidemiológicos semanales del INS por departamento y distrito (casos notificados entre cortes de fin de mes, ajustados a los días del mes).",
-    "Pronóstico: regresión de Poisson por departamento y distrito con la historia de casos (sin clima, porque no hay clima de 2026 por entidad). Cada municipio recibe su parte de 2023-2025.",
+    "Pronóstico por departamento y distrito: para cada horizonte se eligió, con la evaluación 2024-2025, el mejor entre regresión de Poisson, LightGBM, su ensamble (con y sin clima rezagado) y Chronos-2. Cada municipio recibe su parte de 2023-2025.",
     "Cada horizonte se evaluó por separado frente a las líneas base (persistencia, promedios y referencias estacionales), con validación cronológica: nunca se usa información posterior a la fecha del pronóstico.",
     "Pacientes por hospital: casos esperados de cada municipio × la parte de sus pacientes hospitalizados que atendió cada sede en 2023-2025 (o, con pocos datos, por distancia y camas). Los pesos suman 1: no se duplican pacientes.",
     "Hospitalizaciones estimadas: casos esperados × la tasa de hospitalización del municipio en 2023-2025. Es una estimación, no una predicción clínica.",
@@ -249,6 +252,6 @@ const Period = (() => {
     "Ministerio de Salud: REPS (sedes con camas, corte 2023) vía SISPRO; ubicaciones corregidas con OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).",
     "Open-Meteo: clima histórico de 106 municipios prioritarios.",
   ];
-  return {get, set, onChange, kind, info, label, note, name, Name, short, muni, dept, nation, hospital,
+  return {get, set, onChange, kind, info, label, modelName, note, name, Name, short, muni, dept, nation, hospital,
           hospitalizationRate, population, range, number, pct, selector, chart, report, CHART_CSS, F};
 })();

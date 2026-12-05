@@ -386,7 +386,7 @@ mismas filas (menor que 1: mejor que repetir el último mes).
 | B | 2 | 117,1 | 211,9 | −6,0 % | 0,99 |
 | B | 3 | 136,8 | 232,5 | −5,4 % | 0,96 |
 
-### Estado de cada mes (pronóstico con corte en noviembre de 2026)
+### Estado de cada mes en la primera versión (reemplazado por la sección siguiente)
 
 | Mes | Horizonte | Estado | Por qué |
 |---|---|---|---|
@@ -420,8 +420,8 @@ por entidad, y la web lo dice.
   corrección, y luego 200: el modelo lee eso como un crecimiento fuerte.
 - **Rango del 80 %:** cubrió 83 % (A) y 72 % (B) a 2 meses. En 2026 es más estrecho de lo
   que debería.
-- **Sin clima ni Chronos-2.** El clima de 2026 por entidad no está cargado y Chronos-2 no se
-  evaluó: quedan como siguiente paso, con la misma evaluación.
+- **Clima, ajuste, ensamble y Chronos-2:** se agregaron después; ver la sección siguiente.
+  Las tablas de arriba son la primera versión, sin ellos.
 
 ### Antes y después
 
@@ -431,3 +431,98 @@ por entidad, y la web lo dice.
 | Modelo de la web | Stacking por mes de notificación, sin relación con la evaluación documentada | El mismo modelo evaluado aquí, con las métricas que muestra la web |
 | Incertidumbre | Rango de 2022-2025 sin revisar en el año en curso | Rango calibrado con 2024-2026 y su cobertura publicada |
 | Horizontes | 1 y 2 meses | 1 a 6, 9 y 12 meses, cada uno con su estado |
+
+
+## Actualización: clima de 2026, ajuste de hiperparámetros, ensamble y Chronos-2
+
+**Cómo reproducir.** `uv run python -m dengue_pipeline.climate_2026` (clima de enero a
+noviembre de 2026; requiere internet) y luego `forecast_entities` y `forecast_web` como
+arriba. Chronos-2 (`amazon/chronos-2`, 478 MB, licencia Apache 2.0) se descarga una vez a la
+caché de HuggingFace; si no está, la evaluación sigue sin él.
+
+| Elemento | Decisión |
+|---|---|
+| Clima | Lluvia, temperatura y humedad del mes de origen y los dos anteriores, más la lluvia acumulada y la temperatura media de 3 meses. Por entidad: el promedio de sus municipios prioritarios (106 en total), solo con meses completos. **Nunca el clima del mes pronosticado.** Las entidades sin municipios prioritarios lo imputan |
+| Ajuste | Poisson: α ∈ {0,0001; 0,001; 0,01; 0,1}. LightGBM: (hojas, árboles) ∈ {(7, 200); (15, 300); (31, 400)}. Se eligieron con objetivos de **2022-2023** (horizontes 1, 3 y 6), antes de la evaluación A. Elegidos: α = 0,1 (casi no cambia nada: 45,39 % frente a 45,41 %) y LightGBM con 31 hojas y 400 árboles (46,1 % frente a 46,9 %) |
+| Ensamble | Promedio de Poisson y LightGBM, con y sin clima |
+| Chronos-2 | Sin entrenamiento con nuestros datos: en cada origen ve solo los meses hasta ese origen y pronostica 12 meses (mediana). Una prueba con un modelo espía verifica que nunca ve meses posteriores |
+| Elección | Igual que antes: el menor WAPE en **A**. B no elige |
+| Meses epidémicos | Meses cuyo valor real supera el percentil 90 de la entidad **antes** del periodo evaluado |
+
+### WAPE por horizonte (%)
+
+**A, historia 2024-2025**
+
+| Modelo | 1 | 2 | 3 | 4 | 5 | 6 | 9 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| **Poisson con clima** | **16,9** | **30,9** | **43,5** | **51,4** | **57,9** | **62,0** | 70,0 | 71,8 |
+| Poisson | 17,6 | 33,2 | 46,2 | 54,0 | 59,7 | 64,1 | 71,7 | **70,8** |
+| Ensamble con clima | 17,9 | 32,8 | 45,3 | 53,5 | 59,2 | 62,7 | **67,9** | 72,3 |
+| Ensamble | 17,9 | 34,4 | 48,3 | 56,1 | 61,4 | 65,6 | 70,2 | 72,0 |
+| LightGBM con clima | 21,4 | 37,3 | 49,7 | 58,5 | 64,7 | 68,6 | 72,1 | 77,3 |
+| LightGBM | 21,0 | 37,6 | 52,4 | 60,9 | 67,0 | 72,2 | 73,9 | 76,3 |
+| Chronos-2 | 20,2 | 34,5 | 47,3 | 57,5 | 65,8 | 70,5 | 79,9 | 84,3 |
+| Persistencia | 23,2 | 42,0 | 57,0 | 69,9 | 80,8 | 89,8 | 106,1 | 111,8 |
+| Promedio estacional | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 | 72,4 |
+
+**B, 2026 con boletines**
+
+| Modelo | 1 | 2 | 3 | 4 | 5 | 6 | 9 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| Poisson con clima | 28,7 | 39,4 | 47,7 | 50,8 | 53,6 | 56,4 | 59,8 | 64,8 |
+| Poisson | 30,4 | 42,0 | 48,9 | 52,1 | 55,3 | 57,0 | 59,7 | 63,9 |
+| Ensamble con clima | 26,8 | 36,3 | 42,2 | 46,5 | 49,5 | 52,0 | 57,3 | 63,3 |
+| LightGBM con clima | **26,1** | **35,6** | 42,3 | 47,2 | 49,7 | 52,7 | 59,7 | 64,9 |
+| Chronos-2 | 28,6 | 37,3 | 44,9 | 48,2 | 52,1 | 52,1 | **54,6** | **60,8** |
+| Persistencia | 29,4 | 41,4 | 49,8 | 54,5 | 59,0 | 59,2 | 66,5 | 74,8 |
+| Promedio móvil 3 | 37,4 | 46,0 | 52,3 | 55,0 | 57,3 | 58,9 | 67,3 | 79,6 |
+
+**A, solo meses epidémicos (WAPE %)**
+
+| Modelo | 1 | 2 | 3 | 6 | 12 |
+|---|---|---|---|---|---|
+| Poisson con clima | **16,2** | **30,1** | **42,3** | **59,6** | 73,4 |
+| Poisson | 16,7 | 31,5 | 43,3 | 60,0 | **72,2** |
+| Chronos-2 | 20,8 | 35,4 | 47,2 | 68,7 | 76,7 |
+| Persistencia | 22,2 | 38,9 | 50,3 | 73,3 | 78,3 |
+
+### Estado de cada mes (versión final, corte de noviembre de 2026)
+
+| Mes | Horizonte | Modelo elegido | Error A | Error B (mejor línea base) | Estado |
+|---|---|---|---|---|---|
+| Diciembre de 2026 | 1 | Poisson con clima | 16,9 % | 28,7 % (29,4 %) | **Disponible** |
+| Enero de 2027 | 2 | Poisson con clima | 30,9 % | 39,4 % (41,4 %) | **Disponible** |
+| Febrero de 2027 | 3 | Poisson con clima | 43,5 % | 47,7 % (49,8 %) | **Disponible** |
+| Marzo, abril y mayo de 2027 | 4 a 6 | Poisson con clima | 51 a 62 % | 51 a 56 % | Con advertencia (error mayor al 50 %) |
+| Agosto de 2027 | 9 | Ensamble con clima | 67,9 % | 57,3 % | Con advertencia |
+| Noviembre de 2027 | 12 | Poisson | 70,8 % | 63,9 % | Con advertencia |
+
+El rango del 80 % cubrió en 2026 entre el 68 % (1 mes) y el 83 % (9 meses) de los valores
+reales.
+
+### Conclusiones de la actualización
+
+- **El clima rezagado sí aporta por entidad:** Poisson con clima mejora a Poisson en todos los
+  horizontes de 1 a 9 meses, en A y en B. Diciembre de 2026 pasa a "disponible" porque ahora
+  supera a la persistencia también en 2026.
+- **El ajuste de hiperparámetros casi no cambia nada:** Poisson es insensible a α y LightGBM
+  gana menos de un punto. La mejora viene del clima, no del ajuste.
+- **LightGBM con clima y Chronos-2 fueron los mejores en 2026,** pero peores en 2024-2025.
+  2026 es un año de brote y con otra fuente de datos (boletines). Elegirlos por B sería
+  elegir con los datos de prueba. Para la próxima versión: elegir con una ventana que
+  incluya 2026 una vez cerrado el año.
+- **Chronos-2, sin entrenar con nuestros datos, es competitivo a corto plazo,** pero se
+  degrada a largo plazo en la historia: 84 % a 12 meses, peor que el promedio estacional.
+- **Sigue subestimando los brotes** (sesgo negativo). En meses epidémicos el error es
+  parecido al general, no peor.
+- **El error de cada horizonte por departamento y distrito** está en
+  `data/gold/forecasts/entity_scores_by_entity.parquet`.
+
+### Antes y después (versión final)
+
+| | Web anterior | Primera versión (B) | Versión final |
+|---|---|---|---|
+| Error a 1 mes en 2026 | No medido | 29,9 % (peor que la persistencia) | **28,7 %** (mejor que la persistencia) |
+| Error a 2 meses en 2026 | No medido | 40,8 % | **39,4 %** |
+| Meses "disponibles" | 0 (mostraba meses ya pasados) | 2 | **3** (diciembre, enero y febrero) |
+| Modelos comparados | Stacking sin documentar | Poisson, LightGBM y 4 líneas base | Además: con clima, ensamble y Chronos-2, con hiperparámetros ajustados antes de evaluar |

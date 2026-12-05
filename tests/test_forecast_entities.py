@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from datetime import date
+from typing import Any
 
 import duckdb
 import polars as pl
@@ -88,3 +89,59 @@ def test_future_months_never_change_a_forecast() -> None:
     assert first.sort("entity", "horizon", "model").equals(
         second.sort("entity", "horizon", "model")
     )
+
+
+def test_ensemble_is_the_mean_of_poisson_and_lightgbm() -> None:
+    rows = pl.DataFrame(
+        {
+            "entity": ["76", "76", "76"],
+            "month_start": [date(2025, 1, 1)] * 3,
+            "horizon": [1, 1, 1],
+            "model": ["poisson", "lightgbm", "persistencia"],
+            "actual": [100.0, 100.0, 100.0],
+            "predicted": [80.0, 120.0, 90.0],
+        }
+    )
+    ensemble = fe.add_ensembles(rows).filter(pl.col("model") == fe.ENSEMBLE)
+    assert ensemble["predicted"].to_list() == [100.0]
+
+
+def test_epidemic_threshold_only_uses_months_before_the_evaluation() -> None:
+    panel = _panel("76", [10.0] * 20 + [1000.0] * 4)
+    before = panel.months[20]
+    assert fe.peak_thresholds([panel], before)["76"] == 10.0  # the 1000s are not seen
+
+
+class _SpyPipeline:
+    """Stands in for Chronos-2: records the last month it was shown and repeats it."""
+
+    def __init__(self) -> None:
+        self.last_seen: list[date] = []
+
+    def predict_df(self, df: Any, prediction_length: int, quantile_levels: list[float]) -> Any:
+        import pandas as pd
+
+        self.last_seen.append(df["timestamp"].max().date())
+        last = df.sort_values("timestamp").groupby("item_id").tail(1)
+        rows = [
+            {
+                "item_id": r.item_id,
+                "timestamp": r.timestamp + pd.DateOffset(months=k),
+                "predictions": r.target,
+            }
+            for r in last.itertuples()
+            for k in range(1, prediction_length + 1)
+        ]
+        return pd.DataFrame(rows)
+
+
+def test_chronos_never_sees_months_after_its_origin() -> None:
+    pytest.importorskip("pandas")
+    panels = [_panel("05", [float(i) for i in range(40)])]
+    first = last = panels[0].months[36]
+    spy = _SpyPipeline()
+    result = fe.chronos_backtest(spy, panels, first, last, horizons=(1, 3))
+    by_h = dict(result.select("horizon", "predicted").iter_rows())
+    # A persistence stand-in: at horizon h it repeats month 36 - h, never month 36 itself.
+    assert by_h == {1: 35.0, 3: 33.0}
+    assert max(spy.last_seen) < first

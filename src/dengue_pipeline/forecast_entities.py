@@ -13,6 +13,9 @@ territorial entity (32 departments without their districts, and 5 districts). Th
    * A, history: targets January 2024 - December 2025, onset series only;
    * B, 2026: targets in 2026, history + bulletins: exactly how the forecast is made.
    Every forecast only sees months up to its origin; models are retrained at each origin.
+   When the 2026 climate is loaded (climate_2026.py), each model also runs with the lagged
+   climate of the entity's priority municipalities ("_clima"); it is only chosen if it
+   wins on A, like any other model.
 3. Marks each horizon: "disponible" when the chosen model beats the best baseline in A
    and B and its WAPE is at most 50%; "con advertencia" when it beats the baseline in A but
    not in B or errs more than 50% (order of magnitude only); "no disponible" otherwise.
@@ -32,7 +35,7 @@ import calendar
 import json
 import math
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -43,6 +46,7 @@ import polars as pl
 from dengue_pipeline.config import Paths
 from dengue_pipeline.forecast_monthly import BASELINES
 from dengue_pipeline.models_monthly import (
+    CLIMATE_FEATURES,
     CLIMATE_VARIABLES,
     COUNT_FEATURES,
     MODELS,
@@ -58,6 +62,126 @@ INTERVAL = (0.1, 0.9)
 #: Municipal shares of each entity come from these years.
 SHARE_YEARS = (2023, 2025)
 MIN_ORIGINS = 24
+#: Learned models: each one with and without climate ("_clima"), their average
+#: ("ensamble") and Chronos-2 (pretrained, no training on our data).
+CLIMATE_SUFFIX = "_clima"
+ENSEMBLE = "ensamble"
+CHRONOS = "chronos2"
+LEARNED = {
+    *(f"{m}{s}" for m in (*MODELS, ENSEMBLE) for s in ("", CLIMATE_SUFFIX)),
+    CHRONOS,
+}
+#: Hyperparameters tried, chosen on a window before evaluation A (2022-2023) so the
+#: evaluation never picks them.
+POISSON_ALPHAS = (1e-4, 1e-3, 1e-2, 1e-1)
+LIGHTGBM_GRID = ((7, 200), (15, 300), (31, 400))  # (num_leaves, n_estimators)
+TUNING = (date(2022, 1, 1), date(2023, 12, 1))
+TUNING_HORIZONS = (1, 3, 6)
+Factory = Callable[[Sequence[str]], Any]
+
+
+def poisson_factory(alpha: float) -> Factory:
+    def make(features: Sequence[str]) -> Any:
+        from sklearn.impute import SimpleImputer  # type: ignore[import-untyped,import-not-found,unused-ignore]
+        from sklearn.linear_model import PoissonRegressor  # type: ignore[import-untyped,import-not-found,unused-ignore]
+        from sklearn.pipeline import make_pipeline  # type: ignore[import-untyped,import-not-found,unused-ignore]
+        from sklearn.preprocessing import StandardScaler  # type: ignore[import-untyped,import-not-found,unused-ignore]
+
+        del features
+        return make_pipeline(
+            SimpleImputer(strategy="median"),
+            StandardScaler(),
+            PoissonRegressor(alpha=alpha, max_iter=1000),
+        )
+
+    return make
+
+
+def lightgbm_factory(num_leaves: int, n_estimators: int) -> Factory:
+    def make(features: Sequence[str]) -> Any:
+        import lightgbm as lgb  # type: ignore[import-untyped,import-not-found,unused-ignore]
+
+        del features
+        return lgb.LGBMRegressor(
+            objective="poisson",
+            n_estimators=n_estimators,
+            learning_rate=0.05,
+            num_leaves=num_leaves,
+            min_child_samples=20,
+            subsample=0.8,
+            subsample_freq=1,
+            colsample_bytree=0.8,
+            random_state=42,
+            deterministic=True,
+            force_row_wise=True,
+            verbose=-1,
+        )
+
+    return make
+
+
+EntityClimate = dict[str, dict[str, dict[date, float]]]
+
+
+def features_of(model: str) -> list[str]:
+    """Count features, plus lagged climate for the "_clima" variants (never the target month)."""
+    climate = model.endswith(CLIMATE_SUFFIX)
+    return [*COUNT_FEATURES, *(CLIMATE_FEATURES if climate else ())]
+
+
+def load_entity_climate(
+    con: duckdb.DuckDBPyConnection, paths: Paths, districts: set[str]
+) -> EntityClimate:
+    """Monthly rain, temperature and humidity per entity: mean of its priority municipalities.
+
+    2016-2025 from gold.municipality_monthly_climate; 2026 from the separate daily file
+    (climate_2026.py) with the same rule: only complete months. Entities without priority
+    municipalities have no climate (the models impute it).
+    """
+    monthly = con.sql(
+        """
+        SELECT municipality_code, month_start, precipitation_mm, mean_temperature_c,
+               relative_humidity_pct
+        FROM gold.municipality_monthly_climate
+        """
+    ).pl()
+    daily_2026 = paths.climate / "openmeteo_diario_2026.parquet"
+    if daily_2026.is_file():
+        source = daily_2026.as_posix().replace("'", "''")
+        recent = con.sql(
+            f"""
+            WITH d AS (
+                SELECT municipality_code, cast(date AS DATE) AS day,
+                       try_cast(precipitation_sum AS DOUBLE) AS rain,
+                       try_cast(temperature_2m_mean AS DOUBLE) AS temp,
+                       try_cast(relative_humidity_2m_mean AS DOUBLE) AS hum
+                FROM read_parquet('{source}')
+            )
+            SELECT municipality_code, cast(date_trunc('month', day) AS DATE) AS month_start,
+                   CASE WHEN count(rain) = day(last_day(any_value(day))) THEN sum(rain) END
+                       AS precipitation_mm,
+                   CASE WHEN count(temp) = day(last_day(any_value(day))) THEN avg(temp) END
+                       AS mean_temperature_c,
+                   CASE WHEN count(hum) = day(last_day(any_value(day))) THEN avg(hum) END
+                       AS relative_humidity_pct
+            FROM d GROUP BY ALL
+            """
+        ).pl()
+        monthly = pl.concat([monthly, recent.select(monthly.columns)], how="vertical_relaxed")
+    with_entity = monthly.with_columns(
+        pl.col("municipality_code")
+        .map_elements(lambda c: entity_of(c, districts), return_dtype=pl.Utf8)
+        .alias("entity")
+    )
+    result: EntityClimate = {}
+    for variable in CLIMATE_VARIABLES:
+        means = with_entity.group_by("entity", "month_start").agg(pl.col(variable).mean())
+        for entity, month, value in means.iter_rows():
+            if value is not None:
+                result.setdefault(str(entity), {}).setdefault(variable, {})[month] = float(value)
+    return result
+
+
 #: Above this error a horizon only gives the order of magnitude: shown with a warning.
 MAX_WAPE = 0.5
 
@@ -143,7 +267,12 @@ def load_bulletin_months(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
     return pl.DataFrame(records)
 
 
-def build_panels(history: pl.DataFrame, bulletins: pl.DataFrame | None, last: date) -> list[Panel]:
+def build_panels(
+    history: pl.DataFrame,
+    bulletins: pl.DataFrame | None,
+    last: date,
+    climate: EntityClimate | None = None,
+) -> list[Panel]:
     """One panel per entity, from 2016-01 to ``last`` (history, then bulletins)."""
     months = month_range(FIRST_MONTH, last)
     yearly = history.group_by("entity", pl.col("month_start").dt.year().alias("year")).agg(
@@ -165,7 +294,10 @@ def build_panels(history: pl.DataFrame, bulletins: pl.DataFrame | None, last: da
                 municipality_code=entity,
                 months=tuple(months),
                 target=tuple(float(v) for v in target if v is not None),
-                climate={v: (None,) * len(months) for v in CLIMATE_VARIABLES},
+                climate={
+                    v: tuple((climate or {}).get(entity, {}).get(v, {}).get(m) for m in months)
+                    for v in CLIMATE_VARIABLES
+                },
                 population=tuple(
                     population.get((entity, min(m.year, last_year))) or None for m in months
                 ),
@@ -199,15 +331,30 @@ def _baseline_rows(
 
 
 def backtest(
-    panels: Sequence[Panel], first: date, last: date, horizons: Sequence[int] = HORIZONS
+    panels: Sequence[Panel],
+    first: date,
+    last: date,
+    horizons: Sequence[int] = HORIZONS,
+    *,
+    with_climate: bool = False,
+    factories: Mapping[str, Factory] = MODELS,
+    baselines: bool = True,
 ) -> pl.DataFrame:
-    """Direct forecasts for targets in [first, last]; models retrained at each origin."""
+    """Direct forecasts for targets in [first, last]; models retrained at each origin.
+
+    Adds the ensemble (mean of Poisson and LightGBM) of each feature set.
+    """
     import numpy as np  # type: ignore[import-untyped,import-not-found,unused-ignore]
 
-    features = list(COUNT_FEATURES)
+    variants = [
+        (name, factory, suffix)
+        for name, factory in factories.items()
+        for suffix in ("", *((CLIMATE_SUFFIX,) if with_climate else ()))
+    ]
     frames: list[pl.DataFrame] = []
     for horizon in horizons:
-        frames.append(pl.DataFrame(_baseline_rows(panels, horizon, first, last)))
+        if baselines:
+            frames.append(pl.DataFrame(_baseline_rows(panels, horizon, first, last)))
         rows = build_rows(panels, horizon, 0)
         test = rows.filter(
             pl.col("month_start").is_between(first, last) & (pl.col("published") >= MIN_ORIGINS)
@@ -215,7 +362,8 @@ def backtest(
         for origin in sorted(test["origin_month"].unique().to_list()):
             train = rows.filter(pl.col("month_start") <= origin)
             batch = test.filter(pl.col("origin_month") == origin)
-            for name, factory in MODELS.items():
+            for name, factory, suffix in variants:
+                features = features_of(name + suffix)
                 model = factory(features)
                 model.fit(
                     train.select(features).to_numpy().astype(float), train["actual"].to_numpy()
@@ -226,11 +374,11 @@ def backtest(
                         pl.col("municipality_code").alias("entity"), "month_start", "actual"
                     ).with_columns(
                         pl.lit(horizon, dtype=pl.Int64).alias("horizon"),
-                        pl.lit(name).alias("model"),
+                        pl.lit(name + suffix).alias("model"),
                         pl.Series("predicted", np.clip(predicted, 0, None)),
                     )
                 )
-    return pl.concat(
+    result = pl.concat(
         [
             f.select(
                 "entity",
@@ -243,16 +391,56 @@ def backtest(
             for f in frames
         ]
     )
+    return add_ensembles(result)
 
 
-def scores(results: pl.DataFrame) -> pl.DataFrame:
-    """MAE, RMSE, WAPE, bias and MASE (MAE over persistence's MAE on the same rows)."""
+def add_ensembles(results: pl.DataFrame) -> pl.DataFrame:
+    """Mean of Poisson and LightGBM for each feature set, as model "ensamble[_clima]"."""
+    extra = []
+    for suffix in ("", CLIMATE_SUFFIX):
+        parts = results.filter(pl.col("model").is_in([f"poisson{suffix}", f"lightgbm{suffix}"]))
+        if parts["model"].n_unique() < 2:
+            continue
+        extra.append(
+            parts.group_by("entity", "month_start", "horizon")
+            .agg(pl.col("actual").first(), pl.col("predicted").mean())
+            .with_columns(pl.lit(f"{ENSEMBLE}{suffix}").alias("model"))
+            .select(results.columns)
+        )
+    return pl.concat([results, *extra])
+
+
+def peak_thresholds(panels: Sequence[Panel], before: date) -> dict[str, float]:
+    """90th percentile of each entity's months before ``before`` (no test data used)."""
+    out = {}
+    for panel in panels:
+        past = sorted(v for m, v in zip(panel.months, panel.target, strict=True) if m < before)
+        if past:
+            out[panel.municipality_code] = past[int(0.9 * (len(past) - 1))]
+    return out
+
+
+def scores(results: pl.DataFrame, peaks: Mapping[str, float] | None = None) -> pl.DataFrame:
+    """MAE, RMSE, WAPE, bias, MASE (MAE over persistence's MAE on the same rows) and, with
+    ``peaks``, the WAPE in epidemic months (actual above the entity's past 90th percentile)."""
     error = pl.col("predicted") - pl.col("actual")
+    if peaks is not None:
+        results = results.with_columns(
+            (
+                pl.col("actual")
+                > pl.col("entity").replace_strict(peaks, default=None, return_dtype=pl.Float64)
+            ).alias("peak")
+        )
+    else:
+        results = results.with_columns(pl.lit(False).alias("peak"))
+    peak_error = (error.abs() * pl.col("peak")).sum() / (pl.col("actual") * pl.col("peak")).sum()
     table = results.group_by("horizon", "model").agg(
         error.abs().mean().alias("mae"),
         (error**2).mean().sqrt().alias("rmse"),
         (error.abs().sum() / pl.col("actual").sum()).alias("wape"),
         (error.sum() / pl.col("actual").sum()).alias("bias"),
+        peak_error.alias("wape_peak"),
+        pl.col("peak").sum().alias("peak_forecasts"),
         pl.len().alias("forecasts"),
     )
     persistence = table.filter(pl.col("model") == "persistencia").select(
@@ -268,7 +456,7 @@ def scores(results: pl.DataFrame) -> pl.DataFrame:
 
 def choose(score_a: pl.DataFrame, score_b: pl.DataFrame) -> dict[int, dict[str, Any]]:
     """Per horizon: best model in A, and whether it beats the best baseline in A and B."""
-    models = set(MODELS)
+    models = LEARNED
     result: dict[int, dict[str, Any]] = {}
     for horizon in sorted(score_a["horizon"].unique().to_list()):
         a = score_a.filter(pl.col("horizon") == horizon)
@@ -280,6 +468,9 @@ def choose(score_a: pl.DataFrame, score_b: pl.DataFrame) -> dict[int, dict[str, 
         entry: dict[str, Any] = {
             "model": model,
             "wape_a": wape_a,
+            "wape_peak_a": float(learned["wape_peak"][0])
+            if "wape_peak" in learned.columns and learned["wape_peak"][0] is not None
+            else None,
             "baseline": str(base_a["model"][0]),
             "baseline_wape_a": best_base_a,
             "wape_b": None,
@@ -344,19 +535,30 @@ def coverage(
 
 
 def forecast(
-    panels: Sequence[Panel], horizons: Sequence[int], chosen: Mapping[int, Mapping[str, Any]]
+    panels: Sequence[Panel],
+    horizons: Sequence[int],
+    chosen: Mapping[int, Mapping[str, Any]],
+    factories: Mapping[str, Factory] = MODELS,
 ) -> pl.DataFrame:
     """Forecast from the last month of the panels: target = origin + h."""
     import numpy as np  # type: ignore[import-untyped,import-not-found,unused-ignore]
 
-    features = list(COUNT_FEATURES)
     origin_index = len(panels[0].months) - 1
     origin = panels[0].months[origin_index]
     records = []
     for horizon in horizons:
         rows = build_rows(panels, horizon, 0)
-        model = MODELS[chosen[horizon]["model"]](features)
-        model.fit(rows.select(features).to_numpy().astype(float), rows["actual"].to_numpy())
+        name = chosen[horizon]["model"]
+        if name == CHRONOS:
+            continue  # forecast by chronos_forecast
+        features = features_of(name)
+        base = name.removesuffix(CLIMATE_SUFFIX)
+        members = list(factories) if base == ENSEMBLE else [base]
+        models = []
+        for member in members:
+            model = factories[member](features)
+            model.fit(rows.select(features).to_numpy().astype(float), rows["actual"].to_numpy())
+            models.append(model)
         # Features at the origin for a target h months ahead: extend each panel with
         # placeholder months that are never read (feature_row reads up to the origin).
         from dengue_pipeline.models_monthly import feature_row
@@ -373,7 +575,8 @@ def forecast(
             )
             row = feature_row(extended, origin_index + horizon, origin_index)
             x.append([row[f] if row[f] is not None else math.nan for f in features])
-        predicted = np.clip(model.predict(np.array(x, dtype=float)), 0, None)
+        matrix = np.array(x, dtype=float)
+        predicted = np.clip(np.mean([m.predict(matrix) for m in models], axis=0), 0, None)
         for panel, value in zip(panels, predicted, strict=True):
             records.append(
                 {
@@ -386,6 +589,97 @@ def forecast(
                 }
             )
     return pl.DataFrame(records)
+
+
+def chronos_pipeline() -> Any | None:
+    """Chronos-2 from the local HuggingFace cache, or None when it is not available."""
+    try:
+        from chronos import Chronos2Pipeline  # type: ignore[import-untyped,import-not-found,unused-ignore]
+
+        return Chronos2Pipeline.from_pretrained("amazon/chronos-2", device_map="cpu")
+    except (ImportError, OSError) as error:
+        print(f"Chronos-2 no disponible: {error}", file=sys.stderr)
+        return None
+
+
+def chronos_predict(
+    pipe: Any, panels: Sequence[Panel], origin: int, length: int
+) -> dict[str, list[float]]:
+    """Median forecast of the next ``length`` months, seeing only months up to ``origin``."""
+    import pandas as pd  # type: ignore[import-untyped,import-not-found,unused-ignore]
+
+    rows = [
+        {"item_id": p.municipality_code, "timestamp": pd.Timestamp(m), "target": v}
+        for p in panels
+        for m, v in zip(p.months[: origin + 1], p.target[: origin + 1], strict=True)
+    ]
+    out = pipe.predict_df(pd.DataFrame(rows), prediction_length=length, quantile_levels=[0.5])
+    result: dict[str, list[float]] = {}
+    for item, group in out.groupby("item_id"):
+        result[str(item)] = [
+            max(float(v), 0.0) for v in group.sort_values("timestamp")["predictions"]
+        ]
+    return result
+
+
+def chronos_backtest(
+    pipe: Any, panels: Sequence[Panel], first: date, last: date, horizons: Sequence[int] = HORIZONS
+) -> pl.DataFrame:
+    """Chronos-2 with the same protocol: one forecast per origin, read at each horizon."""
+    months = panels[0].months
+    targets = [t for t, m in enumerate(months) if first <= m <= last]
+    origins = sorted({t - h for t in targets for h in horizons if t - h >= MIN_ORIGINS - 1})
+    records = []
+    for origin in origins:
+        predicted = chronos_predict(pipe, panels, origin, max(horizons))
+        for panel in panels:
+            for h in horizons:
+                t = origin + h
+                if t in targets:
+                    records.append(
+                        {
+                            "entity": panel.municipality_code,
+                            "month_start": months[t],
+                            "horizon": h,
+                            "model": CHRONOS,
+                            "actual": panel.target[t],
+                            "predicted": predicted[panel.municipality_code][h - 1],
+                        }
+                    )
+    return pl.DataFrame(records).with_columns(pl.col("horizon").cast(pl.Int64))
+
+
+def tune(panels: Sequence[Panel]) -> tuple[dict[str, Factory], dict[str, Any]]:
+    """Pick Poisson's alpha and LightGBM's size on 2022-2023, before evaluation A."""
+    trials: list[dict[str, Any]] = []
+    for alpha in POISSON_ALPHAS:
+        trials.append(
+            {"model": "poisson", "params": {"alpha": alpha}, "factory": poisson_factory(alpha)}
+        )
+    for leaves, trees in LIGHTGBM_GRID:
+        trials.append(
+            {
+                "model": "lightgbm",
+                "params": {"num_leaves": leaves, "n_estimators": trees},
+                "factory": lightgbm_factory(leaves, trees),
+            }
+        )
+    for trial in trials:
+        result = backtest(
+            panels, *TUNING, TUNING_HORIZONS, factories={"m": trial["factory"]}, baselines=False
+        )
+        wapes = scores(result).filter(pl.col("model") == "m")["wape"].to_list()
+        trial["wape"] = sum(wapes) / len(wapes)
+    best: dict[str, Factory] = {}
+    record: dict[str, Any] = {}
+    for model in ("poisson", "lightgbm"):
+        mine = sorted((t for t in trials if t["model"] == model), key=lambda t: t["wape"])
+        best[model] = mine[0]["factory"]
+        record[model] = {
+            "chosen": mine[0]["params"],
+            "trials": [{**t["params"], "wape": round(t["wape"], 4)} for t in mine],
+        }
+    return best, record
 
 
 def municipal_shares(history: pl.DataFrame, first: int, last: int) -> pl.DataFrame:
@@ -427,22 +721,59 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
         districts = load_districts(paths)
         history = load_history(con, set(districts))
         bulletins = load_bulletin_months(con)
+        climate = load_entity_climate(con, paths, set(districts))
     finally:
         con.close()
     last_bulletin = bulletins["month_start"].max()
     assert isinstance(last_bulletin, date)
 
-    panels_a = build_panels(history, None, LAST_MICRODATA)
-    panels_b = build_panels(history, bulletins, last_bulletin)
-    result_a = backtest(panels_a, *TEST_A)
-    result_b = backtest(panels_b, date(2026, 1, 1), last_bulletin)
-    score_a, score_b = scores(result_a), scores(result_b)
+    # Climate variants only when 2026 climate is loaded: B and the forecast need it.
+    has_2026 = (paths.climate / "openmeteo_diario_2026.parquet").is_file()
+    panels_a = build_panels(history, None, LAST_MICRODATA, climate)
+    panels_b = build_panels(history, bulletins, last_bulletin, climate)
+    factories, tuning = tune(panels_a)
+    first_b = date(2026, 1, 1)
+    result_a = backtest(panels_a, *TEST_A, with_climate=has_2026, factories=factories)
+    result_b = backtest(
+        panels_b, first_b, last_bulletin, with_climate=has_2026, factories=factories
+    )
+    pipe = chronos_pipeline()
+    if pipe is not None:
+        result_a = pl.concat([result_a, chronos_backtest(pipe, panels_a, *TEST_A)])
+        result_b = pl.concat([result_b, chronos_backtest(pipe, panels_b, first_b, last_bulletin)])
+    score_a = scores(result_a, peak_thresholds(panels_a, TEST_A[0]))
+    score_b = scores(result_b, peak_thresholds(panels_b, first_b))
     chosen = choose(score_a, score_b)
     # Ranges from both evaluations: A alone covered only 57-76% of 2026's real values.
     bands = ratios(pl.concat([result_a, result_b]), chosen)
     cover_a = coverage(result_a, chosen, bands)
     cover_b = coverage(result_b, chosen, bands)
-    future = forecast(panels_b, HORIZONS, chosen).with_columns(
+    future = forecast(panels_b, HORIZONS, chosen, factories)
+    if pipe is not None and any(e["model"] == CHRONOS for e in chosen.values()):
+        origin = len(panels_b[0].months) - 1
+        predicted = chronos_predict(pipe, panels_b, origin, max(HORIZONS))
+        future = pl.concat(
+            [
+                future,
+                pl.DataFrame(
+                    [
+                        {
+                            "entity": p.municipality_code,
+                            "origin_month": p.months[origin],
+                            "month_start": add_months(p.months[origin], h),
+                            "horizon": h,
+                            "model": CHRONOS,
+                            "predicted": predicted[p.municipality_code][h - 1],
+                        }
+                        for p in panels_b
+                        for h in HORIZONS
+                        if chosen[h]["model"] == CHRONOS
+                    ]
+                ),
+            ],
+            how="vertical_relaxed",
+        )
+    future = future.with_columns(
         pl.col("horizon")
         .map_elements(lambda h: bands[h][0], return_dtype=pl.Float64)
         .alias("low_ratio"),
@@ -459,6 +790,29 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
         score_b.with_columns(pl.lit("B: 2026 con boletines").alias("evaluation"))
     ).write_parquet(directory / "entity_scores.parquet")
     future.write_parquet(directory / "entity_forecast.parquet")
+    # Error of each horizon's chosen model by entity, in both evaluations.
+    by_entity = []
+    for label, result in (("A", result_a), ("B", result_b)):
+        for h, entry in chosen.items():
+            rows = result.filter((pl.col("horizon") == h) & (pl.col("model") == entry["model"]))
+            by_entity.append(
+                rows.group_by("entity")
+                .agg(
+                    (
+                        (pl.col("predicted") - pl.col("actual")).abs().sum()
+                        / pl.col("actual").sum()
+                    ).alias("wape"),
+                    pl.col("actual").sum().alias("cases"),
+                )
+                .with_columns(
+                    pl.lit(label).alias("evaluation"),
+                    pl.lit(h, dtype=pl.Int64).alias("horizon"),
+                    pl.lit(entry["model"]).alias("model"),
+                )
+            )
+    pl.concat(by_entity).sort("evaluation", "horizon", "entity").write_parquet(
+        directory / "entity_scores_by_entity.parquet"
+    )
     municipal_shares(history, *SHARE_YEARS).write_parquet(directory / "municipal_shares.parquet")
     bulletins.write_parquet(directory / "entity_bulletin_months.parquet")
     summary = {
@@ -475,6 +829,9 @@ def run(paths: Paths, directory: Path) -> dict[str, Any]:
         },
         "shares": evaluate_shares(history),
         "entities": len(panels_b),
+        "tuning": tuning,
+        "chronos": pipe is not None,
+        "climate_2026": has_2026,
     }
     (directory / "entity_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2, default=str) + "\n",
