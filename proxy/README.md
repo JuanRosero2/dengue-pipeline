@@ -16,9 +16,17 @@ deben escribir datos personales en la frase.
 
 ## Publicar en Vercel
 
-1. Crear un proyecto en Vercel con `proxy/` como carpeta raíz.
-2. En el proyecto, añadir la variable de entorno `GEMINI_API_KEY`.
-3. Poner la dirección publicada (`https://…vercel.app/api/plan`) en `PROXY_URL`.
+Desde la carpeta `proxy/`:
+
+```bash
+npx vercel login
+npx vercel deploy --prod                          # crea el proyecto
+npx vercel env add GEMINI_API_KEY production      # pide la clave
+npx vercel deploy --prod                          # vuelve a publicar con la clave
+```
+
+Después, poner la dirección publicada (`https://…vercel.app/api/plan`) en `PROXY_URL`.
+`.vercelignore` impide que `.env` se suba.
 
 `GEMINI_MODEL` es opcional (por defecto `gemini-4-hydrogen`).
 

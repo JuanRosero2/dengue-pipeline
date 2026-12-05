@@ -31,8 +31,10 @@ export function prompt(keys, request){
 }
 
 function body(request){
-  const raw = request.body;
-  try { return typeof raw === "string" ? JSON.parse(raw) : raw || {}; }
+  try {
+    const raw = request.body;
+    return typeof raw === "string" ? JSON.parse(raw) : raw || {};
+  }
   catch { return {}; }
 }
 
