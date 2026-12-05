@@ -86,6 +86,10 @@ con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su form
 dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
 ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
 
+Con `PROXY_URL` en `charts.js`, la elección la hace primero Gemini a través del servidor de
+[`proxy/`](../proxy/README.md), que guarda la clave; sirve también en el celular. A Google le
+llegan los nombres de los datos marcados y la frase escrita, no cifras.
+
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
 
 ## Periodo, pronóstico y reportes
@@ -112,7 +116,7 @@ de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo 
 lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
 reporte es un informe técnico formal: membrete con el logo, código de documento (por
 ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
-firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+firmas y pie con número de página. Se abre en una pestaña con "Descargar PDF" (descarga directa; sus páginas son imágenes), "Imprimir" y "Volver"
 (si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
 descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
 el mismo membrete.
