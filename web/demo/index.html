@@ -44,13 +44,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items
 .pin{background:none;border:none}.pin svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 .pin path{fill:#1F6FE0;stroke:#fff;stroke-width:1.4}.pin path.x{fill:#fff;stroke:none}.pin.on path{fill:#0B3D91}
 .pin-cluster{background:#1F6FE0;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
-.leaflet-container{font:inherit}.pending{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:11px;font-weight:600}
-#map{touch-action:pan-x pan-y!important} #mapguide{top:8px;bottom:auto}
+.leaflet-container{font:inherit}
+.kmtag{font-weight:700;padding:1px 6px}
+.nearhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .nearhead .btn.primary{width:auto;padding:6px 14px}
+.nearhead select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)}.pending{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:11px;font-weight:600}
+#map{touch-action:pan-x pan-y!important}
 #maphint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;max-width:80%;text-align:center;
   background:rgba(16,42,67,.82);color:#fff;font-weight:600;border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s}
 #maphint.on{opacity:1}
 /* always-visible, device-specific help in a corner of the map */
-#mapguide{position:absolute;left:8px;bottom:8px;z-index:11;max-width:calc(100% - 16px);background:rgba(255,255,255,.92);
+#mapguide{position:absolute;left:8px;top:8px;z-index:11;max-width:calc(100% - 16px);background:rgba(255,255,255,.92);
   border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted);pointer-events:none}
 .area{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 .area:hover{stroke:var(--ink);stroke-width:2}
@@ -313,12 +316,15 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="geo.js"></script>
+<script src="outline.js"></script>
 <script src="data.js"></script>
 <script src="catchment.js"></script>
 <script src="forecast.js"></script>
 <script src="logo.js"></script>
 <script src="period.js"></script>
+<script src="nearby.js"></script>
 <script src="news.js"></script>
+<script src="bulletin.js"></script>
 <script src="report.js"></script>
 <script src="charts.js"></script>
 <script>
@@ -402,12 +408,24 @@ const state = {d:null, m:null, h:null};
 const past = [];
 const LL = ([lon, lat]) => [lat, lon];
 const ringsLL = rings => rings.map(r => r.map(LL));
-const map = L.map("map", {zoomControl:false, scrollWheelZoom:false, minZoom:4, maxZoom:19, zoomSnap:0.5, worldCopyJump:false});
+/* the map stays on Colombia (San Andrés included) */
+const COUNTRY = [[-4.5, -82.2], [13.8, -66.6]];   /* [lat, lon] */
+const map = L.map("map", {zoomControl:false, scrollWheelZoom:false, minZoom:5, maxZoom:19, zoomSnap:0.5, worldCopyJump:false,
+  maxBounds:L.latLngBounds(COUNTRY).pad(0.15), maxBoundsViscosity:1});
 /* OpenStreetMap's standard tiles: free with attribution, for light use like this prototype */
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom:19,
   attribution:'© <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a> · Límites: DANE MGN 2025',
 }).addTo(map);
+/* everything outside the official border is covered, so only Colombia shows */
+if (window.OUTLINE){
+  const pane = map.createPane("mask");
+  pane.style.zIndex = 350;               /* above the tiles, below areas and pins */
+  pane.style.pointerEvents = "none";
+  const world = [[-85, -180], [85, -180], [85, 180], [-85, 180]];
+  L.polygon([world, ...OUTLINE.map(r => r.map(LL))], {pane:"mask", renderer:L.svg({pane:"mask", padding:1}),
+    interactive:false, fillColor:"#EEF2F5", fillOpacity:1, color:"#0A3F78", weight:1.5}).addTo(map);
+}
 const areaLayer = L.layerGroup().addTo(map);
 /* nearby sites merge into numbered circles; a click zooms in, and sites that share one
    point (same building) spread out so the person can choose */
@@ -576,6 +594,71 @@ function drawReach(h){
   }
   return towns;
 }
+/* other clinics for a hospital with no room: a straight line and its distance to each one */
+/* hidden until its distances are fixed (see web/README.md) */
+const SHOW_NEARBY = false;
+let nearShown = null, nearRadius = Nearby.RADIUS;
+const nearOf = h => Nearby.find(h, DATA.hospitals, nearRadius);
+function nearPoint(h, label, selected){
+  const mk = h.exact ? L.marker(LL(h.p), {icon:pinIcon(selected), zIndexOffset:selected ? 1000 : 0}) :
+    L.circleMarker(LL(h.p), {radius:9, color:selected ? "#0B3D91" : "#1F6FE0", weight:2, dashArray:"3 3", fillOpacity:0.15});
+  mk.bindTooltip(label, {direction:"top"});
+  if (!selected) mk.on("click", () => pickHospital(h, true));
+  areaLayer.addLayer(mk);
+}
+function drawNearby(h, keep){
+  const r = nearOf(h);
+  for (const x of r.near){
+    const line = L.polyline([LL(h.p), LL(x.site.p)], {color:"#0B3D91", weight:2.5, dashArray:x.approx ? "6 6" : null});
+    line.bindTooltip(Nearby.text(x), {permanent:true, direction:"center", className:"kmtag"});
+    areaLayer.addLayer(line);
+    nearPoint(x.site, `${esc(x.site.n)}: ${Nearby.text(x)}`, false);
+  }
+  nearPoint(h, `${esc(h.n)} (elegido)`, true);
+  const points = [h.p, ...r.near.map(x => x.site.p)];
+  map.stop();   /* a running zoom animation would leave the pins out of place */
+  map.invalidateSize();
+  lastBounds = L.latLngBounds(points.map(LL));
+  if (!keep) map.fitBounds(lastBounds, {padding:[60, 60], maxZoom:15, animate:false});
+  $("legend").innerHTML = `<p><b>Clínicas cercanas a ${esc(h.n)}.</b> Las líneas son distancias en línea recta, no la ruta por carretera.</p>` +
+    "<span>Pin grande: el hospital elegido</span><span>Círculo punteado y ≈: ubicación aproximada (cabecera del municipio)</span>";
+}
+function nearbyCard(h){
+  const r = nearOf(h), box = document.createElement("div");
+  box.className = "card";
+  box.innerHTML = `<div class="nearhead"><h3>¿Sin cupo? Clínicas cercanas</h3>
+    <label class="small">Radio <select>${Nearby.RADII.map(v => `<option value="${v}"${v === nearRadius ? " selected" : ""}>${v} km</option>`).join("")}</select></label>
+    <button type="button" class="btn primary">Ver distancias en el mapa</button></div>`;
+  const note = text => box.insertAdjacentHTML("beforeend", `<p class="small muted">${text}</p>`);
+  const row = (site, value) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "row";
+    b.innerHTML = `<span>${esc(site.n)} · ${esc(site.at.n)} · ${site.beds} camas</span><strong>${value}</strong>`;
+    b.onclick = () => pickHospital(site);
+    box.appendChild(b);
+  };
+  if (r.fallback)
+    note(`<b>Ninguna a ${r.radius} km o menos.</b> Se muestra solo la más cercana.`);
+  else if (r.near.length)
+    note(`${r.total} a ${r.radius} km o menos${r.total > Nearby.MAX ? `; se muestran las ${Nearby.MAX} más cercanas` : ""}.`);
+  for (const x of r.near) row(x.site, Nearby.text(x));
+  if (r.sameTown.length){
+    note(`En el mismo municipio (${esc(h.at.n)}), sin ubicación exacta para medir la distancia:`);
+    for (const site of r.sameTown) row(site, "sin medir");
+  }
+  note("Distancia en línea recta: por carretera es mayor. No sabemos si tienen cupo, urgencias o convenio con la EPS: llame antes de remitir. Solo se sugieren sedes con camas que han hospitalizado pacientes de dengue o notificado casos.");
+  box.querySelector("select").onchange = e => {
+    nearRadius = Number(e.target.value);
+    drawSide();
+    if (nearShown === h.id) drawMap(false, false);
+  };
+  box.querySelector(".btn").onclick = () => {
+    nearShown = h.id;
+    drawMap(false, false);
+    $("mapcard").scrollIntoView({behavior:"smooth", block:"start"});
+  };
+  return box;
+}
 /* the town's department, plus the hospital's department when it is a different one */
 const around = (d, host) => host.dept === d ? d.m : d.m.concat(host.dept.m);
 /* keep = the period changed: redraw values, keep the person's view */
@@ -585,6 +668,11 @@ function drawMap(keep = false, focus = false){
   map.closePopup();
   reachShown = false;
   const {d, m, h} = state;
+  if (h && nearShown === h.id){
+    drawNearby(h, keep);
+    return;
+  }
+  nearShown = null;
   if (!d){
     drawAreas(DEPTS, pickDept);
     addPins(DATA.hospitals, null);
@@ -688,13 +776,14 @@ function reachButton(h){
   if (!REACH.areas[h.id]) return null;
   const b = document.createElement("button");
   b.className = "btn"; b.textContent = "Ver área de alcance en el mapa";
-  b.onclick = () => { drawMap(false, false); $("mapcard").scrollIntoView({behavior:"smooth", block:"start"}); };
+  b.onclick = () => { nearShown = null; drawMap(false, false); $("mapcard").scrollIntoView({behavior:"smooth", block:"start"}); };
   return b;
 }
 function hospitalPanel(h){
   const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
   const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
   Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
+  if (SHOW_NEARBY) Panel.wide(nearbyCard(h));
   if (h.quiet){
     /* added from the catchment data: no notified cases, so no detail and no report */
     Panel.tile(`<div class="card"><p class="small muted">${h.unused ? `Esta sede no registró pacientes hospitalizados por dengue en ${REACH.period}: no recibe casos esperados en el reparto.` : `Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.`}</p></div>`);
@@ -761,6 +850,26 @@ function addNews(){
       "Lluvias, sequía, calor o fenómeno del Niño en el país. Pueden favorecer al mosquito."));
   }
 }
+/* what the INS reports for the current year, shown apart from the forecast */
+function situationCard(town, place){
+  const s = Report.situation(town);
+  if (!s) return null;
+  const box = document.createElement("div"), b = s.b;
+  box.className = "card";
+  const scope = s.level === "department" && state.m ? ` Es el total del departamento, no de ${state.m.n}.` : "";
+  box.innerHTML = `<h3>${b.year} hasta el ${Report.day(b.cutoff)}: ${esc(place)}</h3><div class="tiles">` +
+    `<div class="tile"><b>${s.cases.toLocaleString("es-CO")}</b><span class="small muted">casos acumulados</span></div>` +
+    `<div class="tile"><b>${Report.signed(s.change)}</b><span class="small muted">desde la semana ${b.previousWeek}</span></div></div>` +
+    `<p class="small muted">Boletín del INS, semana ${b.week}. Dato preliminar.${esc(scope)}</p>`;
+  return box;
+}
+function addSituation(){
+  const {d, m, h} = state, town = h ? h.at : m;
+  const code = town ? town.c : d ? d.m[0].c.slice(0, 2) : null;
+  const district = town && window.BULLETIN?.districts[town.c];
+  const card = situationCard(code, district ? town.n : d ? d.n : "Colombia");
+  Panel.tile(card);
+}
 /* ---------- Panel: the only way to add a block to the details under the map ----------
    Panel.title(x)  the heading card of the place (first block, full width)
    Panel.tile(x)   an equal-height tile of the grid: most blocks
@@ -811,6 +920,7 @@ function drawSide(){
     Panel.title(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
     Panel.tile(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
   }
+  addSituation();
   addNews();
   Panel.finish();
 }

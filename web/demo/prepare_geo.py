@@ -80,6 +80,71 @@ def inner_point(ring):
     return ((left + right) / 2, y)
 
 
+def ring_contains(ring, point):
+    """Ray casting: whether the point is inside the ring."""
+    x, y = point
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=True):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def national_outline(polygons, min_area=1e-4):
+    """Outer border of the country: the edges that belong to a single department.
+
+    ``polygons`` are the departments' outer rings. Gaps between departments and
+    islets under ``min_area`` square degrees (about 1 km²) are dropped.
+    """
+    edges = {}
+    for ring in polygons:
+        for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+            if a != b:
+                key = frozenset((a, b))
+                edges[key] = edges.get(key, 0) + 1
+    links = {}
+    for key, uses in edges.items():
+        if uses == 1:
+            a, b = tuple(key)
+            links.setdefault(a, []).append(b)
+            links.setdefault(b, []).append(a)
+    rings = []
+    while links:
+        start = next(iter(links))
+        ring, here = [start], start
+        while links.get(here):
+            following = links[here].pop()
+            links[following].remove(here)
+            for point in (here, following):
+                if not links.get(point):
+                    links.pop(point, None)
+            here = following
+            if here == start:
+                break
+            ring.append(here)
+        if len(ring) > 3 and area(ring) >= min_area:
+            rings.append(ring)
+    kept = []
+    for ring in sorted(rings, key=area, reverse=True):
+        if not any(ring_contains(outer, inner_point(ring)) for outer in kept):
+            kept.append(ring)
+    return kept
+
+
+def write_outline():
+    path = GEOGRAPHY / "mgn2025_departamentos.geojson"
+    polygons = [
+        ring
+        for feature in json.loads(path.read_text(encoding="utf-8"))["features"]
+        for ring in outer_rings(feature["geometry"])
+    ]
+    rings = rounded(national_outline(polygons), 4)
+    payload = json.dumps(rings, separators=(",", ":"))
+    target = Path(__file__).with_name("outline.js")
+    target.write_text(f"window.OUTLINE={payload};\n", encoding="utf-8")
+    print(f"outline: {len(rings)} rings, {sum(len(r) for r in rings)} points")
+
+
 def features(filename, code_field, tolerance):
     path = GEOGRAPHY / filename
     for feature in json.loads(path.read_text(encoding="utf-8"))["features"]:
@@ -123,6 +188,7 @@ def main():
     target.write_text(f"window.GEO={payload};\n", encoding="utf-8")
     count = sum(len(d["m"]) for d in result)
     print(f"{len(result)} departments, {count} municipalities")
+    write_outline()
 
 
 if __name__ == "__main__":

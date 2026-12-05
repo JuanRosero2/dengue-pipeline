@@ -36,10 +36,22 @@ const Report = (() => {
   const day = iso => `${+iso.slice(8)} ${MONTH_NAMES[+iso.slice(5, 7) - 1].slice(0, 3)} ${iso.slice(0, 4)}`;
   const year = () => DATA.dataUntil.slice(0, 4);
 
+  /* current-year bulletin: district if the town is one, otherwise its whole department */
+  function situation(town){
+    const b = window.BULLETIN;
+    if (!b) return null;
+    if (!town) return {...b.country, level:"country", b};
+    if (b.districts[town]) return {...b.districts[town], level:"district", b};
+    const dept = b.departments[town.slice(0, 2)];
+    return dept ? {...dept, level:"department", b} : null;
+  }
+  const signed = v => v == null ? "sin dato" : (v > 0 ? "+" : "") + v.toLocaleString("es-CO");
+
   const SECTIONS = {
     load: ["Carga actual", h => [
       `Casos de dengue notificados en ${year()}: ${num(h.cases)}.`,
-      `Camas instaladas según REPS (2023): ${h.beds}. No indica camas libres.`]],
+      `Camas instaladas según REPS (2023): ${h.beds}. No indica camas libres.`,
+      ...(situation(h.town) ? [(s => `En ${s.b.year}, ${s.level === "district" ? "el distrito" : "su departamento"} lleva ${s.cases.toLocaleString("es-CO")} casos (boletín INS, semana ${s.b.week}; preliminar, no es del hospital).`)(situation(h.town))] : [])]],
     severity: ["Gravedad", h => [
       `Casos hospitalizados: ${pct(h.admitted)}.`,
       `Casos de dengue grave: ${pct(h.severe)}.`,
@@ -162,5 +174,5 @@ const Report = (() => {
     find("[data-close]").onclick = () => box.close();
     box.showModal();
   }
-  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, day, AGES, TREND};
+  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, situation, signed, day, AGES, TREND};
 })();
