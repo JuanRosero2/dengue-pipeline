@@ -50,3 +50,6 @@ hackaton/
 
 /anotaciones/*
 data/raw/clima/cache_2026/
+
+# Secrets
+.env

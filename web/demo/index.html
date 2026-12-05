@@ -306,7 +306,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
   <h2>Asistente de reportes</h2>
   <p class="small muted">Abre cada lista y marca lo que quieres incluir. Todo sale de las cifras ya calculadas.</p>
   <div class="options"><details class="menu" data-sections></details><details class="menu" data-data></details></div>
-  <div class="ask"><input data-request aria-label="Qué quiere ver en las gráficas" placeholder="¿Qué quiere ver? Ej.: torta por sexo y la tendencia en línea"><button class="btn primary" data-generate>Generar gráficas</button></div>
+  <div class="ask"><input data-request maxlength="200" aria-label="Qué quiere ver en las gráficas" placeholder="¿Qué quiere ver? Ej.: torta por sexo y la tendencia en línea"><button class="btn primary" data-generate>Generar gráficas</button></div>
   <p class="status small muted" aria-live="polite"></p>
   <div class="charts"></div>
   <pre></pre>
@@ -801,7 +801,7 @@ function hospitalPanel(h){
   button.className = "btn primary"; button.textContent = "Reporte del hospital";
   button.onclick = () => openReport();
   const assistant = document.createElement("button");
-  assistant.className = "btn"; assistant.textContent = "Asistente con gráficas (IA local)";
+  assistant.className = "btn"; assistant.textContent = Charts.online ? "Asistente con gráficas (IA)" : "Asistente con gráficas (IA local)";
   assistant.onclick = () => Report.open(h, townName);
   actions.append(button, assistant);
   const reach = reachButton(h);

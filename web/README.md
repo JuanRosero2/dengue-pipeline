@@ -86,6 +86,10 @@ con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su form
 dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
 ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
 
+Con `PROXY_URL` en `charts.js`, la elección la hace primero Gemini a través del servidor de
+[`proxy/`](../proxy/README.md), que guarda la clave; sirve también en el celular. A Google le
+llegan los nombres de los datos marcados y la frase escrita, no cifras.
+
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
 
 ## Periodo, pronóstico y reportes

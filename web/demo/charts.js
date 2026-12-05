@@ -1,9 +1,13 @@
 "use strict";
-/* Report charts. The person picks the data and says what to see; a model running on this
-   computer (Ollama) only chooses which charts to draw and their shape. Every figure is drawn
-   by this code from data.js, so the model cannot change or invent numbers. */
+/* Report charts. The person picks the data and says what to see; a model (Gemini through our
+   server in proxy/, or Ollama on this computer) only chooses which charts to draw and their
+   shape. Every figure is drawn by this code from data.js, so the model cannot change or invent
+   numbers. */
 const Charts = (() => {
   const AI = {url:"http://localhost:11434/api/generate", model:"gemma3:4b"};
+  /* address of the published server (proxy/README.md); empty: only Ollama is used.
+     The Gemini key stays in that server, never here. */
+  const PROXY_URL = "";
   const TYPES = {columnas:"columnas", linea:"línea", barras:"barras horizontales", dona:"dona (torta)"};
   const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const AGES = ["Menores de 5","5 a 14 años","15 a 44 años","45 a 64 años","65 o más"];
@@ -119,7 +123,18 @@ const Charts = (() => {
   }
 
   /* ---------- AI: from the selected data and the request to a list of charts ---------- */
+  /* Gemini first when its server is set; Ollama if that fails. Answers {charts, by}. */
   async function plan(keys, request){
+    if (PROXY_URL) try {
+      const reply = await fetch(PROXY_URL, {method:"POST", signal:AbortSignal.timeout(20000),
+        headers:{"Content-Type":"application/json"}, body:JSON.stringify({data:keys, request:request.slice(0, 200)})});
+      if (!reply.ok) throw new Error("respuesta " + reply.status);
+      const answer = await reply.json();
+      return {charts:tidy(answer.charts, keys), by:`Gemini (${answer.model})`};
+    } catch (error) { console.warn("Gemini:", error.message); }
+    return {charts:await local(keys, request), by:`la IA local (${AI.model})`};
+  }
+  async function local(keys, request){
     const list = keys.map(k => `- ${k}: ${DATASETS[k].name}. Formas posibles: ${DATASETS[k].types.map(t => `${t} (${TYPES[t]})`).join(", ")}.`).join("\n");
     const prompt = "Eres un asistente que elige las gráficas de un informe de dengue para un hospital.\n" +
       `Datos disponibles:\n${list}\n\nPedido de la persona: "${request || "las gráficas más claras para un director"}"\n\n` +
@@ -250,5 +265,5 @@ const Charts = (() => {
   }
   const pdf = async (text, figures) => wrapPdf(await pages(text, figures));
 
-  return {DATASETS, TYPES, model:AI.model, draw, plot, item, plan, defaults, pdf};
+  return {DATASETS, TYPES, model:AI.model, online:Boolean(PROXY_URL), draw, plot, item, plan, defaults, pdf};
 })();
