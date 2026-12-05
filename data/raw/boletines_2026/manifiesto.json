@@ -1,0 +1,119 @@
+{
+  "extracted_at": "2026-12-05T01:15:03+00:00",
+  "source": "INS - Boletín Epidemiológico Semanal, tabla de casos de dengue por entidad",
+  "url": "https://www.ins.gov.co/buscador-eventos/Paginas/Vista-Boletin-Epidemilogico.aspx",
+  "bulletins": [
+    {
+      "file": "2026_Boletin_epidemiologico_semana_12.pdf",
+      "week": 12,
+      "page": 26,
+      "reported_total": 27675,
+      "entity_sum": 27675,
+      "totals_match": true,
+      "sha256": "34957f38603d5c5da7244cd5e25c1eeb1133315bc0760aff81c372cef3ecb2d2",
+      "file_week": 12
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_16.pdf",
+      "week": 15,
+      "page": 27,
+      "reported_total": 35405,
+      "entity_sum": 35405,
+      "totals_match": true,
+      "sha256": "947c647f8515cbe5c1761876655e8152db8c954e44d108e32e243cd7802adaf7",
+      "file_week": 16
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_21.pdf",
+      "week": 21,
+      "page": 27,
+      "reported_total": 46002,
+      "entity_sum": 46002,
+      "totals_match": true,
+      "sha256": "09e885099e3495829effc6bee90050d790fb489c59026a4096904b567cbbc723",
+      "file_week": 21
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_25.pdf",
+      "week": 25,
+      "page": 31,
+      "reported_total": 54438,
+      "entity_sum": 54438,
+      "totals_match": true,
+      "sha256": "c9ffd3e9804995003b1a71a1755e2f72a9702ed2dd1d5343d250e98864855fa8",
+      "file_week": 25
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_29.pdf",
+      "week": 29,
+      "page": 27,
+      "reported_total": 64019,
+      "entity_sum": 64019,
+      "totals_match": true,
+      "sha256": "d501cf46171a85e85133de3151d2192f73a932a537b647dfb3743cd382e296a4",
+      "file_week": 29
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_34.pdf",
+      "week": 34,
+      "page": 27,
+      "reported_total": 74970,
+      "entity_sum": 74970,
+      "totals_match": true,
+      "sha256": "e2df18ebf029637366b25ac4c826ce4dfc8092af021a212c0724126db1865843",
+      "file_week": 34
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_38.pdf",
+      "week": 38,
+      "page": 30,
+      "reported_total": 83556,
+      "entity_sum": 83556,
+      "totals_match": true,
+      "sha256": "9905b5a4586ed0c346c7044259b3a42084dab06342e6270d840752e8b1ddf0a2",
+      "file_week": 38
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_4.pdf",
+      "week": 4,
+      "page": 23,
+      "reported_total": 9383,
+      "entity_sum": 9383,
+      "totals_match": true,
+      "sha256": "efd1c69c4508f11edcd3de1b1f2278eef600bd7ba0d4d45168e87decd2c79ac5",
+      "file_week": 4
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_43.pdf",
+      "week": 43,
+      "page": 31,
+      "reported_total": 97894,
+      "entity_sum": 97894,
+      "totals_match": true,
+      "sha256": "bf7649bd4fd2aa8074cb413eb110b645f14f0f573fa857ce3f15bde0ab73bf04",
+      "file_week": 43
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_47.pdf",
+      "week": 47,
+      "page": 22,
+      "reported_total": 114715,
+      "entity_sum": 114715,
+      "totals_match": true,
+      "sha256": "23c545a877780fb3f91320be66045e8de27bc3b8f191fd0e1d44b9898d7c332c",
+      "file_week": 47
+    },
+    {
+      "file": "2026_Boletin_epidemiologico_semana_8.pdf",
+      "week": 8,
+      "page": 28,
+      "reported_total": 18272,
+      "entity_sum": 18272,
+      "totals_match": true,
+      "sha256": "773429e839c521e3816bc3b9239cd2227744fc0e41815c8ddc8a68568901b7bc",
+      "file_week": 8
+    }
+  ],
+  "rows": 429,
+  "sha256": "c15d4a348d4c17021f7b06e3c37af04ea45f90dff7b17b13fc50640deb64c197"
+}
