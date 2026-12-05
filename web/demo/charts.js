@@ -1,0 +1,254 @@
+"use strict";
+/* Report charts. The person picks the data and says what to see; a model running on this
+   computer (Ollama) only chooses which charts to draw and their shape. Every figure is drawn
+   by this code from data.js, so the model cannot change or invent numbers. */
+const Charts = (() => {
+  const AI = {url:"http://localhost:11434/api/generate", model:"gemma3:4b"};
+  const TYPES = {columnas:"columnas", linea:"línea", barras:"barras horizontales", dona:"dona (torta)"};
+  const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const AGES = ["Menores de 5","5 a 14 años","15 a 44 años","45 a 64 años","65 o más"];
+  const GREEN = "#045351", BLUE = "#1F7FAE", DARK = "#0A3F78", SOFT = "#AEDFC2", INK = "#102A43", MUTED = "#52677A";
+  const RAMP = ["#9FD0C2","#57B6A9","#1F7FAE","#0B5CAD","#0A3F78"];
+
+  const year = () => DATA.dataUntil.slice(0, 4);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const count = v => v < 0 ? "menos de 5" : Math.round(v).toLocaleString("es-CO");
+  const percent = v => `${Math.round(v * 100)} %`;
+  const item = (label, v, text, more) => ({label, v:Math.max(v, 0), text, ...more});
+  const monthly = h => h.monthly.map((v, i) => item(MONTHS[i], v, count(v)));
+
+  /* data a person can pick. types[0] is the default shape; rows() is empty when there is
+     not enough information. "dona" is only offered for parts of a whole. */
+  const DATASETS = {
+    months: {name:"Casos por mes", types:["columnas","linea"], title:() => `Casos por mes, ${year()}`, rows:monthly},
+    forecast: {name:"Pronóstico de los próximos meses", types:["columnas","linea"],
+      title:() => `Casos por mes, ${year()}, y pronóstico (* con rango del 80 %)`,
+      /* the same forecast the map shows (period.js), first three forecast months */
+      rows:h => monthly(h).concat(Period.F.forecastMonths.slice(0, 3).map(ym => {
+        const v = Period.hospital(h, ym), [low, high] = Period.range(v, ym) || [v, v];
+        return item(Period.short(ym) + "*", v, count(v), {low, high, estimate:true});
+      }))},
+    sex: {name:"Sexo", types:["dona","barras","columnas"], title:() => `Casos por sexo, ${year()}`,
+      rows:h => h.female == null ? [] : [item("Mujeres", h.female, percent(h.female)), item("Hombres", 1 - h.female, percent(1 - h.female))]},
+    ages: {name:"Edad", types:["barras","columnas","dona"], title:() => `Casos por edad, ${year()}`,
+      rows:h => h.ages ? h.ages.map((v, i) => item(AGES[i], v, count(v), {hidden:v < 0})) : []},
+    severity: {name:"Gravedad y hospitalización", types:["barras","columnas"], title:() => "Gravedad (% de sus casos)", max:1,
+      rows:h => [["Hospitalizados", h.admitted], ["Dengue grave", h.severe], ["Confirmados por laboratorio", h.lab]]
+        .filter(r => r[1] != null).map(([l, v]) => item(l, v, percent(v)))},
+    origin: {name:"Municipio de procedencia", types:["barras","columnas"], title:() => "De dónde vienen sus casos (principales)",
+      rows:(h, name) => h.origins.map(([c, v]) => item(name(c).replace(/ \(.*/, ""), v, count(v)))},
+    hospitals: {name:"Comparación con otros hospitales del municipio", types:["barras","columnas"],
+      title:() => `Casos en ${year()}: hospitales del municipio (resaltado: el suyo)`,
+      rows:h => {
+        /* sites added from the catchment data notified no case: no count to compare */
+        const all = DATA.hospitals.filter(x => x.town === h.town && !x.quiet).sort((a, b) => b.cases - a.cases);
+        const top = all.slice(0, 7);
+        if (!top.includes(h)) top.push(h);
+        return top.map(x => item(x.n, x.cases, count(x.cases), {mine:x === h}));
+      }}
+  };
+
+  /* ---------- drawing: self-contained SVG, so the same chart works on screen and in the PDF ---------- */
+  const W = 600;
+  const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+  const txt = (x, y, s, extra = "") => `<text x="${x}" y="${y}" fill="${INK}" ${extra}>${esc(s)}</text>`;
+  const svg = (height, body, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="sans-serif" font-size="11" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  const fillOf = r => r.estimate ? SOFT : r.mine ? DARK : BLUE;
+
+  function upright(rows, max, line){
+    const base = 160, step = W / rows.length, y = v => base - v / max * 135;
+    const at = i => i * step + step / 2;
+    const marks = rows.map((r, i) => {
+      const x = at(i), w = Math.min(step * .62, 90);
+      const dashed = r.estimate ? ` stroke="${DARK}" stroke-width="1.5" stroke-dasharray="4 2"` : "";
+      const mark = line ? `<circle cx="${x}" cy="${y(r.v)}" r="4" fill="${r.estimate ? SOFT : BLUE}" stroke="${DARK}"/>`
+        : `<rect x="${x - w / 2}" y="${y(r.v)}" width="${w}" height="${base - y(r.v)}" rx="3" fill="${fillOf(r)}"${dashed}/>`;
+      const range = r.estimate ? `<path stroke="${DARK}" stroke-width="1.5" fill="none" d="M${x} ${y(r.low)}V${y(r.high)}M${x - 5} ${y(r.high)}h10M${x - 5} ${y(r.low)}h10"/>` : "";
+      return `<g><title>${esc(r.label)}: ${esc(r.text)}</title>${mark}${range}` +
+        txt(r.estimate ? x + 14 : x, y(r.v) - 6, r.text === "menos de 5" && step < 80 ? "<5" : r.text, 'text-anchor="middle"') +
+        txt(x, base + 16, cut(r.label, Math.floor(step / 6)), 'text-anchor="middle"') + "</g>";
+    });
+    let joins = "";
+    if (line) for (let i = 1; i < rows.length; i++)
+      joins += `<line x1="${at(i - 1)}" y1="${y(rows[i - 1].v)}" x2="${at(i)}" y2="${y(rows[i].v)}" stroke="${BLUE}" stroke-width="2"${rows[i].estimate ? ' stroke-dasharray="5 3"' : ""}/>`;
+    return [182, `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#D6E4EE"/>` + joins + marks.join("")];
+  }
+  function sideways(rows, max){
+    const body = rows.map((r, i) => {
+      const y = i * 24 + 4, w = r.v / max * 270;
+      return `<g><title>${esc(r.label)}: ${esc(r.text)}</title>` + txt(0, y + 11, cut(r.label, 40), r.mine ? 'font-weight="700"' : "") +
+        `<rect x="245" y="${y}" width="${w}" height="14" rx="3" fill="${fillOf(r)}"/>` + txt(251 + w, y + 11, r.text) + "</g>";
+    });
+    return [rows.length * 24 + 8, body.join("")];
+  }
+  function donut(rows){
+    const total = rows.reduce((s, r) => s + r.v, 0) || 1, colors = rows.length === 2 ? ["#0B5CAD", "#57B6A9"] : RAMP;
+    let turn = -Math.PI / 2;
+    const point = (a, r) => `${90 + r * Math.cos(a)} ${85 + r * Math.sin(a)}`;
+    const parts = rows.map((r, i) => {
+      const from = turn, size = Math.min(r.v / total, .9999) * Math.PI * 2;
+      turn += r.v / total * Math.PI * 2;
+      const slice = size ? `<path fill="${colors[i]}" stroke="#fff" stroke-width="2" d="M${point(from, 75)}A75 75 0 ${size > Math.PI ? 1 : 0} 1 ${point(from + size, 75)}L${point(from + size, 42)}A42 42 0 ${size > Math.PI ? 1 : 0} 0 ${point(from, 42)}Z"/>` : "";
+      const y = 40 + i * 24;
+      return `<g><title>${esc(r.label)}: ${esc(r.text)}</title>${slice}<rect x="200" y="${y - 10}" width="12" height="12" rx="3" fill="${colors[i]}"/>` +
+        txt(220, y, `${r.label}: ${r.text}`, 'font-size="13"') + "</g>";
+    });
+    return [170, parts.join("")];
+  }
+
+  /* shapes that are honest for these rows */
+  function allowed(key, rows){
+    return DATASETS[key].types.filter(t => t !== "dona" || (!rows.some(r => r.hidden) && rows.some(r => r.v > 0)));
+  }
+  function draw(spec, h, name){
+    const set = DATASETS[spec.data], rows = set.rows(h, name), title = set.title();
+    if (!rows.length) return {title, svg:svg(24, `<text x="0" y="16" fill="${MUTED}">Sin detalle: este hospital tiene pocos casos.</text>`, title)};
+    const types = allowed(spec.data, rows), type = types.includes(spec.type) ? spec.type : types[0];
+    const max = set.max || Math.max(1, ...rows.map(r => Math.max(r.v, r.high || 0)));
+    const [height, body] = type === "dona" ? donut(rows) : type === "barras" ? sideways(rows, max) : upright(rows, max, type === "linea");
+    return {title, svg:svg(height, body, title)};
+  }
+
+  /* any rows (item()) drawn as a chart: used by "Gráficas según etiqueta" */
+  function plot(rows, type, title, fixedMax){
+    if (!rows.length) return {title, svg:svg(24, `<text x="0" y="16" fill="${MUTED}">Sin datos suficientes para esta etiqueta.</text>`, title)};
+    const ok = type !== "dona" || (!rows.some(r => r.hidden) && rows.some(r => r.v > 0));
+    const shape = ok ? type : "barras", max = fixedMax || Math.max(1, ...rows.map(r => Math.max(r.v, r.high || 0)));
+    const [height, body] = shape === "dona" ? donut(rows) : shape === "barras" ? sideways(rows, max) : upright(rows, max, shape === "linea");
+    return {title, svg:svg(height, body, title)};
+  }
+
+  /* ---------- AI: from the selected data and the request to a list of charts ---------- */
+  async function plan(keys, request){
+    const list = keys.map(k => `- ${k}: ${DATASETS[k].name}. Formas posibles: ${DATASETS[k].types.map(t => `${t} (${TYPES[t]})`).join(", ")}.`).join("\n");
+    const prompt = "Eres un asistente que elige las gráficas de un informe de dengue para un hospital.\n" +
+      `Datos disponibles:\n${list}\n\nPedido de la persona: "${request || "las gráficas más claras para un director"}"\n\n` +
+      "Responde con las gráficas a dibujar, en orden de importancia. Usa la forma que la persona pida si es posible. " +
+      "Si pide solo algunos datos, incluye solo esos; si no, incluye una gráfica por cada dato disponible.";
+    const format = {type:"object", required:["charts"], properties:{charts:{type:"array", items:{type:"object", required:["data","type"],
+      properties:{data:{type:"string", enum:keys}, type:{type:"string", enum:Object.keys(TYPES)}}}}}};
+    const reply = await fetch(AI.url, {method:"POST", signal:AbortSignal.timeout(90000),
+      body:JSON.stringify({model:AI.model, prompt, format, stream:false, think:false, options:{temperature:0, num_predict:400}})});
+    if (!reply.ok) throw new Error("respuesta " + reply.status);
+    return tidy(JSON.parse((await reply.json()).response).charts, keys);
+  }
+  /* keep only selected data, valid shapes and no repeats */
+  function tidy(charts, keys){
+    const seen = new Set(), out = [];
+    for (const c of charts || []){
+      if (!keys.includes(c.data)) continue;
+      const type = DATASETS[c.data].types.includes(c.type) ? c.type : DATASETS[c.data].types[0];
+      if (!seen.has(c.data + type)){ seen.add(c.data + type); out.push({data:c.data, type}); }
+    }
+    if (!out.length) throw new Error("respuesta vacía");
+    return out.slice(0, 8);
+  }
+  const defaults = keys => keys.map(k => ({data:k, type:DATASETS[k].types[0]}));
+
+  /* ---------- PDF: A4 pages painted on a canvas and wrapped as images, with no libraries ---------- */
+  const PAGE = {w:1240, h:1754, margin:90};
+  const load = source => new Promise((ok, fail) => {
+    const image = new Image();
+    image.onload = () => ok(image);
+    image.onerror = fail;
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+  });
+  /* formal layout: letterhead with the logo on every page, footer with page numbers */
+  const NAVY = "#022143", GREY = "#5B6B7C", FONT = "Arial, Helvetica, sans-serif";
+  async function pages(text, figures){
+    const out = [], width = PAGE.w - PAGE.margin * 2, M = PAGE.margin, R = PAGE.w - M;
+    const logo = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = window.LOGO.full; });
+    const today = new Date().toLocaleDateString("es-CO", {day:"numeric", month:"long", year:"numeric"});
+    let ctx, y;
+    const page = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = PAGE.w; canvas.height = PAGE.h;
+      ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PAGE.w, PAGE.h);
+      ctx.drawImage(logo, M, 40, 64 * logo.width / logo.height, 64);
+      ctx.textAlign = "left"; ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText("SISTEMA DE ANTICIPACIÓN DE CASOS DE DENGUE · COLOMBIA", M, 122);
+      ctx.textAlign = "right"; ctx.fillStyle = NAVY; ctx.font = `700 17px ${FONT}`; ctx.fillText("INFORME TÉCNICO INSTITUCIONAL", R, 76);
+      ctx.fillStyle = GREY; ctx.font = `15px ${FONT}`; ctx.fillText(`Emisión: ${today}`, R, 100);
+      ctx.textAlign = "left";
+      ctx.fillStyle = NAVY; ctx.fillRect(M, 136, width, 4);
+      ctx.fillStyle = GREEN; ctx.fillRect(M, 145, width, 1.5);
+      out.push(canvas); y = 176;
+    };
+    const room = height => { if (y + height > PAGE.h - PAGE.margin - 20) page(); };
+    const write = (line, size, bold, color) => {
+      const font = `${bold ? "700 " : ""}${size}px ${FONT}`;
+      let row = "";
+      const flush = () => { room(size * 1.5); ctx.font = font; ctx.fillStyle = color; ctx.fillText(row, PAGE.margin, y + size); y += size * 1.5; };
+      ctx.font = font;
+      for (const word of line.split(" ")){
+        if (row && ctx.measureText(row + " " + word).width > width){ flush(); row = word; ctx.font = font; }
+        else row = row ? row + " " + word : word;
+      }
+      flush();
+    };
+    const [head, ...sections] = text.split("\n\n");
+    page();
+    head.split("\n").forEach((line, i) => write(line, i ? 24 : 30, i < 2, i ? INK : NAVY));
+    y += 24;
+    for (const f of figures){
+      const image = await load(f.svg), height = image.height * width / image.width;
+      room(height + 60);
+      write(f.title, 24, true, INK);
+      ctx.drawImage(image, PAGE.margin, y + 8, width, height);
+      y += height + 36;
+    }
+    for (const section of sections){
+      room(110);
+      section.split("\n").forEach(line => write(line, 22, line === line.toUpperCase(), line === line.toUpperCase() ? NAVY : INK));
+      y += 20;
+    }
+    /* signature block, then every page's footer once the page count is known */
+    room(150);
+    y += 60;
+    [["Elaborado por", "DengueMonitor (generación automática)"], ["Revisado por", "Nombre y cargo"], ["Aprobado por", "Nombre, cargo y firma"]].forEach(([a, b], i) => {
+      const x = M + i * (width / 3);
+      ctx.fillStyle = INK; ctx.fillRect(x, y, width / 3 - 30, 1.5);
+      ctx.font = `700 18px ${FONT}`; ctx.fillText(a, x, y + 28);
+      ctx.font = `17px ${FONT}`; ctx.fillStyle = GREY; ctx.fillText(b, x, y + 52);
+    });
+    out.forEach((canvas, i) => {
+      const g = canvas.getContext("2d"), base = PAGE.h - 56;
+      g.fillStyle = "#C9D3DE"; g.fillRect(M, base - 26, width, 1.5);
+      g.font = `14px ${FONT}`; g.fillStyle = GREY; g.textAlign = "left";
+      g.fillText("DengueMonitor · Documento de apoyo a la decisión. No reemplaza el criterio clínico ni epidemiológico.", M, base);
+      g.textAlign = "right"; g.fillText(`Página ${i + 1} de ${out.length}`, R, base);
+      g.textAlign = "left";
+    });
+    return out;
+  }
+  function wrapPdf(canvases){
+    const encoder = new TextEncoder(), chunks = [], offsets = [];
+    let size = 0;
+    const push = data => { const bytes = typeof data === "string" ? encoder.encode(data) : data; chunks.push(bytes); size += bytes.length; };
+    const object = (id, head, stream) => {
+      offsets[id] = size;
+      push(`${id} 0 obj\n${head}\n`);
+      if (stream){ push("stream\n"); push(stream); push("\nendstream\n"); }
+      push("endobj\n");
+    };
+    push("%PDF-1.4\n");
+    const first = i => 3 + i * 3;
+    object(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    object(2, `<< /Type /Pages /Count ${canvases.length} /Kids [${canvases.map((_, i) => `${first(i)} 0 R`).join(" ")}] >>`);
+    canvases.forEach((canvas, i) => {
+      const id = first(i), jpeg = Uint8Array.from(atob(canvas.toDataURL("image/jpeg", .92).split(",")[1]), c => c.charCodeAt(0));
+      const paint = "q 595 0 0 842 0 0 cm /P Do Q";
+      object(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /P ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
+      object(id + 1, `<< /Length ${paint.length} >>`, paint);
+      object(id + 2, `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>`, jpeg);
+    });
+    const total = first(canvases.length), start = size;
+    push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let id = 1; id < total; id++) push(String(offsets[id]).padStart(10, "0") + " 00000 n \n");
+    push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+    return new Blob(chunks, {type:"application/pdf"});
+  }
+  const pdf = async (text, figures) => wrapPdf(await pages(text, figures));
+
+  return {DATASETS, TYPES, model:AI.model, draw, plot, item, plan, defaults, pdf};
+})();

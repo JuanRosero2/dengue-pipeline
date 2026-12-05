@@ -22,11 +22,21 @@ notebooks/__marimo__/
 # Regenerable warehouse and outputs created by `make pipeline`
 data/dengue.duckdb
 data/dengue.duckdb.wal
+data/dengue_national.duckdb
+data/dengue_national.duckdb.wal
+data/gold/national/
 data/gold/*.csv
 !data/gold/.gitkeep
 
 # Large national SIVIGILA downloads: only the pilot file is versioned
 data/raw/sivigila/descargas/
+
+# Per-municipality Open-Meteo cache: only the combined daily file is versioned
+data/raw/clima/cache/
+
+# Downloaded datasets: only the documentation is versioned
+/datasets/*
+!/datasets/DATASETS.md
 
 # Operating systems / editors
 .DS_Store
@@ -35,3 +45,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+hackaton/
+
+/anotaciones/*
+data/raw/clima/cache_2026/

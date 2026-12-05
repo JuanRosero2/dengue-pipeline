@@ -1,6 +1,6 @@
 # Project shortcuts. On Windows without make, run the corresponding uv command.
 .DEFAULT_GOAL := help
-.PHONY: help install workshop facilitator pipeline pipeline-online format lint test test-fast workshop-check workshop-qr student-notebook ci clean
+.PHONY: help install workshop facilitator pipeline pipeline-online pipeline-national check-national download-bulletins-national download-divipola-national download-geo-national download-population-national download-sivigila-national prepare-sivigila-national download-ideam-national nowcast-national analyze-lag-national format lint test test-fast workshop-check workshop-qr student-notebook ci clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -20,6 +20,39 @@ pipeline: ## Run the complete offline pipeline (bronze -> silver -> gold)
 
 pipeline-online: ## Run the pipeline after refreshing IDEAM data online
 	uv run dengue-pipeline -v run --refresh-ideam
+
+pipeline-national: ## Run the national pipeline (requires datasets/ downloads)
+	uv run dengue-pipeline --scope national run
+
+check-national: ## Run quality checks on the national warehouse
+	uv run dengue-pipeline --scope national check
+
+download-bulletins-national: ## Download all INS bulletins of the current year
+	uv run dengue-pipeline --scope national download-bulletins
+
+download-divipola-national: ## Download national DIVIPOLA and entity references
+	uv run dengue-pipeline --scope national download-divipola
+
+download-geo-national: ## Download DANE department and municipality GeoJSON
+	uv run dengue-pipeline --scope national download-geo
+
+download-population-national: ## Download DANE municipal population projections
+	uv run dengue-pipeline --scope national download-population
+
+download-sivigila-national: ## Download national dengue microdata 2007-2025
+	uv run dengue-pipeline --scope national download-sivigila
+
+prepare-sivigila-national: ## Prepare downloaded microdata into one national Parquet
+	uv run dengue-pipeline --scope national prepare-sivigila
+
+download-ideam-national: ## Download national rainfall, temperature and humidity
+	uv run dengue-pipeline --scope national download-ideam --variable all --workers 4
+
+nowcast-national: ## Build the reporting-delay curve and bulletin nowcast
+	uv run dengue-pipeline --scope national nowcast
+
+analyze-lag-national: ## Compute climate-case lag correlations with real INS data
+	uv run dengue-pipeline --scope national analyze-lag
 
 format: ## Format and autofix Python and SQL
 	uv run ruff format .

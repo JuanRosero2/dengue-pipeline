@@ -1,0 +1,183 @@
+{
+  "extracted_at": "2026-12-05T02:41:43+00:00",
+  "source": "INS - SIVIGILA microdatos (portal Microdatos), eventos 210 y 220",
+  "source_files": [
+    {
+      "archivo": "Datos_2016_210.xlsx",
+      "filas": 100117,
+      "descartados": 0,
+      "sin_inicio_sintomas": 24,
+      "hospitalizados": 29484,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2016_220.xlsx",
+      "filas": 899,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 844,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2017_210.xlsx",
+      "filas": 25048,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 8818,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2017_220.xlsx",
+      "filas": 236,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 217,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2018_210.xlsx",
+      "filas": 43652,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 21319,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2018_220.xlsx",
+      "filas": 519,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 491,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2019_210.xlsx",
+      "filas": 123641,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 59836,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2019_220.xlsx",
+      "filas": 1348,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 1303,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2020_210.xlsx",
+      "filas": 76419,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 34495,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2020_220.xlsx",
+      "filas": 862,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 810,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2021_210.xlsx",
+      "filas": 49325,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 24670,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2021_220.xlsx",
+      "filas": 940,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 895,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2022_210.xlsx",
+      "filas": 65691,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 34702,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2022_220.xlsx",
+      "filas": 1340,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 1317,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2023_210.xlsx",
+      "filas": 126411,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 56618,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2023_220.xlsx",
+      "filas": 1721,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 1676,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2024_210.xlsx",
+      "filas": 309627,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 106626,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2024_220.xlsx",
+      "filas": 3016,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 2906,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2025_210.xlsx",
+      "filas": 120564,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 44854,
+      "hospitalizados_sin_fecha": 0
+    },
+    {
+      "archivo": "Datos_2025_220.xlsx",
+      "filas": 1278,
+      "descartados": 0,
+      "sin_inicio_sintomas": 0,
+      "hospitalizados": 1237,
+      "hospitalizados_sin_fecha": 0
+    }
+  ],
+  "files": {
+    "casos_municipio_mes.parquet": {
+      "grain": "municipio de ocurrencia x mes de inicio de síntomas x evento",
+      "rows": 63584,
+      "sha256": "5919e71536d5bcf0efd8b74b344abf18f01623f35d027cea6f42a2857c5aea3f"
+    },
+    "hospitalizados_sede_mes.parquet": {
+      "grain": "sede notificadora (cod_pre + cod_sub) x mes de hospitalización x evento",
+      "rows": 70516,
+      "sha256": "cc4c9607f8586d6db95837f61aa7c9ddd799c8eeed15c057f18c1654d09b0629"
+    },
+    "hospitalizados_sede_origen_anio.parquet": {
+      "grain": "sede notificadora x año de hospitalización x municipio de ocurrencia x municipio de residencia x evento",
+      "rows": 59061,
+      "sha256": "8dac351cc929ea03df8411b004687388f08e99bb67626c598d007dce55f5296c"
+    }
+  }
+}

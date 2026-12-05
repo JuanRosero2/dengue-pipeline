@@ -25,6 +25,14 @@ Repository = "https://github.com/davidvanegas2/dengue-pipeline"
 Documentation = "https://github.com/davidvanegas2/dengue-pipeline#readme"
 Issues = "https://github.com/davidvanegas2/dengue-pipeline/issues"
 
+[project.optional-dependencies]
+ml = [
+    "chronos-forecasting>=2.0",
+    "lightgbm>=4.7.0",
+    "numpy>=2.4.6",
+    "scikit-learn>=1.9.1",
+]
+
 [dependency-groups]
 dev = [
     "epiweeks>=2.3",
@@ -97,6 +105,12 @@ pretty = true
 [[tool.mypy.overrides]]
 module = ["pdfplumber.*", "pdfminer.*"]
 ignore_missing_imports = true
+
+# Optional ``ml`` extra: not installed in CI and mostly untyped.
+[[tool.mypy.overrides]]
+module = ["numpy.*", "scipy.*", "sklearn.*", "lightgbm.*", "threadpoolctl.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 # ---------------------------------------------------------------------------
 # pytest

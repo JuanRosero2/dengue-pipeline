@@ -1,0 +1,147 @@
+# Demo del mapa (DengueMonitor)
+
+Abre `web/demo/index.html` en el navegador. El mapa carga Leaflet y las teselas de OpenStreetMap desde internet.
+
+Usa datos reales: casos de SIVIGILA (hasta diciembre de 2025), hospitales y camas de REPS y
+límites del DANE (`data/reference/geografia/`). La carpeta se llama `demo` porque es un prototipo.
+
+`geo.js` es generado. Para rehacerlo: `python web/demo/prepare_geo.py`.
+
+## Datos de la demo
+
+`data.js` tiene solo totales (por municipio y por institución que notificó). Se genera con:
+
+```bash
+uv run --extra ml python -m dengue_pipeline.stacking --cases <sivigila.parquet> --test-start 2022-01 --climate --out <backtest.csv>
+uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parquet> --backtest <backtest.csv>
+```
+
+Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
+`report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
+
+## Situación 2026
+
+`bulletin.js` resume `data/gold/bulletin_2026_entities.parquet` (boletines del INS). Se genera con
+`uv run python -m dengue_pipeline.bulletin_web`. La tarjeta muestra el acumulado del año por departamento
+o distrito.
+
+## Área de alcance de cada hospital
+
+`catchment.js` trae, para cada hospital, los municipios de su área (los que suman el 80 % de
+sus hospitalizados en 2023-2025, o un área estimada por distancia y camas) y, para cada
+municipio, a qué hospitales van sus pacientes. Sale de las tablas oro
+`facility_catchment_area` y `municipality_hospital_split`, así que no necesita los microdatos:
+
+```bash
+uv run dengue-pipeline run
+uv run python -m dengue_pipeline.catchment_web
+```
+
+Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes registrados" o
+"estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". Si el mapa
+centró una sede, "Ver área de alcance en el mapa" vuelve a pintar el área.
+
+**Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
+cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
+cada sede. Los pesos suman 1 por municipio, así que la suma de los hospitales es igual a la
+de los municipios. `report_data.py` usa el mismo reparto al regenerar `data.js`.
+
+`catchment.js` también agrega las sedes con camas que reciben pacientes en el reparto pero no
+notificaron casos el último año (por ejemplo, el hospital de Urrao): aparecen en el mapa con
+sus casos esperados, sin el detalle de casos notificados.
+
+## Solo Colombia en el mapa
+
+`outline.js` es el borde del país (DANE MGN 2025): lo escribe `prepare_geo.py` con las líneas
+que pertenecen a un solo departamento. El mapa tapa todo lo de fuera y no deja salir de Colombia.
+
+## Clínicas cercanas (oculta)
+
+**No se muestra en la página** (`SHOW_NEARBY = false` en `index.html`): las distancias de las
+sedes sin ubicación exacta están mal calculadas y se corrigen aparte.
+
+En la ficha de un hospital, `nearby.js` lista hasta 5 sedes dentro del radio elegido (10, 20 o
+30 km; 20 por defecto). Si no hay ninguna, muestra solo la más cercana. Las distancias son en
+línea recta y no indican cupo. Cuando una de las dos sedes no tiene ubicación exacta se usa la
+cabecera de su municipio y se marca con ≈; en el mismo municipio no se mide. No se sugieren
+sedes sin pacientes de dengue registrados.
+
+## Noticias
+
+`news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
+(lluvias, inundaciones, sequía, calor, fenómeno del Niño), tomados del RSS público de
+Google Noticias (uso personal y no comercial). Para actualizarlo (unos 3 minutos):
+
+```bash
+uv run python -m dengue_pipeline.news
+```
+
+Cada titular se asigna a un municipio o departamento por el nombre escrito en el título, así que
+puede haber errores. Las noticias no cambian el pronóstico.
+
+## IA del reporte
+
+La persona marca los datos y escribe qué quiere ver; un modelo local ([Ollama](https://ollama.com)
+con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su forma. Las cifras las
+dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
+ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
+
+El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
+
+## Periodo, pronóstico y reportes
+
+`forecast.js` alimenta el selector de mes y año, los indicadores, la gráfica de predicciones,
+el clima y los reportes. Mapa, paneles y reportes leen los mismos valores (`period.js`), así
+que la suma de los municipios es igual a la del departamento y la de los hospitales.
+
+```bash
+uv run dengue-pipeline run
+uv run python -m dengue_pipeline.climate_2026                     # clima 2026 (internet, una vez)
+uv run --extra ml python -m dengue_pipeline.forecast_entities   # evalúa y pronostica
+uv run python -m dengue_pipeline.forecast_web                    # escribe forecast.js
+```
+
+- **2016-2025:** casos observados por municipio.
+- **Enero a noviembre de 2026:** casos de los boletines del INS, solo por departamento y país.
+- **Diciembre de 2026 a noviembre de 2027:** pronóstico, con su horizonte, modelo, rango y
+  estado ("disponible" o "con advertencia"). Los meses sin evaluar no se ofrecen.
+
+**Reportes.** La sección "Generar reporte" (abajo, enlace "Reportes" del menú) tiene su
+propio alcance (Colombia, por departamento, por municipio o por ciudad: Bogotá, capitales
+de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo y Mompox),
+lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
+reporte es un informe técnico formal: membrete con el logo, código de documento (por
+ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
+firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+(si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
+descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
+el mismo membrete.
+
+**Gráficas según etiqueta.** Debajo de "Generar reporte", para el mismo lugar y periodo:
+mes (últimos 12 con dato), año, subdivisión territorial, incidencia por 100.000 hab.,
+hospitales, sexo, edad, gravedad y lluvia. Las cifras se calculan en la página con los datos
+cargados; sexo, edad y gravedad suman los casos de 2025 notificados por las sedes con camas
+del territorio (los grupos con menos de 5 casos en una sede no se suman). Las gráficas
+agregadas entran al reporte en "Gráficas complementarias".
+
+**Mapa de hospitales.** El 2D usa Leaflet con teselas de OpenStreetMap (calles y barrios
+al acercar) y un pin azul con cruz anclado por la punta en las coordenadas de la sede; los
+pines cercanos se agrupan con su número y un grupo en un mismo edificio se abre en abanico.
+Solo tienen pin las sedes con ubicación `precisa`: las que REPS deja en el centro del
+municipio, en un punto compartido por muchas clínicas o con coordenadas redondeadas a
+minutos de arco (`punto genérico`) quedan en el listado con "Ubicación exacta pendiente".
+
+**Gestos del mapa (como un mapa de Google insertado en una página).** La rueda del mouse
+y un dedo desplazan la página aunque pasen sobre el mapa. Para hacer zoom se usa
+**Ctrl + rueda** (⌘ en Mac) o el pellizco del trackpad; en pantallas táctiles, **dos dedos**
+mueven el mapa y pellizcar hace zoom. Arrastrar con el mouse, los clics y
+los botones + / − funcionan como siempre. Si se usa el gesto equivocado, el mapa muestra un
+aviso de un segundo y medio.
+
+## Agregar funciones o bloques
+
+Antes de tocar la interfaz, lee [`docs/guia_interfaz.md`](../docs/guia_interfaz.md). En
+resumen: los bloques bajo el mapa se agregan solo con `Panel.title`, `Panel.tile` o
+`Panel.wide`; las medidas salen de las variables de `:root`; nada se pliega; y las cifras
+salen de `period.js`. `uv run pytest tests/test_web_layout.py` comprueba estas reglas en
+5 anchos de pantalla.

@@ -1,0 +1,15 @@
+{
+  "extracted_at": "2026-12-05T05:50:13+00:00",
+  "source": "Open-Meteo archive API (CC BY 4.0)",
+  "url": "https://archive-api.open-meteo.com/v1/archive",
+  "variables": [
+    "temperature_2m_mean",
+    "precipitation_sum",
+    "relative_humidity_2m_mean"
+  ],
+  "start": "2026-01-01",
+  "end": "2026-11-30",
+  "municipalities": 106,
+  "rows": 35404,
+  "sha256": "9c5a58114ed2148b18c21dab003f0bcaf6f4dd6e384e7e0d953b6b804b3e761a"
+}
