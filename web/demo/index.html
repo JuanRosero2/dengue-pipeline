@@ -80,6 +80,19 @@ section.offer{margin-top:22px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
 footer{padding-top:14px;padding-bottom:24px}
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles3 b{display:block;font-size:22px;line-height:1.2}
+.trend b{font-size:24px;display:block} .trend.sube b{color:var(--arc1)} .trend.baja b{color:var(--accent)}
+.primary{width:100%;padding:11px;font-weight:700;background:var(--accent);border-color:var(--accent);color:var(--surface)}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:6px}
+dialog{width:min(680px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.options{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
+.options input{width:auto;margin-right:4px}
+dialog pre{white-space:pre-wrap;font:14px/1.5 inherit;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:46vh;overflow:auto}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+@media print{body>*:not(dialog){display:none!important} dialog{position:static;border:0;max-height:none;width:100%} dialog pre{max-height:none;border:0} .options,.actions{display:none}}
 @media (max-width:860px){main,.search{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}svg#map,#view3d{height:430px}}
 @media (max-width:600px){h1{font-size:19px} .brand{font-size:24px} input{font-size:16px}}
 @media (max-width:520px){.grid4{grid-template-columns:1fr}}
@@ -98,9 +111,9 @@ footer{padding-top:14px;padding-bottom:24px}
     <svg viewBox="0 0 64 60" aria-hidden="true"><path d="M18 26V50A14 5.5 0 0 0 46 50V26z" fill="#1F6FE0"/><ellipse cx="32" cy="26" rx="14" ry="5.5" fill="#4B92F5"/><path d="M29 32h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><path d="M14 18Q32 6 50 18" fill="none" stroke="var(--arc1)" stroke-width="3.5" stroke-linecap="round"/><path d="M7 11Q32-6 57 11" fill="none" stroke="var(--arc2)" stroke-width="3.5" stroke-linecap="round"/></svg>
     <span>DengueReady</span>
   </div>
-  <h1>Dengue en Colombia: cuántos pacientes se esperan y dónde</h1>
-  <p class="muted">Para secretarías de salud y hospitales: preparar personal, insumos y camas antes de que lleguen los pacientes.</p>
-  <div class="banner">DEMO DE DISEÑO. Las cifras y los hospitales son de ejemplo (inventados). Solo los límites de departamentos y municipios son reales.</div>
+  <h1>Dengue en Colombia: cuántos casos se esperan y dónde</h1>
+  <p class="muted">Para clínicas, hospitales y secretarías de salud. Elige tu hospital y mira cómo viene el dengue.</p>
+  <div class="banner">PROTOTIPO. Casos reales de SIVIGILA hasta diciembre de 2025. Los meses siguientes son estimaciones. Las cifras por hospital son de la institución que notificó el caso.</div>
   <div class="search" id="search">
     <div class="field"><label for="q1">1. Departamento</label><input id="q1" autocomplete="off" placeholder="Escribe o elige"><div class="list" id="l1"></div></div>
     <div class="field"><label for="q2">2. Municipio</label><input id="q2" autocomplete="off" placeholder="Primero elige departamento" disabled><div class="list" id="l2"></div></div>
@@ -132,31 +145,40 @@ footer{padding-top:14px;padding-bottom:24px}
 <section class="offer" id="offer">
   <h2>Qué ofrecemos</h2>
   <div class="grid4">
-    <div class="card"><h3>Anticipación</h3><p class="small muted">Pacientes esperados el próximo mes y el siguiente, siempre con un rango.</p></div>
-    <div class="card"><h3>Hasta el hospital</h3><p class="small muted">De Colombia al departamento, al municipio y a cada hospital con su área de alcance.</p></div>
+    <div class="card"><h3>Anticipación</h3><p class="small muted">Casos esperados a uno y dos meses, siempre con un rango y la tendencia.</p></div>
+    <div class="card"><h3>Hasta el hospital</h3><p class="small muted">De Colombia al departamento, al municipio y a cada hospital, con los municipios de donde vienen sus casos.</p></div>
     <div class="card"><h3>Búsqueda en 3 pasos</h3><p class="small muted">Departamento, municipio y hospital, sin necesidad de usar el mapa.</p></div>
-    <div class="card"><h3>Datos con confianza</h3><p class="small muted">Cada cifra dice si es medida o estimada y de qué fecha es. Sin dato nunca es cero.</p></div>
+    <div class="card"><h3>Reporte en un clic</h3><p class="small muted">Elige qué incluir y obtén el texto listo para copiar o imprimir.</p></div>
   </div>
   <div class="card" id="models" style="margin-top:10px">
-    <h3>Cómo vamos a demostrar que funciona</h3>
+    <h3>Qué tan bien funciona (probado de 2022 a 2025, 1.080 municipios)</h3>
     <table>
-      <tr><th>Método</th><th>Qué es</th><th>Error medido</th></tr>
-      <tr><td>Repetir el último mes</td><td>Referencia</td><td class="muted">pendiente</td></tr>
-      <tr><td>Mediana histórica</td><td>Lo que suele pasar</td><td class="muted">pendiente</td></tr>
-      <tr><td>Poisson</td><td>Modelo simple</td><td class="muted">pendiente</td></tr>
-      <tr><td>LightGBM</td><td>Machine learning</td><td class="muted">pendiente</td></tr>
-      <tr><td>Chronos-2</td><td>Machine learning preentrenado</td><td class="muted">pendiente</td></tr>
-      <tr><td>Stacking</td><td>Combina los modelos según cómo les fue antes</td><td class="muted">pendiente</td></tr>
+      <tr><th>Error medio en casos por municipio y mes</th><th>1 mes</th><th>2 meses</th></tr>
+      <tr><td>Repetir el último mes (referencia)</td><td>4,62</td><td>7,10</td></tr>
+      <tr><td>Mediana histórica</td><td>9,94</td><td>9,94</td></tr>
+      <tr><td>Poisson</td><td>4,58</td><td><b>6,34</b></td></tr>
+      <tr><td>LightGBM</td><td>4,70</td><td>6,80</td></tr>
+      <tr><td>Stacking (combina los modelos)</td><td><b>4,44</b></td><td>6,59</td></tr>
     </table>
+    <div id="quality" class="small" style="margin-top:8px"></div>
   </div>
 </section>
 
 <footer class="small muted">Límites: DANE, Marco Geoestadístico Nacional 2025, simplificados. San Andrés aparece como recuadro ampliado fuera de su posición real.</footer>
 <div id="tip"></div>
+<dialog id="report" aria-label="Asistente de reportes">
+  <h2>Asistente de reportes</h2>
+  <p class="small muted">Marca lo que quieres incluir. El texto se arma con las cifras ya calculadas.</p>
+  <div class="options"></div>
+  <pre></pre>
+  <div class="actions"><button class="btn on" data-copy>Copiar texto</button><button class="btn" data-print>Imprimir o guardar PDF</button><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="map3d.js"></script>
 <script src="geo.js"></script>
+<script src="data.js"></script>
+<script src="report.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -164,67 +186,37 @@ const NS = "http://www.w3.org/2000/svg";
 const fmt = n => Math.round(n).toLocaleString("es-CO");
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const MONTHS = ["Diciembre 2026", "Enero 2027"];
+const MONTHS = DATA.months.map(m => Report.monthName(m).replace(/^./, c => c.toUpperCase()));
 
-/* ---------- example data (deterministic, NOT real) ---------- */
-function rng(seed){
-  let h = 2166136261;
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
-}
-const BIG = {"Bogotá D.C.|Bogotá D.C.":6,"Valle del Cauca|Cali":5,"Antioquia|Medellín":5,"Atlántico|Barranquilla":4,"Bolívar|Cartagena de Indias":3,"Santander|Bucaramanga":3,"Meta|Villavicencio":3};
-function inRing(x, y, ring){
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+/* ---------- real aggregated data (data.js) joined to the map ---------- */
 function bounds(rings){
   const b = [Infinity, Infinity, -Infinity, -Infinity];
   for (const r of rings) for (const [x, y] of r){ b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
   return b;
 }
 const DEPTS = GEO.slice().sort((a, b) => a.n.localeCompare(b.n, "es"));
+const TOWNS = new Map();
 for (const d of DEPTS){
   d.m.sort((a, b) => a.n.localeCompare(b.n, "es"));
-  const level = 0.3 + rng(d.n)() * 1.7;
   for (const m of d.m){
-    const r = rng(d.n + m.n), big = BIG[d.n + "|" + m.n];
-    m.dept = d;
-    const base = Math.round((big ? 140 + r() * 260 : 2 + r() ** 3 * 60) * level);
-    m.next = [base, Math.max(0, Math.round(base * (0.75 + r() * 0.6)))];
-    m.hist = Array.from({length:6}, () => Math.round(base * (0.55 + r() * 0.8)));
-    const count = big !== undefined ? (big || 5) : (r() < 0.3 ? 1 : 0);
-    m.h = [];
-    const [x0, y0, x1, y1] = bounds([m.r[0]]);
-    for (let i = 0; i < count; i++){
-      let p = m.p;
-      for (let t = 0; t < 60; t++){
-        const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0);
-        if (inRing(x, y, m.r[0])){ p = [x, y]; break; }
-      }
-      const lvl = i === 0 && big !== undefined ? 3 : (r() < 0.25 ? 3 : 2);
-      m.h.push({id:d.n+"|"+m.n+"|"+i, n:`Hospital de ejemplo ${String.fromCharCode(65 + i)} · ${m.n}`, p, lvl, w:lvl * (0.6 + r()), town:m, serves:[], next:[0, 0], hist:[0,0,0,0,0,0], radius:Math.max(0.012, Math.min(x1 - x0, y1 - y0) * (0.12 + lvl * 0.05))});
-    }
+    const t = DATA.towns[m.c];
+    Object.assign(m, {dept:d, h:[], next:t ? t.next : [0, 0], trend:t ? t.trend : "pocos"});
+    TOWNS.set(m.c, m);
   }
-  if (!d.m.some(m => m.h.length)){
-    const m = d.m[0];
-    m.h.push({id:d.n+"|"+m.n+"|0", n:`Hospital de ejemplo A · ${m.n}`, p:m.p, lvl:2, w:2, town:m, serves:[], next:[0,0], hist:[0,0,0,0,0,0], radius:0.05});
-  }
-  /* each patient is counted once: own hospitals, or the nearest town that has one */
+}
+for (const h of DATA.hospitals){
+  const town = TOWNS.get(h.town);
+  if (!town) continue;
+  h.at = town;
+  town.h.push(h);
+}
+const townName = code => TOWNS.has(code) ? `${TOWNS.get(code).n} (${TOWNS.get(code).dept.n})` : "Municipio sin identificar";
+for (const d of DEPTS){
   const withH = d.m.filter(m => m.h.length);
   for (const m of d.m){
-    const host = m.h.length ? m : withH.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
+    m.h.sort((a, b) => b.next[0] - a.next[0]);
+    const host = m.h.length || !withH.length ? m : withH.reduce((a, b) => Math.hypot(a.p[0]-m.p[0], a.p[1]-m.p[1]) < Math.hypot(b.p[0]-m.p[0], b.p[1]-m.p[1]) ? a : b);
     m.refer = host.h;
-    const total = host.h.reduce((s, h) => s + h.w, 0);
-    for (const h of host.h){
-      const share = h.w / total;
-      h.serves.push(m);
-      h.next = h.next.map((v, i) => v + m.next[i] * share);
-      h.hist = h.hist.map((v, i) => v + m.hist[i] * share);
-    }
   }
   d.next = [0, 1].map(i => d.m.reduce((s, m) => s + m.next[i], 0));
   d.hosp = d.m.flatMap(m => m.h);
@@ -314,7 +306,7 @@ function drawAreas(items, onPick, noun){
   for (const it of items){
     const n = el("path", {d:path(it.r), class:"area", fill:`var(--s${color(it)})`});
     n.addEventListener("click", () => { if (!moved) onPick(it); });
-    hover(n, `${it.n}: ${fmt(it.next[0])} pacientes esperados (${noun})`);
+    hover(n, `${it.n}: ${fmt(it.next[0])} casos esperados (${noun})`);
   }
   labels = items.slice().sort((a, b) => area(b) - area(a)).map(i => ({p:i.p, text:i.n}));
 }
@@ -350,15 +342,14 @@ function referLabels(town, host){
 }
 function drawLegend(){
   const {d, m} = state;
-  const hospitals = "<span>Cilindro azul con cruz: hospital o clínica (ejemplo); azul oscuro: el seleccionado</span>" +
-    "<span>Círculo azul: área de alcance estimada</span>";
+  const hospitals = "<span>Cilindro azul con cruz: hospital o clínica con camas que notificó casos; azul oscuro: el seleccionado</span>";
   if (!m){
     const items = d ? d.m : DEPTS, noun = d ? "municipios" : "departamentos";
-    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> pacientes con dengue esperados en ${MONTHS[0]}, comparando los ${noun} que ves. Entre más oscuro, más pacientes (número total, no por habitante).</p>` + levelRanges(items);
+    $("legend").innerHTML = `<p><b>Qué significan los colores:</b> casos de dengue esperados en ${MONTHS[0]}, comparando los ${noun} que ves. Entre más oscuro, más casos (número total, no por habitante).</p>` + levelRanges(items);
   } else if (m.h.length){
     $("legend").innerHTML = "<p><b>Qué significan los colores:</b></p>" + swatch("--none", "Municipio seleccionado") + hospitals;
   } else {
-    $("legend").innerHTML = `<p><b>${esc(m.n)} no tiene hospital principal.</b> Se muestra todo ${esc(d.n)} y a dónde van sus pacientes.</p>` +
+    $("legend").innerHTML = `<p><b>${esc(m.n)} no tiene hospital principal.</b> Se muestra todo ${esc(d.n)} y el hospital con camas más cercano en línea recta.</p>` +
       swatch("--sel", "Municipio seleccionado") + swatch("--host", "Municipio con el hospital más cercano") +
       swatch("--none", "Resto del departamento") + "<span>Línea punteada: distancia en línea recta, no la ruta</span>" + hospitals;
   }
@@ -375,7 +366,7 @@ function drawMap(){
     frame(d.m.flatMap(x => x.r));
     drawAreas(d.m, pickTown, "municipio");
   } else {
-    const list = m.refer, host = m.h.length ? null : list[0].town;
+    const list = m.refer, host = m.h.length || !list.length ? null : list[0].at;
     if (host){
       /* no hospital here: whole department, the selected town and the nearest one with a hospital */
       frame(d.m.flatMap(x => x.r));
@@ -388,17 +379,14 @@ function drawMap(){
       const [ax, ay] = px(m.p), [bx, by] = px(list[0].p);
       el("line", {x1:ax, y1:ay, x2:bx, y2:by, class:"link"});
     } else {
-      /* frame the town, its hospitals and their whole reach areas */
-      const reach = list.map(it => [[it.p[0] - it.radius, it.p[1] - it.radius], [it.p[0] + it.radius, it.p[1] + it.radius]]);
-      frame(m.r.concat(reach));
+      frame(m.r.concat([list.map(it => it.p)].filter(x => x.length)));
       el("path", {d:path(m.r), class:"area", fill:"var(--none)"});
     }
-    for (const it of list) el("circle", {cx:it.p[0], cy:-it.p[1], r:it.radius, class:"reach" + (h === it ? " on" : "")});
-    const size = Math.max(fit[2], fit[3]) / (host ? 75 : 55);
+    const size = Math.max(fit[2], fit[3]) / (host ? 75 : 55) / Math.max(1, Math.sqrt(list.length / 8));
     for (const it of list){
-      const [x, y] = px(it.p), n = cylinder(x, y, size * (it.lvl === 3 ? 1.25 : 1), h === it);
+      const [x, y] = px(it.p), n = cylinder(x, y, size * (it.beds >= 100 ? 1.25 : 1), h === it);
       n.addEventListener("click", () => { if (!moved) pickHospital(it); });
-      hover(n, `${it.n}: ${fmt(it.next[0])} pacientes esperados`);
+      hover(n, `${it.n}: ${fmt(it.next[0])} casos esperados`);
     }
     const others = host ? d.m.filter(x => x !== m && x !== host).sort((a, b) => area(b) - area(a)) : [];
     const plain = i => ({p:i.p, text:i.n});
@@ -416,10 +404,10 @@ function draw3D(){
   if (!m){
     const items = d ? d.m : DEPTS, color = colorer(items), noun = d ? "municipio" : "departamento";
     spec.areas = items.map(it => ({rings:it.r, p:it.p, label:it.n, height:color(it), color:cssColor("--s" + color(it)),
-      tip:`${it.n}: ${fmt(it.next[0])} pacientes esperados (${noun})`, pick:() => d ? pickTown(it) : pickDept(it)}));
+      tip:`${it.n}: ${fmt(it.next[0])} casos esperados (${noun})`, pick:() => d ? pickTown(it) : pickDept(it)}));
     spec.frame = bounds(items.flatMap(x => x.r));
   } else {
-    const host = m.h.length ? null : m.refer[0].town;
+    const host = m.h.length || !m.refer.length ? null : m.refer[0].at;
     if (host){
       spec.areas = d.m.map(it => ({rings:it.r, p:it.p, label:it.n, height:0, priority:it === m || it === host,
         color:cssColor(it === m ? "--sel" : it === host ? "--host" : "--none"), tip:it.n, pick:() => pickTown(it)}));
@@ -432,12 +420,11 @@ function draw3D(){
       }
     } else {
       spec.areas = [{rings:m.r, p:m.p, label:m.n, height:0, color:cssColor("--none")}];
-      const corners = m.refer.map(it => [[it.p[0] - it.radius, it.p[1] - it.radius], [it.p[0] + it.radius, it.p[1] + it.radius]]);
-      spec.frame = bounds(m.r.concat(corners));
+      spec.frame = bounds(m.r.concat([m.refer.map(it => it.p)].filter(x => x.length)));
     }
-    const size = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]) / (host ? 70 : 38);
-    spec.hospitals = m.refer.map(it => ({p:it.p, reach:it.radius, size:size * (it.lvl === 3 ? 1.2 : 0.95), selected:h === it,
-      tip:`${it.n}: ${fmt(it.next[0])} pacientes esperados`, pick:() => pickHospital(it)}));
+    const size = Math.max(spec.frame[2] - spec.frame[0], spec.frame[3] - spec.frame[1]) / (host ? 70 : 38) / Math.max(1, Math.sqrt(m.refer.length / 8));
+    spec.hospitals = m.refer.map(it => ({p:it.p, reach:0, size:size * (it.beds >= 100 ? 1.2 : 0.95), selected:h === it,
+      tip:`${it.n}: ${fmt(it.next[0])} casos esperados`, pick:() => pickHospital(it)}));
   }
   Map3D.show(spec);
   drawLegend();
@@ -457,9 +444,9 @@ function setMode(mode){
 }
 
 /* ---------- side panel ---------- */
-const range = v => `entre ${fmt(v * 0.75)} y ${fmt(v * 1.3)}`;
-const few = v => v < 5 ? "menos de 5" : fmt(v);
-const tiles = next => `<div class="tiles">${next.map((v, i) => `<div class="card tile"><span class="small muted">${MONTHS[i]}</span><b>${few(v)}</b><span class="small muted">pacientes esperados<br>${v < 5 ? "&nbsp;" : range(v)}</span></div>`).join("")}</div>`;
+const few = v => v < 0 || v < 5 ? "menos de 5" : fmt(v);
+const tiles = next => `<div class="tiles">${next.map((v, i) => `<div class="card tile"><span class="small muted">${MONTHS[i]}</span><b>${few(v)}</b><span class="small muted">casos esperados<br>${v < 5 ? "&nbsp;" : Report.range(v, i)}</span></div>`).join("")}</div>`;
+const trendCard = t => `<div class="card trend ${t}"><span class="small muted">Tendencia para los próximos dos meses</span><b>${Report.TREND[t][0]} ${Report.TREND[t][1]}</b></div>`;
 function ranking(title, items, onPick){
   const box = document.createElement("div");
   box.className = "card";
@@ -474,34 +461,49 @@ function ranking(title, items, onPick){
   return box;
 }
 function chart(h){
-  const labelsX = ["jun","jul","ago","sep","oct","nov","dic","ene"];
-  const values = h.hist.concat(h.next), max = Math.max(...values, 1);
-  return `<div class="bars" role="img" aria-label="Historia y pronóstico de ejemplo">${values.map((v, i) => `<div class="${i > 5 ? "pred" : ""}" title="${labelsX[i]}: ${fmt(v)}"><em>${fmt(v)}</em><span style="height:${v / max * 70}%"></span>${labelsX[i]}</div>`).join("")}</div><p class="small muted">Gris: meses anteriores. Azul: pronóstico. Todo de ejemplo.</p>`;
+  const labelsX = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const values = h.monthly, max = Math.max(...values, 1);
+  return `<div class="bars" role="img" aria-label="Casos notificados por mes">${values.map((v, i) => `<div title="${labelsX[i]}: ${v < 0 ? "menos de 5" : v}"><em>${v < 0 ? "<5" : v}</em><span style="height:${Math.max(v, 0) / max * 70}%"></span>${labelsX[i]}</div>`).join("")}</div>`;
+}
+function hospitalPanel(h, add, side){
+  const year = DATA.dataUntil.slice(0, 4), tile = (v, text) => `<div class="card"><b>${v}</b><span class="small muted">${text}</span></div>`;
+  const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
+  add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span></div>`);
+  add(trendCard(h.trend));
+  add(tiles(h.next));
+  add(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
+  const button = document.createElement("button");
+  button.className = "btn primary"; button.textContent = "Crear reporte";
+  button.onclick = () => Report.open(h, townName);
+  side.appendChild(button);
+  const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
+  add(`<details class="card"><summary>Ver más detalle</summary>
+    <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
+    <p class="small"><b>Edades</b><br>${ages}</p>
+    <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
+    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></details>`);
 }
 function drawSide(){
   const side = $("side"), {d, m, h} = state;
   side.innerHTML = "";
   const add = html => { const x = document.createElement("div"); x.innerHTML = html; side.appendChild(x); };
   if (h){
-    add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">Nivel ${h.lvl}</span><span class="badge">Estimado</span><span class="badge">Ejemplo</span></div>`);
-    add(tiles(h.next));
-    add(`<div class="card"><h3>Cómo viene</h3>${chart(h)}</div>`);
-    add(`<div class="card"><h3>Municipios que atiende (${h.serves.length})</h3><p class="small">${h.serves.map(x => esc(x.n)).join(", ")}</p></div>`);
+    hospitalPanel(h, add, side);
   } else if (m){
-    add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${m.h.length ? m.h.length + " hospital(es) principal(es)" : `Sin hospital principal. Sus pacientes van a ${esc(m.refer[0].town.n)}, a unos ${km(m.p, m.refer[0].town.p)} km en línea recta.`}</p></div>`);
+    const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas que notifique. El más cercano está en ${esc(m.refer[0].at.n)}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas que notifiquen en este departamento.";
+    add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
+    add(trendCard(m.trend));
     add(tiles(m.next));
-    side.appendChild(ranking(m.h.length ? "Hospitales del municipio" : "Hospitales que lo atienden", m.refer, pickHospital));
-    add(`<p class="small muted">Selecciona un hospital para ver sus pacientes esperados.</p>`);
+    if (m.refer.length) side.appendChild(ranking(m.h.length ? "Elige un hospital" : "Hospitales cercanos", m.refer, pickHospital));
   } else if (d){
-    const high = d.m.filter(x => colorer(d.m)(x) >= 4).length;
-    add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales de ejemplo · ${high} municipios en nivel alto o muy alto</p></div>`);
-    add(tiles(d.next));
-    side.appendChild(ranking("Municipios con más pacientes esperados", d.m, pickTown));
-    side.appendChild(ranking("Hospitales que más recibirían", d.hosp, pickHospital));
+    add(`<div class="card"><h2>${esc(d.n)}</h2><p class="muted small">${d.m.length} municipios · ${d.hosp.length} hospitales y clínicas con camas</p></div>`);
+    add(tiles(d.next).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
+    side.appendChild(ranking("Municipios con más casos esperados", d.m, pickTown));
+    if (d.hosp.length) side.appendChild(ranking("Hospitales con más casos esperados", d.hosp, pickHospital));
   } else {
     add(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
-    add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))));
-    side.appendChild(ranking("Departamentos con más pacientes esperados", DEPTS, pickDept));
+    add(tiles([0, 1].map(i => DEPTS.reduce((s, x) => s + x.next[i], 0))).replace(/<br>(entre [^<]*|&nbsp;)/g, ""));
+    side.appendChild(ranking("Departamentos con más casos esperados", DEPTS, pickDept));
   }
 }
 function drawCrumbs(){
@@ -551,7 +553,7 @@ function pickDept(d){ go(d, null, null); }
 function pickTown(m){ go(m.dept, m, null); }
 function pickHospital(h){
   /* keep the town the person is looking at when it is served from elsewhere */
-  const m = state.m && state.m.refer.includes(h) ? state.m : h.town;
+  const m = state.m && state.m.refer.includes(h) ? state.m : h.at;
   go(m.dept, m, h);
 }
 
@@ -588,6 +590,12 @@ function combo(input, list, source, label, pick){
 combo($("q1"), $("l1"), () => DEPTS, o => o.n, pickDept);
 combo($("q2"), $("l2"), () => state.d ? state.d.m : [], o => o.n, pickTown);
 combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => `${o.n} (${few(o.next[0])} esperados)`, pickHospital);
+for (const k of [1, 2]){
+  const q = DATA.quality[k], c = q.chosen, base = q.persistence, line = document.createElement("p");
+  line.textContent = `A ${k} mes${k > 1 ? "es" : ""}: detecta ${Report.pct(c.detected)} de los brotes (repetir el último mes: ${Report.pct(base.detected)}); ` +
+    `alertas falsas ${Report.pct(c.false_alarms)} (${Report.pct(base.false_alarms)}); el valor real cayó dentro del rango ${Report.pct(q.coverage)} de las veces.`;
+  $("quality").appendChild(line);
+}
 go(null, null, null);
 </script>
 </body>
