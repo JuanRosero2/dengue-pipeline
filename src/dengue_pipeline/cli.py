@@ -140,7 +140,13 @@ def _cmd_download_hospitals(_args: argparse.Namespace, paths: Paths) -> int:
 
 
 def _cmd_download_climate(args: argparse.Namespace, paths: Paths) -> int:
-    manifest = download_climate(paths, limit=args.limit, extended=args.extended)
+    manifest = download_climate(
+        paths,
+        limit=args.limit,
+        extended=args.extended,
+        start=args.start_date,
+        end=args.end_date,
+    )
     for name, entry in manifest["files"].items():
         print(f"  {name:<36} {entry['rows']:>8,}")
     print(f"Clima guardado en {paths.climate.relative_to(paths.root)}")
@@ -384,6 +390,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--extended",
         action="store_true",
         help="Also request temperature min/max, dew point, ET0, soil moisture and rain hours.",
+    )
+    download_clim.add_argument(
+        "--start-date", type=date.fromisoformat, default=None, help="First day (default 2016)."
+    )
+    download_clim.add_argument(
+        "--end-date", type=date.fromisoformat, default=None, help="Last day (default 2025)."
     )
     download_clim.set_defaults(func=_cmd_download_climate)
 

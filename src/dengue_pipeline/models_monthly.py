@@ -52,6 +52,8 @@ COUNT_FEATURES = (
     "month_sin2",
     "month_cos2",
     "log_population",
+    # Entity level (empirical-Bayes intercept proxy): mean of the entity's months so far.
+    "log_entity_level",
 )
 CLIMATE_FEATURES = (
     *(f"{v}_lag{k}" for v in CLIMATE_VARIABLES for k in (0, 1, 2)),
@@ -114,6 +116,7 @@ def feature_row(panel: Panel, target_index: int, origin: int) -> dict[str, float
         "month_sin2": math.sin(4 * math.pi * month / 12),
         "month_cos2": math.cos(4 * math.pi * month / 12),
         "log_population": math.log(population) if population else None,
+        "log_entity_level": _log1p(_mean(y[: origin + 1])),
     }
     for variable in CLIMATE_VARIABLES:
         series = panel.climate[variable]

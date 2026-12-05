@@ -598,8 +598,21 @@ def download_climate(
     *,
     limit: int = CLIMATE_PRIORITY_LIMIT,
     extended: bool = False,
+    start: date | None = None,
+    end: date | None = None,
 ) -> dict[str, Any]:
-    """Rank municipalities by dengue cases, download their daily climate, write a manifest."""
+    """Rank municipalities by dengue cases, download their daily climate, write a manifest.
+
+    ``start``/``end`` let the download cover the 2007-2015 history. A non-default range uses
+    its own cache directory, so it never reuses a partial copy of another range.
+    """
+    start = start or CLIMATE_START_DATE
+    end = end or CLIMATE_END_DATE
+    cache = (
+        paths.climate_cache
+        if (start, end) == (CLIMATE_START_DATE, CLIMATE_END_DATE)
+        else paths.climate_cache / f"{start:%Y%m%d}_{end:%Y%m%d}"
+    )
     paths.climate.mkdir(parents=True, exist_ok=True)
     priority = climate.priority_municipalities(
         SIVIGILA_AGGREGATE_DATASET, years=CLIMATE_PRIORITY_YEARS, limit=limit
@@ -619,9 +632,7 @@ def download_climate(
         raise ValueError(f"Priority municipalities missing from DIVIPOLA: {missing}")
     locations = [climate.Location(c, *points[c]) for c in codes]
     variables = climate.EXTENDED_VARIABLES if extended else climate.DAILY_VARIABLES
-    daily = climate.download_daily(
-        locations, CLIMATE_START_DATE, CLIMATE_END_DATE, paths.climate_cache, variables=variables
-    )
+    daily = climate.download_daily(locations, start, end, cache, variables=variables)
     daily = daily.filter(pl.col("municipality_code").is_in(codes))
     daily.write_parquet(paths.climate_daily, compression="zstd")
     manifest: dict[str, Any] = {
@@ -637,8 +648,8 @@ def download_climate(
                 "source": "Open-Meteo Historical Weather API (reanálisis)",
                 "url": climate.ARCHIVE_URL,
                 "variables": list(variables),
-                "start": CLIMATE_START_DATE.isoformat(),
-                "end": CLIMATE_END_DATE.isoformat(),
+                "start": start.isoformat(),
+                "end": end.isoformat(),
                 "point": "coordenadas DIVIPOLA del municipio",
                 "rows": daily.height,
                 "license": "CC BY 4.0 (Open-Meteo)",
