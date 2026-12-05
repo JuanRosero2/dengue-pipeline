@@ -868,7 +868,7 @@ function addSituation(){
   const code = town ? town.c : d ? d.m[0].c.slice(0, 2) : null;
   const district = town && window.BULLETIN?.districts[town.c];
   const card = situationCard(code, district ? town.n : d ? d.n : "Colombia");
-  Panel.tile(card);
+  Panel.wide(card);   /* full width: as a tile it left a lone block on its own row */
 }
 /* ---------- Panel: the only way to add a block to the details under the map ----------
    Panel.title(x)  the heading card of the place (first block, full width)
@@ -920,8 +920,8 @@ function drawSide(){
     Panel.title(`<div class="card"><h2>Colombia</h2><p class="muted small">Haz clic en un departamento o usa el buscador.</p></div>`);
     Panel.tile(ranking(`Departamentos con más ${noun()}`, DEPTS, pickDept));
   }
-  addSituation();
   addNews();
+  addSituation();
   Panel.finish();
 }
 function drawCrumbs(){
