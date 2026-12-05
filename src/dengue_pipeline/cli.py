@@ -17,8 +17,13 @@ from dengue_pipeline.config import (
     Paths,
     departments_for,
 )
-from dengue_pipeline.extract import bulletin, sivigila
-from dengue_pipeline.pipeline import download_ideam, run_pipeline
+from dengue_pipeline.extract import bulletin, references, sivigila, sivigila_portal
+from dengue_pipeline.pipeline import (
+    download_geography,
+    download_hospitals,
+    download_ideam_variable,
+    run_pipeline,
+)
 
 
 def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
@@ -35,7 +40,7 @@ def _cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     print(f"SIVIGILA origin: {summary.sivigila_origin}\n")
     for result in summary.checks:
         print(f"  {result}")
-    for path in summary.exports:
+    for path in [*summary.exports, *summary.geography_exports, *summary.hospital_exports]:
         print(f"\nExported: {path.relative_to(paths.root)}")
     return 0 if summary.ok else 1
 
@@ -56,21 +61,103 @@ def _cmd_check(args: argparse.Namespace, paths: Paths) -> int:
 
 
 def _cmd_prepare_sivigila(args: argparse.Namespace, paths: Paths) -> int:
-    rows = sivigila.prepare_pilot(
-        [Path(a) for a in args.files],
+    files = [Path(a) for a in args.files]
+    if not files:
+        output = paths.sivigila_cases.resolve()
+        files = sorted(
+            path
+            for path in paths.sivigila.iterdir()
+            if path.suffix.lower() in sivigila.SUPPORTED_EXTENSIONS
+            and path.resolve() != output
+            and not path.name.endswith(".part")
+        )
+    prepare = sivigila.prepare_pilot if paths.is_pilot else sivigila.prepare_national
+    rows = prepare(
+        files,
         paths.sivigila_cases,
         paths.sivigila_origin,
         departments_for(paths.scope).keys(),
     )
-    print(f"{rows:,} pilot cases saved to {paths.sivigila_pilot}")
+    print(f"{rows:,} cases saved to {paths.sivigila_cases}")
     return 0
 
 
 def _cmd_download_ideam(args: argparse.Namespace, paths: Paths) -> int:
     start_date = args.start_date or (PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE)
-    path = download_ideam(paths, start_date=start_date, end_date=args.end_date)
-    print(f"Precipitation saved to {path}")
+    variables = (
+        ("precipitation", "temperature", "humidity") if args.variable == "all" else (args.variable,)
+    )
+    for variable in variables:
+        path = download_ideam_variable(
+            paths,
+            variable,
+            start_date=start_date,
+            end_date=args.end_date,
+            workers=args.workers,
+        )
+        print(f"{variable.capitalize()} saved to {path}")
     return 0
+
+
+def _cmd_download_geography(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_geography(paths)
+    for name, entry in manifest["files"].items():
+        size = entry.get("rows", entry.get("features", 0))
+        print(f"  {name:<36} {size:>8,}")
+    print(f"Geografía guardada en {paths.geography.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_hospitals(_args: argparse.Namespace, paths: Paths) -> int:
+    manifest = download_hospitals(paths)
+    for name, entry in manifest["files"].items():
+        print(f"  {name:<36} {entry['rows']:>8,} sedes")
+    print(f"Hospitales guardados en {paths.hospitals.relative_to(paths.root)}")
+    return 0
+
+
+def _cmd_download_divipola(_args: argparse.Namespace, paths: Paths) -> int:
+    destination = paths.reference / "divipola_nacional.csv"
+    references.download_divipola(destination)
+    entities = references.build_territorial_entities(
+        destination, paths.reference / "entidades_territoriales_nacional.csv"
+    )
+    aliases = references.build_initial_aliases(
+        destination, paths.reference / "alias_municipios_ideam_nacional.csv"
+    )
+    print(f"DIVIPOLA saved to {destination} ({entities.height} entities, {aliases.height} aliases)")
+    return 0
+
+
+def _cmd_download_geo(_args: argparse.Namespace, paths: Paths) -> int:
+    for level, filename in (
+        ("departamentos", "departamentos.geojson"),
+        ("municipios", "municipios.geojson"),
+    ):
+        path = references.download_geojson(paths.geo / filename, level=level)
+        print(f"GeoJSON saved to {path}")
+    return 0
+
+
+def _cmd_download_population(_args: argparse.Namespace, paths: Paths) -> int:
+    path = references.download_population(
+        paths.population / "proyecciones_poblacion_municipal_2018_2042.xlsx"
+    )
+    print(f"Population saved to {path}")
+    return 0
+
+
+def _cmd_download_sivigila(args: argparse.Namespace, paths: Paths) -> int:
+    downloaded, failures = sivigila_portal.download_dengue_years(
+        range(args.start_year, args.end_year + 1),
+        paths.sivigila,
+        events=args.events,
+    )
+    for path in downloaded:
+        print(f"SIVIGILA saved: {path}")
+    for event_code, year, reason in failures:
+        print(f"SIVIGILA failed: event {event_code}, year {year}: {reason}", file=sys.stderr)
+    return 0 if not failures else 1
 
 
 def _cmd_bulletin(args: argparse.Namespace, _paths: Paths) -> int:
@@ -109,15 +196,63 @@ def build_parser() -> argparse.ArgumentParser:
     check.set_defaults(func=_cmd_check)
 
     prepare = sub.add_parser(
-        "prepare-sivigila", help="Filter national SIVIGILA downloads to the pilot."
+        "prepare-sivigila", help="Filter SIVIGILA downloads to the active scope."
     )
-    prepare.add_argument("files", nargs="+", help="Downloaded .xlsx/.csv files.")
+    prepare.add_argument(
+        "files",
+        nargs="*",
+        help="Downloaded .xlsx/.csv files; defaults to datasets/sivigila/.",
+    )
     prepare.set_defaults(func=_cmd_prepare_sivigila)
 
-    download = sub.add_parser("download-ideam", help="Download precipitation for the scope.")
+    download = sub.add_parser("download-ideam", help="Download climate data for the scope.")
+    download.add_argument(
+        "--variable",
+        choices=("precipitation", "temperature", "humidity", "all"),
+        default="precipitation",
+    )
     download.add_argument("--start-date", type=date.fromisoformat, default=None)
     download.add_argument("--end-date", type=date.fromisoformat, default=date.today())
+    download.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Parallel monthly requests (use 2-4 for national downloads).",
+    )
     download.set_defaults(func=_cmd_download_ideam)
+
+    download_geo = sub.add_parser(
+        "download-geography",
+        help="Download national DIVIPOLA, MGN 2025 boundaries and DANE population (T05).",
+    )
+    download_geo.set_defaults(func=_cmd_download_geography)
+
+    download_hosp = sub.add_parser(
+        "download-hospitals",
+        help="Download SISPRO/REPS sites with installed beds and coordinates (T06).",
+    )
+    download_hosp.set_defaults(func=_cmd_download_hospitals)
+
+    divipola = sub.add_parser("download-divipola", help="Download national DIVIPOLA references.")
+    divipola.set_defaults(func=_cmd_download_divipola)
+
+    geo = sub.add_parser("download-geo", help="Download DANE department and municipality GeoJSON.")
+    geo.set_defaults(func=_cmd_download_geo)
+
+    population = sub.add_parser(
+        "download-population", help="Download DANE municipal population projections."
+    )
+    population.set_defaults(func=_cmd_download_population)
+
+    sivigila_download = sub.add_parser(
+        "download-sivigila", help="Download national SIVIGILA microdata from the INS portal."
+    )
+    sivigila_download.add_argument("--start-year", type=int, default=2007)
+    sivigila_download.add_argument("--end-year", type=int, default=2025)
+    sivigila_download.add_argument(
+        "--events", nargs="+", default=["210", "220"], help="INS event codes."
+    )
+    sivigila_download.set_defaults(func=_cmd_download_sivigila)
 
     read_bulletin = sub.add_parser("bulletin", help="Extract the dengue table from a PDF.")
     read_bulletin.add_argument("pdf", type=Path)

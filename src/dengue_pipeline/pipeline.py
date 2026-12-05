@@ -6,22 +6,35 @@ that can run from the terminal, tests or a notebook.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
 from dengue_pipeline import quality, transform, warehouse
 from dengue_pipeline.config import (
+    DANE_POPULATION_FILES,
+    DIVIPOLA_DATASET,
     IDEAM_DATASETS,
+    MGN_DEPARTMENT_LAYER,
+    MGN_DEPARTMENT_TOLERANCE,
+    MGN_MUNICIPALITY_LAYER,
+    MGN_MUNICIPALITY_TOLERANCE,
+    MGN_SERVICE,
     NATIONAL_START_DATE,
     PILOT_START_DATE,
+    SISPRO_FACILITY_LAYER,
+    SISPRO_SERVICE,
+    SOCRATA_BASE,
     Paths,
     departments_for,
 )
-from dengue_pipeline.extract import bulletin, ideam, sivigila
+from dengue_pipeline.extract import bulletin, geography, hospitals, ideam, sivigila
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +46,8 @@ class PipelineSummary:
     checks: list[quality.CheckResult] = field(default_factory=list)
     sivigila_origin: str = "DESCONOCIDO"
     exports: list[Path] = field(default_factory=list)
+    geography_exports: list[Path] = field(default_factory=list)
+    hospital_exports: list[Path] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -70,23 +85,209 @@ def load_bronze(
     }
     for table, filename in references.items():
         rows[table] = warehouse.load_file(con, table, paths.reference / filename)
+    rows.update(load_geography_bronze(con, paths))
+    rows.update(load_hospitals_bronze(con, paths))
     return rows
+
+
+def load_geography_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
+    """Load the national geography references (T05) into bronze.
+
+    They are committed to the repository, so the pipeline stays offline. Refresh them
+    with ``dengue-pipeline download-geography``.
+    """
+    required = (
+        paths.divipola_national,
+        paths.population_projections,
+        paths.municipality_boundaries,
+        paths.department_boundaries,
+    )
+    missing = [p.name for p in required if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing geography references {missing} in {paths.geography}. "
+            "Run 'dengue-pipeline download-geography' (requires internet)."
+        )
+    boundaries = {
+        "bronze.mgn_municipalities": paths.municipality_boundaries,
+        "bronze.mgn_departments": paths.department_boundaries,
+    }
+    rows = {
+        "bronze.divipola_national": warehouse.load_file(
+            con, "bronze.divipola_national", paths.divipola_national
+        ),
+        "bronze.dane_population": warehouse.load_file(
+            con, "bronze.dane_population", paths.population_projections
+        ),
+    }
+    for table, path in boundaries.items():
+        attributes = geography.boundary_attributes(geography.read_geojson(path))
+        rows[table] = warehouse.load_dataframe(con, table, attributes)
+    return rows
+
+
+def download_geography(paths: Paths) -> dict[str, Any]:
+    """Download DIVIPOLA, MGN 2025 boundaries and DANE population; write a manifest."""
+    paths.geography.mkdir(parents=True, exist_ok=True)
+
+    divipola = geography.download_divipola(DIVIPOLA_DATASET)
+    divipola.write_csv(paths.divipola_national)
+    departments = sorted(divipola["cod_dpto"].drop_nulls().unique().to_list())
+
+    layers = (
+        (
+            MGN_MUNICIPALITY_LAYER,
+            paths.municipality_boundaries,
+            "MPIO_CDPMP",
+            ("DPTO_CCDGO", "MPIO_CDPMP", "MPIO_CNMBRE", "MPIO_TIPO", "MPIO_NANO"),
+            MGN_MUNICIPALITY_TOLERANCE,
+        ),
+        (
+            MGN_DEPARTMENT_LAYER,
+            paths.department_boundaries,
+            "DPTO_CCDGO",
+            ("DPTO_CCDGO", "DPTO_CNMBRE", "DPTO_NANO"),
+            MGN_DEPARTMENT_TOLERANCE,
+        ),
+    )
+    boundary_counts = {}
+    for layer, path, code_field, fields, tolerance in layers:
+        collection = geography.download_boundaries(
+            f"{MGN_SERVICE}/{layer}",
+            department_field="DPTO_CCDGO",
+            department_codes=departments,
+            code_field=code_field,
+            fields=fields,
+            tolerance=tolerance,
+        )
+        geography.write_geojson(collection, path)
+        boundary_counts[path.name] = len(collection["features"])
+
+    population = geography.download_population(DANE_POPULATION_FILES)
+    population.write_parquet(paths.population_projections, compression="zstd")
+
+    manifest: dict[str, Any] = {
+        "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "files": {
+            paths.divipola_national.name: {
+                "source": "DANE - DIVIPOLA (datos.gov.co)",
+                "url": f"{SOCRATA_BASE}/{DIVIPOLA_DATASET}.json",
+                "rows": divipola.height,
+            },
+            paths.municipality_boundaries.name: {
+                "source": "DANE - MGN 2025, capa Municipio",
+                "url": f"{MGN_SERVICE}/{MGN_MUNICIPALITY_LAYER}",
+                "features": boundary_counts[paths.municipality_boundaries.name],
+                "crs": "EPSG:4326",
+                "simplification_degrees": MGN_MUNICIPALITY_TOLERANCE,
+            },
+            paths.department_boundaries.name: {
+                "source": "DANE - MGN 2025, capa Departamento",
+                "url": f"{MGN_SERVICE}/{MGN_DEPARTMENT_LAYER}",
+                "features": boundary_counts[paths.department_boundaries.name],
+                "crs": "EPSG:4326",
+                "simplification_degrees": MGN_DEPARTMENT_TOLERANCE,
+            },
+            paths.population_projections.name: {
+                "source": "DANE - Proyecciones de población municipal por área",
+                "urls": list(DANE_POPULATION_FILES.values()),
+                "rows": population.height,
+            },
+        },
+    }
+    for name, entry in manifest["files"].items():
+        entry["sha256"] = hashlib.sha256((paths.geography / name).read_bytes()).hexdigest()
+    paths.geography_manifest.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    log.info("Geography saved to %s", paths.geography)
+    return manifest
+
+
+def load_hospitals_bronze(con: duckdb.DuckDBPyConnection, paths: Paths) -> dict[str, int]:
+    """Load SISPRO sites with installed beds (T06) into bronze."""
+    if not paths.hospital_sites.is_file():
+        raise FileNotFoundError(
+            f"Missing {paths.hospital_sites}. "
+            "Run 'dengue-pipeline download-hospitals' (requires internet)."
+        )
+    table = "bronze.sispro_facilities"
+    return {table: warehouse.load_file(con, table, paths.hospital_sites)}
+
+
+def download_hospitals(paths: Paths) -> dict[str, Any]:
+    """Download SISPRO sites with installed beds and write a manifest."""
+    layer_url = f"{SISPRO_SERVICE}/{SISPRO_FACILITY_LAYER}"
+    data = hospitals.download_layer(
+        layer_url, where=hospitals.FACILITY_WHERE, fields=hospitals.FACILITY_FIELDS
+    )
+    paths.hospitals.mkdir(parents=True, exist_ok=True)
+    data.write_csv(paths.hospital_sites)
+    domains = hospitals.coded_values(layer_url)
+    manifest: dict[str, Any] = {
+        "extracted_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "files": {
+            paths.hospital_sites.name: {
+                "source": "MinSalud - REPS vía SISPRO (IPS y capacidad instalada)",
+                "url": layer_url,
+                "where": hospitals.FACILITY_WHERE,
+                "rows": data.height,
+                "sha256": hashlib.sha256(paths.hospital_sites.read_bytes()).hexdigest(),
+            }
+        },
+        "coded_values": domains,
+    }
+    paths.hospitals_manifest.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    log.info("Hospitals saved to %s (%s sites)", paths.hospital_sites, data.height)
+    return manifest
+
+
+IDEAM_VARIABLE_SPECS: dict[str, tuple[str, str, str, str]] = {
+    "precipitation": ("precipitation", "sum", "precipitacion_mm", "ideam_precipitation"),
+    "temperature": ("temperature", "avg", "temperatura_c", "ideam_temperature"),
+    "humidity": ("humidity", "avg", "humedad_pct", "ideam_humidity"),
+}
+
+
+def download_ideam_variable(
+    paths: Paths,
+    variable: str,
+    *,
+    start_date: date | None = None,
+    end_date: date,
+    workers: int = 1,
+) -> Path:
+    """Download one IDEAM variable for the active scope."""
+    try:
+        dataset_key, aggregation, value_alias, path_attribute = IDEAM_VARIABLE_SPECS[variable]
+    except KeyError as error:
+        raise ValueError(
+            f"Unknown IDEAM variable {variable!r}; use one of {tuple(IDEAM_VARIABLE_SPECS)}."
+        ) from error
+    if start_date is None:
+        start_date = PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE
+    destination: Path = getattr(paths, path_attribute)
+    data = ideam.download_daily_variable(
+        IDEAM_DATASETS[dataset_key],
+        departments_for(paths.scope).values(),
+        start_date,
+        end_date,
+        aggregation=aggregation,
+        value_alias=value_alias,
+        workers=workers,
+        cache_dir=destination.parent / "_cache",
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data.write_parquet(destination, compression="zstd")
+    log.info("IDEAM %s saved to %s (%s rows)", variable, destination, data.height)
+    return destination
 
 
 def download_ideam(paths: Paths, *, start_date: date | None = None, end_date: date) -> Path:
     """Download precipitation again from datos.gov.co for the active scope."""
-    if start_date is None:
-        start_date = PILOT_START_DATE if paths.is_pilot else NATIONAL_START_DATE
-    data = ideam.download_daily_precipitation(
-        IDEAM_DATASETS["precipitation"],
-        departments_for(paths.scope).values(),
-        start_date,
-        end_date,
-    )
-    paths.ideam_precipitation.parent.mkdir(parents=True, exist_ok=True)
-    data.write_parquet(paths.ideam_precipitation, compression="zstd")
-    log.info("IDEAM saved to %s (%s rows)", paths.ideam_precipitation, data.height)
-    return paths.ideam_precipitation
+    return download_ideam_variable(paths, "precipitation", start_date=start_date, end_date=end_date)
 
 
 def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
@@ -99,6 +300,26 @@ def export_gold(con: duckdb.DuckDBPyConnection, directory: Path) -> list[Path]:
         target = path.as_posix().replace("'", "''")
         con.execute(f"COPY {quality.GOLD_TABLE} TO '{target}' (FORMAT {file_format})").fetchall()
         outputs.append(path)
+    return outputs
+
+
+GEOGRAPHY_TABLES = ("gold.municipalities", "gold.municipality_population")
+HOSPITAL_TABLES = ("gold.health_facilities", "gold.municipality_capacity")
+
+
+def export_geography(
+    con: duckdb.DuckDBPyConnection, directory: Path, tables: tuple[str, ...] = GEOGRAPHY_TABLES
+) -> list[Path]:
+    """Export gold reference tables (T05 geography, T06 hospitals) as Parquet and CSV."""
+    directory.mkdir(parents=True, exist_ok=True)
+    outputs = []
+    for table in tables:
+        name = table.split(".")[1]
+        for extension, file_format in (("parquet", "PARQUET"), ("csv", "CSV, HEADER")):
+            path = directory / f"{name}.{extension}"
+            target = path.as_posix().replace("'", "''")
+            con.execute(f"COPY {table} TO '{target}' (FORMAT {file_format})").fetchall()
+            outputs.append(path)
     return outputs
 
 
@@ -121,6 +342,8 @@ def run_pipeline(
         summary.checks = quality.run_checks(con)
         if export:
             summary.exports = export_gold(con, paths.gold)
+            summary.geography_exports = export_geography(con, paths.gold)
+            summary.hospital_exports = export_geography(con, paths.gold, HOSPITAL_TABLES)
     finally:
         con.close()
     return summary
