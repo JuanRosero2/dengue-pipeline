@@ -35,6 +35,15 @@ Al elegir un hospital, el mapa pinta su área y dice si es "según pacientes reg
 "estimado". Los porcentajes con menos de 5 pacientes se muestran como "menos de 5". El modo
 3D todavía no dibuja el área.
 
+**Casos esperados por hospital.** La página los calcula con ese reparto: casos esperados de
+cada municipio (de `data.js`) × la parte de sus pacientes hospitalizados que suele atender
+cada sede. Los pesos suman 1 por municipio, así que la suma de los hospitales es igual a la
+de los municipios. `report_data.py` usa el mismo reparto al regenerar `data.js`.
+
+`catchment.js` también agrega las sedes con camas que reciben pacientes en el reparto pero no
+notificaron casos el último año (por ejemplo, el hospital de Urrao): aparecen en el mapa con
+sus casos esperados, sin el detalle de casos notificados.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima

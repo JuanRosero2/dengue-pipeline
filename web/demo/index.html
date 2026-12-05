@@ -220,17 +220,47 @@ for (const d of DEPTS){
     TOWNS.set(m.c, m);
   }
 }
+/* catchment areas and the municipality -> hospital split (catchment.js, from the gold tables) */
+const REACH = window.CATCHMENT || {period:"2023-2025", areas:{}, split:{}, sites:{}};
+const NOTIFIED = new Set(DATA.hospitals.map(h => h.id));
+/* sites with beds that receive patients in the split but notified no case in the last year
+   are not in data.js: add them, so a town's own hospital is never missing from the map */
+for (const [id, s] of Object.entries(REACH.sites)){
+  const town = TOWNS.get(s.t);
+  if (NOTIFIED.has(id) || !town) continue;
+  DATA.hospitals.push({id, n:s.n, town:s.t, p:s.p || town.p, beds:s.b, quiet:true});
+}
 for (const h of DATA.hospitals){
   const town = TOWNS.get(h.town);
   if (!town) continue;
   h.at = town;
   town.h.push(h);
 }
-const townName = code => TOWNS.has(code) ? `${TOWNS.get(code).n} (${TOWNS.get(code).dept.n})` : "Municipio sin identificar";
-/* catchment areas and the municipality -> hospital split (catchment.js, from the gold tables) */
-const REACH = window.CATCHMENT || {period:"2023-2025", areas:{}, split:{}, names:{}};
 const HOSP_BY_ID = new Map(DATA.hospitals.map(h => [h.id, h]));
-const siteName = id => REACH.names[id] || HOSP_BY_ID.get(id)?.n || "Sede " + id;
+/* expected cases per hospital = Σ expected cases of each town × share of the town's patients
+   the hospital receives. Weights add up to 1 per town, so hospitals add up to their towns. */
+if (Object.keys(REACH.split).length){
+  const main = new Map();  /* the town that sends each hospital most of its expected cases */
+  for (const h of DATA.hospitals) h.next = [0, 0];
+  for (const [code, s] of Object.entries(REACH.split)){
+    const town = TOWNS.get(code);
+    if (!town) continue;
+    for (const [id, w] of s.w){
+      const h = HOSP_BY_ID.get(id);
+      if (!h) continue;
+      h.next = h.next.map((v, i) => v + town.next[i] * w);
+      if (!main.has(id) || town.next[0] * w > main.get(id)[1]) main.set(id, [town, town.next[0] * w]);
+    }
+  }
+  /* the trend compares with recent observed cases, which only data.js has per hospital; for
+     sites added above, use the trend of the town that sends them most patients */
+  for (const h of DATA.hospitals){
+    if (Math.max(...h.next) < 5) h.trend = "pocos";
+    else if (h.quiet || h.trend === "pocos") h.trend = main.has(h.id) ? main.get(h.id)[0].trend : "pocos";
+  }
+}
+const townName = code => TOWNS.has(code) ? `${TOWNS.get(code).n} (${TOWNS.get(code).dept.n})` : "Municipio sin identificar";
+const siteName = id => HOSP_BY_ID.get(id)?.n || REACH.sites[id]?.n || "Sede " + id;
 const METHOD = {r:"Según pacientes registrados", e:"Estimado por distancia y camas"};
 const pct = v => v.toLocaleString("es-CO", {maximumFractionDigits:1}) + " %";
 /* a town without a hospital points to the nearest town that has one: inside its department,
@@ -367,7 +397,7 @@ function referLabels(town, host){
 }
 function drawLegend(){
   const {d, m} = state;
-  const hospitals = "<span>Cilindro azul con cruz: hospital o clínica con camas que notificó casos; azul oscuro: el seleccionado</span>";
+  const hospitals = "<span>Cilindro azul con cruz: hospital o clínica con camas; azul oscuro: el seleccionado</span>";
   const reach = state.h && state.mode !== "3d" ? REACH.areas[state.h.id] : null;
   if (reach){
     const what = reach.m === "r" ? `los municipios de donde vinieron el 80 % de sus pacientes hospitalizados (${REACH.period})` :
@@ -530,14 +560,15 @@ function reachCard(h){
   const more = a.t.length > 8 ? `<br>y ${a.t.length - 8} municipios más (ver mapa)` : "";
   const note = a.m === "r" ? `Municipios de donde vinieron el 80 % de sus ${fmt(a.n)} pacientes hospitalizados (${REACH.period}). Es la institución que notificó el caso: puede haber remisiones.` :
     "Municipios para los que es el hospital más probable según distancia en línea recta y camas. No hay suficientes pacientes registrados para medirlo.";
-  return `<div class="card"><h3>Área de alcance</h3><span class="badge">${METHOD[a.m]}</span><p class="small">${rows}${more}</p><p class="small muted">${note}</p></div>`;
+  return `<div class="card"><h3>Área de alcance</h3><span class="badge">${METHOD[a.m]}</span><p class="small">${rows}${more}</p><p class="small muted">${note}</p>` +
+    `<p class="small muted">Casos esperados del hospital: los de cada municipio multiplicados por la parte de sus pacientes que suele atender esta sede.</p></div>`;
 }
 function splitCard(m){
   const s = REACH.split[m.c];
   if (!s) return "";
-  /* the split uses every REPS site with beds; the map only lists those that notified cases */
-  const quiet = id => HOSP_BY_ID.has(id) ? "" : ` <span class="muted">(no notificó casos en ${DATA.dataUntil.slice(0, 4)})</span>`;
-  const rows = s.w.map(([id, v]) => `${esc(siteName(id))}: ${pct(v)}${quiet(id)}`).join("<br>") + (s.o >= 0.5 ? `<br>Otros hospitales: ${pct(s.o)}` : "");
+  const quiet = id => HOSP_BY_ID.get(id)?.quiet ? ` <span class="muted">(no notificó casos en ${DATA.dataUntil.slice(0, 4)})</span>` : "";
+  const top = s.w.slice(0, 5), rest = 100 * (1 - top.reduce((sum, [, w]) => sum + w, 0));
+  const rows = top.map(([id, w]) => `${esc(siteName(id))}: ${pct(100 * w)}${quiet(id)}`).join("<br>") + (rest >= 0.5 ? `<br>Otros hospitales: ${pct(rest)}` : "");
   const note = s.m === "r" ? `Parte de sus pacientes hospitalizados que atendió cada hospital con camas (${REACH.period}).` :
     "Pocos pacientes registrados: estimado con los 3 hospitales más cercanos en línea recta, según sus camas.";
   return `<div class="card"><h3>¿A qué hospitales van sus pacientes?</h3><span class="badge">${METHOD[s.m]}</span><p class="small">${rows}</p><p class="small muted">${note}</p></div>`;
@@ -548,6 +579,12 @@ function hospitalPanel(h, add, side){
   add(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span></div>`);
   add(trendCard(h.trend));
   add(tiles(h.next));
+  if (h.quiet){
+    /* added from the catchment data: no notified cases, so no detail and no report */
+    add(`<div class="card"><p class="small muted">Esta sede no notificó casos de dengue en ${year}. Sus casos esperados salen del reparto de los municipios que atiende, no de su propia historia.</p></div>`);
+    add(reachCard(h));
+    return;
+  }
   add(`<div class="tiles3">${tile(few(h.cases), "casos en " + year)}${tile(percent(h.admitted), "hospitalizados")}${tile(percent(h.severe), "dengue grave")}</div>`);
   add(reachCard(h));
   const button = document.createElement("button");
@@ -606,7 +643,7 @@ function drawSide(){
   if (h){
     hospitalPanel(h, add, side);
   } else if (m){
-    const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas que notifique. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas que notifiquen en este departamento.";
+    const where = m.h.length ? m.h.length + " hospital(es) o clínica(s) con camas" : m.refer.length ? `Sin hospital con camas. El más cercano está en ${esc(m.refer[0].at.n)}${m.refer[0].at.dept === d ? "" : " (" + esc(m.refer[0].at.dept.n) + ")"}, a unos ${km(m.p, m.refer[0].at.p)} km en línea recta.` : "No hay hospitales con camas en este departamento.";
     add(`<div class="card"><h2>${esc(m.n)}</h2><p class="muted small">${where}</p></div>`);
     add(trendCard(m.trend));
     add(tiles(m.next));

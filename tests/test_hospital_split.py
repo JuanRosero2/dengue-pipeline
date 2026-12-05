@@ -138,10 +138,33 @@ def test_web_file_keeps_small_counts_hidden(con: duckdb.DuckDBPyConnection) -> N
             "enough_data": [True, True],
         }
     )
-    data = catchment_web.build(area, split)
+    data = catchment_web.build(area, split, FACILITIES)
     assert data["areas"][BIG] == {"m": "r", "n": 40, "t": [["76001", 90.0], ["76109", None]]}
     # The coastal site has no registered area: it gets the towns where it ranks first.
     assert data["areas"][TOWN_SITE]["m"] == "e"
     assert ["76109", None] in data["areas"][TOWN_SITE]["t"]
-    assert data["split"]["76001"] == {"m": "r", "w": [[BIG, 66.7], [SMALL, 33.3]], "o": 0.0}
-    assert set(data["names"]) >= {BIG, SMALL, TOWN_SITE}
+    # Every weight is kept, so the page can split a forecast without losing patients.
+    assert data["split"]["76001"] == {"m": "r", "w": [[BIG, 0.66667], [SMALL, 0.33333]]}
+    for town in data["split"].values():
+        assert sum(w for _, w in town["w"]) == pytest.approx(1, abs=1e-4)
+
+
+def test_web_file_places_sites_only_with_trusted_coordinates(
+    con: duckdb.DuckDBPyConnection,
+) -> None:
+    split = con.sql("SELECT * FROM gold.municipality_hospital_split").pl()
+    no_area = pl.DataFrame(
+        schema={
+            "facility_id": pl.Utf8,
+            "origin_municipality_code": pl.Utf8,
+            "origin_rank": pl.Int32,
+            "facility_hospitalized": pl.Int32,
+            "share_of_facility": pl.Float64,
+            "small_count": pl.Boolean,
+            "in_catchment": pl.Boolean,
+            "enough_data": pl.Boolean,
+        }
+    )
+    sites = catchment_web.build(no_area, split, FACILITIES)["sites"]
+    assert sites[BIG] == {"n": "Grande", "t": "76001", "p": [-76.53, 3.45], "b": 300}
+    assert sites[MISPLACED]["p"] is None  # the page draws it at its town's point

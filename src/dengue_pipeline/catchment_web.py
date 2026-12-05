@@ -1,16 +1,19 @@
 """Catchment areas and the municipality -> hospital split, for the web map.
 
-Reads two exported gold tables (``facility_catchment_area`` and
-``municipality_hospital_split``), so it needs only ``dengue-pipeline run``, never the
-microdata. Writes ``web/demo/catchment.js``:
+Reads three exported gold tables (``facility_catchment_area``,
+``municipality_hospital_split`` and ``health_facilities``), so it needs only
+``dengue-pipeline run``, never the microdata. Writes ``web/demo/catchment.js``:
 
 * ``areas``: per site id, ``m`` = ``"r"`` (según pacientes registrados: the municipalities
   with 80% of its hospitalized patients, with their percentage) or ``"e"`` (estimado: the
   municipalities whose main hospital it is in the split), and ``t`` = ``[code, percent]``.
   A percentage built on fewer than 5 patients is ``null`` ("menos de 5").
-* ``split``: per municipality, ``m`` as above and ``w`` = its top hospitals as
-  ``[site id, percent]``; ``o`` is the percentage left for the rest.
-* ``names``: the name of every site listed in ``split``.
+* ``split``: per municipality, ``m`` as above and ``w`` = every hospital that receives its
+  patients as ``[site id, weight]``, largest first. Weights add up to 1, so the page turns
+  each municipality's expected cases into expected cases per hospital without losing any.
+* ``sites``: every site in ``split``: ``n`` name, ``t`` municipality, ``p`` ``[lon, lat]``
+  (``null`` when REPS has no usable coordinates) and ``b`` installed beds. Some notified no
+  case in the last year and are missing from ``data.js``.
 
 Run: ``uv run python -m dengue_pipeline.catchment_web``.
 """
@@ -27,17 +30,16 @@ import polars as pl
 
 from dengue_pipeline.config import Paths
 
-#: Hospitals listed per municipality; the rest are summed in ``o``.
-TOP_HOSPITALS = 5
 REGISTERED = "según pacientes registrados"
+#: Coordinates the map can trust; the rest are drawn at the municipality's point.
+GOOD_LOCATION = ("precisa", "centro del municipio")
 
 
 def _percent(value: float) -> float:
     return round(value * 100, 1)
 
 
-def build(area: pl.DataFrame, split: pl.DataFrame) -> dict[str, Any]:
-    """Assemble the web payload from the two gold tables."""
+def _areas(area: pl.DataFrame, split: pl.DataFrame) -> dict[str, dict[str, Any]]:
     areas: dict[str, dict[str, Any]] = {}
     inside = area.filter(pl.col("enough_data") & pl.col("in_catchment")).sort(
         "facility_id", "origin_rank"
@@ -61,37 +63,48 @@ def build(area: pl.DataFrame, split: pl.DataFrame) -> dict[str, Any]:
                 "m": "e",
                 "t": [[code, None] for code in rows["municipality_code"].to_list()],
             }
+    return dict(sorted(areas.items()))
 
+
+def build(area: pl.DataFrame, split: pl.DataFrame, facilities: pl.DataFrame) -> dict[str, Any]:
+    """Assemble the web payload from the gold tables."""
     towns: dict[str, dict[str, Any]] = {}
     ordered = split.sort("municipality_code", "facility_rank")
     for (code,), rows in ordered.group_by("municipality_code", maintain_order=True):
-        top = rows.head(TOP_HOSPITALS)
-        rest = 1 - float(top["weight"].sum())
         towns[str(code)] = {
             "m": "r" if rows["method"][0] == REGISTERED else "e",
             "w": [
-                [site, _percent(w)] for site, w in top.select("facility_id", "weight").iter_rows()
+                [site, round(w, 5)] for site, w in rows.select("facility_id", "weight").iter_rows()
             ],
-            "o": max(_percent(rest), 0.0),
         }
-    # Names of every site the split mentions: some notified no case in the last year and are
-    # not in data.js.
-    names = dict(
-        split.select("facility_id", "facility_name").unique().sort("facility_id").iter_rows()
-    )
-    used = {site for town in towns.values() for site, _ in town["w"]}
-    return {
-        "period": "2023-2025",
-        "areas": dict(sorted(areas.items())),
-        "split": towns,
-        "names": {site: names[site] for site in sorted(used)},
-    }
+    used = sorted({site for town in towns.values() for site, _ in town["w"]})
+    sites: dict[str, dict[str, Any]] = {}
+    chosen = facilities.filter(pl.col("facility_id").is_in(used)).sort("facility_id")
+    for site, name, town, lat, lon, beds, quality in chosen.select(
+        "facility_id",
+        "facility_name",
+        "municipality_code",
+        "latitude",
+        "longitude",
+        "registered_beds",
+        "location_quality",
+    ).iter_rows():
+        placed = quality in GOOD_LOCATION and lat is not None and lon is not None
+        sites[site] = {
+            "n": name,
+            "t": town,
+            "p": [round(lon, 5), round(lat, 5)] if placed else None,
+            "b": beds,
+        }
+    return {"period": "2023-2025", "areas": _areas(area, split), "split": towns, "sites": sites}
 
 
 def write(paths: Paths, target: Path | None = None) -> Path:
-    area = pl.read_parquet(paths.gold / "facility_catchment_area.parquet")
-    split = pl.read_parquet(paths.gold / "municipality_hospital_split.parquet")
-    data = build(area, split)
+    data = build(
+        pl.read_parquet(paths.gold / "facility_catchment_area.parquet"),
+        pl.read_parquet(paths.gold / "municipality_hospital_split.parquet"),
+        pl.read_parquet(paths.gold / "health_facilities.parquet"),
+    )
     target = target or paths.root / "web" / "demo" / "catchment.js"
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     target.write_text(f"window.CATCHMENT={text};\n", encoding="utf-8", newline="\n")
