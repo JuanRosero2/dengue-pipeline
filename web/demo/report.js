@@ -36,10 +36,22 @@ const Report = (() => {
   const day = iso => `${+iso.slice(8)} ${MONTH_NAMES[+iso.slice(5, 7) - 1].slice(0, 3)} ${iso.slice(0, 4)}`;
   const year = () => DATA.dataUntil.slice(0, 4);
 
+  /* current-year bulletin: district if the town is one, otherwise its whole department */
+  function situation(town){
+    const b = window.BULLETIN;
+    if (!b) return null;
+    if (!town) return {...b.country, level:"country", b};
+    if (b.districts[town]) return {...b.districts[town], level:"district", b};
+    const dept = b.departments[town.slice(0, 2)];
+    return dept ? {...dept, level:"department", b} : null;
+  }
+  const signed = v => v == null ? "sin dato" : (v > 0 ? "+" : "") + v.toLocaleString("es-CO");
+
   const SECTIONS = {
     load: ["Carga actual", h => [
       `Casos de dengue notificados en ${year()}: ${num(h.cases)}.`,
-      `Camas instaladas según REPS (2023): ${h.beds}. No indica camas libres.`]],
+      `Camas instaladas según REPS (2023): ${h.beds}. No indica camas libres.`,
+      ...(situation(h.town) ? [(s => `En ${s.b.year}, ${s.level === "district" ? "el distrito" : "su departamento"} lleva ${s.cases.toLocaleString("es-CO")} casos (boletín INS, semana ${s.b.week}; preliminar, no es del hospital).`)(situation(h.town))] : [])]],
     severity: ["Gravedad", h => [
       `Casos hospitalizados: ${pct(h.admitted)}.`,
       `Casos de dengue grave: ${pct(h.severe)}.`,
@@ -113,7 +125,8 @@ const Report = (() => {
     };
     request.value = "";
     generate.disabled = false;
-    status.textContent = "Elija los datos, escriba qué quiere ver y pulse Generar gráficas.";
+    status.textContent = "Elija los datos, escriba qué quiere ver y pulse Generar gráficas." +
+      (Charts.online ? " Su frase se envía a Gemini (Google): no escriba datos personales." : "");
     generate.onclick = async () => {
       const keys = data.chosen();
       if (!keys.length){ status.textContent = "Marque al menos un dato para las gráficas."; return; }
@@ -122,11 +135,12 @@ const Report = (() => {
       status.textContent = "La IA está armando las gráficas…";
       let next, message;
       try {
-        next = await Charts.plan(keys, request.value.trim());
-        message = `Gráficas elegidas por la IA local (${Charts.model}). Solo usa los datos marcados; las cifras las dibuja el programa.`;
+        const answer = await Charts.plan(keys, request.value.trim());
+        next = answer.charts;
+        message = `Gráficas elegidas por ${answer.by}. Solo usa los datos marcados; las cifras las dibuja el programa.`;
       } catch {
         next = Charts.defaults(keys);
-        message = `La IA no está disponible (requiere Ollama con ${Charts.model}). Se dibujaron las gráficas estándar de los datos marcados.`;
+        message = `La IA no está disponible (${Charts.online ? "ni Gemini ni " : "requiere "}Ollama con ${Charts.model}). Se dibujaron las gráficas estándar de los datos marcados.`;
       }
       if (opened !== current) return;
       specs = next;
@@ -160,7 +174,16 @@ const Report = (() => {
     };
     find("[data-print]").onclick = () => print();
     find("[data-close]").onclick = () => box.close();
+    /* a click on the dark area around the report closes it too. The press must also start
+       outside, so selecting text and releasing there does not close it */
+    const outside = e => {
+      const r = box.getBoundingClientRect();
+      return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    let pressedOutside = false;
+    box.onpointerdown = e => { pressedOutside = outside(e); };
+    box.onclick = e => { if (pressedOutside && outside(e)) box.close(); };
     box.showModal();
   }
-  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, day, AGES, TREND};
+  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, situation, signed, day, AGES, TREND};
 })();

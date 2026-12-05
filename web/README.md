@@ -19,6 +19,12 @@ uv run --extra ml python -m dengue_pipeline.report_data --cases <sivigila.parque
 Los conteos de 1 a 4 se ocultan y los hospitales con menos de 20 casos no muestran porcentajes.
 `report.js` es el asistente de reportes: arma el texto en el navegador, sin enviar datos.
 
+## Situación 2026
+
+`bulletin.js` resume `data/gold/bulletin_2026_entities.parquet` (boletines del INS). Se genera con
+`uv run python -m dengue_pipeline.bulletin_web`. La tarjeta muestra el acumulado del año por departamento
+o distrito.
+
 ## Área de alcance de cada hospital
 
 `catchment.js` trae, para cada hospital, los municipios de su área (los que suman el 80 % de
@@ -44,6 +50,22 @@ de los municipios. `report_data.py` usa el mismo reparto al regenerar `data.js`.
 notificaron casos el último año (por ejemplo, el hospital de Urrao): aparecen en el mapa con
 sus casos esperados, sin el detalle de casos notificados.
 
+## Solo Colombia en el mapa
+
+`outline.js` es el borde del país (DANE MGN 2025): lo escribe `prepare_geo.py` con las líneas
+que pertenecen a un solo departamento. El mapa tapa todo lo de fuera y no deja salir de Colombia.
+
+## Clínicas cercanas (oculta)
+
+**No se muestra en la página** (`SHOW_NEARBY = false` en `index.html`): las distancias de las
+sedes sin ubicación exacta están mal calculadas y se corrigen aparte.
+
+En la ficha de un hospital, `nearby.js` lista hasta 5 sedes dentro del radio elegido (10, 20 o
+30 km; 20 por defecto). Si no hay ninguna, muestra solo la más cercana. Las distancias son en
+línea recta y no indican cupo. Cuando una de las dos sedes no tiene ubicación exacta se usa la
+cabecera de su municipio y se marca con ≈; en el mismo municipio no se mide. No se sugieren
+sedes sin pacientes de dengue registrados.
+
 ## Noticias
 
 `news.js` guarda titular, medio, fecha y enlace de los últimos 90 días, sobre dengue y sobre clima
@@ -59,10 +81,15 @@ puede haber errores. Las noticias no cambian el pronóstico.
 
 ## IA del reporte
 
-La persona marca los datos y escribe qué quiere ver; un modelo local ([Ollama](https://ollama.com)
-con `gemma3:4b`, `ollama pull gemma3:4b`) elige qué gráficas dibujar y su forma. Las cifras las
-dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe. Si Ollama no está (por
-ejemplo en una página publicada), se dibujan las gráficas estándar de los datos marcados.
+La persona marca los datos y escribe qué quiere ver; la IA elige qué gráficas dibujar y su
+forma. Las cifras las dibuja `charts.js` desde `data.js`: el modelo no las recibe ni las escribe.
+
+1. Gemini, a través del servidor de [`proxy/`](../proxy/README.md), que guarda la clave
+   (`PROXY_URL` en `charts.js`); sirve también en el celular. A Google le llegan los nombres de
+   los datos marcados y la frase escrita.
+2. Si falla, un modelo local ([Ollama](https://ollama.com) con `gemma3:4b`,
+   `ollama pull gemma3:4b`).
+3. Si tampoco está, las gráficas estándar de los datos marcados.
 
 El PDF se crea en el navegador, sin librerías ni envío de datos; sus páginas son imágenes.
 
@@ -90,7 +117,7 @@ de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo 
 lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
 reporte es un informe técnico formal: membrete con el logo, código de documento (por
 ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
-firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+firmas y pie con número de página. Se abre en una pestaña con "Descargar PDF" (descarga directa; sus páginas son imágenes), "Imprimir" y "Volver"
 (si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
 descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
 el mismo membrete.
