@@ -315,6 +315,10 @@ class Paths:
         return self.sivigila_microdata_aggregates / "hospitalizados_sede_mes.parquet"
 
     @property
+    def facility_origin_counts(self) -> Path:
+        return self.sivigila_microdata_aggregates / "hospitalizados_sede_origen_anio.parquet"
+
+    @property
     def bulletins_current(self) -> Path:
         """Extracted dengue tables of the current-year INS bulletins (task T03)."""
         return self.data / "raw" / "boletines_2026"

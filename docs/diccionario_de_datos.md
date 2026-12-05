@@ -236,3 +236,31 @@ total nacional) y boletín de fin de mes de 2026 (11 cortes, semanas 4 a 47).
 
 Los departamentos **no incluyen** sus distritos: para el total del Valle del Cauca hay que
 sumar Valle, Cali y Buenaventura.
+
+
+### `gold.facility_catchment` (área de influencia, tarea T07)
+
+De dónde vienen los hospitalizados por dengue que notificó cada sede: una fila por sede,
+periodo (cada año 2016-2025 y el total `2016-2025`), base de origen (`ocurrencia` o
+`residencia`) y municipio de origen. **Llave:** `facility_id` + `period` + `origin_basis` +
+`origin_municipality_code`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `facility_id` | texto | Sede notificadora (12 dígitos), igual a `gold.health_facilities.facility_id` |
+| `facility_name`, `provider_name`, `registered_beds` | texto / entero | Datos REPS, si la sede tiene camas |
+| `facility_municipality_code` | texto | Municipio de la sede |
+| `in_reps_with_beds` | booleano | La sede está entre las 1 819 sedes con camas |
+| `period`, `year` | texto / entero | Año de hospitalización, o `2016-2025` (con `year` vacío) |
+| `origin_basis` | texto | `ocurrencia` (donde se infectó, la base de los pronósticos) o `residencia` |
+| `origin_municipality_code`, `origin_municipality_name` | texto | Municipio de origen del paciente |
+| `origin_in_catalog` | booleano | Falso para casos importados (`01…`) o municipios desconocidos (`…000`) |
+| `same_municipality` | booleano | El paciente era del mismo municipio de la sede |
+| `hospitalized` | entero | Hospitalizados notificados por la sede con ese origen |
+| `share_of_facility` | decimal | Parte de los hospitalizados de la sede que vienen de ese origen |
+| `share_of_origin` | decimal | Parte de los hospitalizados del municipio de origen que notificó esta sede: **la proporción histórica para repartir un pronóstico municipal entre hospitales (T12)** |
+| `small_count` | booleano | Menos de 5 hospitalizados: ocultar en vistas públicas |
+
+Es la sede que **notificó**; casi siempre es la que internó al paciente, pero puede haber
+remisiones. Las participaciones suman 1 por sede y por municipio de origen (control de
+calidad "Área de influencia por hospital").

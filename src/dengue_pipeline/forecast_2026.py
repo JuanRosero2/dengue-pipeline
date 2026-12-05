@@ -86,7 +86,7 @@ def forecast(
             origin_index = extended.months.index(origin)
             target_index = extended.months.index(month)
             row = feature_row(extended, target_index, origin_index)
-            x = pl.DataFrame([row]).select(features).to_numpy().astype(float)
+            x: Any = pl.DataFrame([row]).select(features).to_numpy().astype(float)
             out.append(
                 {
                     "municipality_code": panel.municipality_code,

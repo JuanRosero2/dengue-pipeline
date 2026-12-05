@@ -193,7 +193,7 @@ def backtest_models(
                 features = [*COUNT_FEATURES, *(CLIMATE_FEATURES if climate else ())]
                 for name, factory in MODELS.items():
                     model = factory(features)
-                    x_train = train.select(features).to_numpy().astype(float)
+                    x_train: Any = train.select(features).to_numpy().astype(float)
                     model.fit(x_train, train["actual"].to_numpy())
                     predicted = model.predict(batch.select(features).to_numpy().astype(float))
                     label = name if climate else f"{name}_sin_clima"
