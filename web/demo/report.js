@@ -47,23 +47,71 @@ const Report = (() => {
   }
   const signed = v => v == null ? "sin dato" : (v > 0 ? "+" : "") + v.toLocaleString("es-CO");
 
+  /* What exists about a site for the selected month. Every view of a site reads this, so all of
+     them follow the date. Hospitalizations and their origin: 2016-2025. Notified cases and their
+     profile (ages, sex, laboratory): only the last year of microdata. */
+  function site(h, ym = Period.get()){
+    const kind = Period.kind(ym), y = ym.slice(0, 4), last = year();
+    const history = window.HOSPITAL_HISTORY?.[h.id] || {};
+    const monthsOf = a => Array.from({length:12}, (_, i) => `${a}-${String(i + 1).padStart(2, "0")}`);
+    const profileNote = `Sexo, edad, laboratorio y casos notificados por sede solo existen para ${last}`;
+    const base = {kind, ym, year:y, when:Period.name(ym), history:history[y] || null, month:history[ym] || null};
+    if (kind === "fc"){
+      const months = Period.F.forecastMonths;
+      const origins = [];
+      for (const [code, s] of Object.entries(window.CATCHMENT?.split || {})){
+        const w = s.w.find(([id]) => id === h.id)?.[1], v = w ? Period.muni(code, ym) : null;
+        if (v != null) origins.push([code, v * w]);
+      }
+      return {...base, mode:"fc", months, values:months.map(m => Period.hospital(h, m)),
+        monthlyTitle:`Casos esperados por mes (pronóstico, ${Period.short(months[0])} a ${Period.short(months[months.length - 1])})`,
+        origins:origins.sort((a, b) => b[1] - a[1]).slice(0, 5), originsTitle:`Casos esperados por municipio de origen, ${Period.name(ym)}`,
+        profile:last, profileNote:`${profileNote}: se muestran como referencia, no son de ${Period.name(ym)}.`};
+    }
+    if (kind === "obs" && y === last && h.monthly){
+      return {...base, mode:"cases", months:monthsOf(y), values:h.monthly, monthlyTitle:`Casos notificados por mes, ${y}`,
+        origins:h.origins, originsTitle:`De dónde vienen sus casos notificados en ${y}`, profile:last, profileNote:""};
+    }
+    if (kind === "obs"){
+      const months = monthsOf(y);
+      return {...base, mode:"hosp", months, values:months.map(m => history[m]?.[0] || null),
+        monthlyTitle:`Hospitalizados con dengue por mes, ${y}`,
+        origins:window.HOSPITAL_ORIGINS?.[h.id]?.[y] || [], originsTitle:`De dónde venían sus hospitalizados en ${y}`,
+        profile:null, profileNote:`${profileNote}: no hay detalle de ${y}.`};
+    }
+    return {...base, mode:"none", months:[], values:[], monthlyTitle:"Casos por mes", origins:[], originsTitle:"De dónde vienen",
+      profile:null, profileNote:`En ${Period.name(ym)} no hay datos por hospital: los boletines de 2026 solo llegan hasta departamento.`};
+  }
+  const count = v => v == null ? "sin dato" : num(v);
+
   const SECTIONS = {
-    load: ["Carga actual", h => [
-      `Casos de dengue notificados en ${year()}: ${num(h.cases)}.`,
+    load: ["Carga del periodo", h => { const s = site(h); return [
+      s.mode === "fc" ? `Casos esperados en ${s.when}: ${count(Period.hospital(h, s.ym))}.` :
+      s.mode === "cases" ? `Casos de dengue notificados en ${s.when}: ${count(h.monthly[+s.ym.slice(5) - 1])}; en todo ${s.year}: ${num(h.cases)}.` :
+      s.mode === "hosp" ? `Hospitalizados con dengue en ${s.when}: ${s.month ? num(s.month[0]) : "sin registros"}; en todo ${s.year}: ${s.history ? num(s.history[0]) : "sin registros"}.` :
+      s.profileNote,
       `Camas instaladas según REPS (2023): ${h.beds}. No indica camas libres.`,
-      ...(situation(h.town) ? [(s => `En ${s.b.year}, ${s.level === "district" ? "el distrito" : "su departamento"} lleva ${s.cases.toLocaleString("es-CO")} casos (boletín INS, semana ${s.b.week}; preliminar, no es del hospital).`)(situation(h.town))] : [])]],
-    severity: ["Gravedad", h => [
-      `Casos hospitalizados: ${pct(h.admitted)}.`,
-      `Casos de dengue grave: ${pct(h.severe)}.`,
-      `Confirmados por laboratorio: ${pct(h.lab)}.`,
-      `Días entre inicio de síntomas y notificación (mediana): ${h.delay == null ? "sin dato (pocos casos)" : h.delay}.`]],
-    people: ["Pacientes por edad y sexo", h => h.ages ? [
-      ...h.ages.map((v, i) => `${AGES[i]}: ${num(v)}.`), `Mujeres: ${pct(h.female)}.`] : ["Sin detalle: pocos casos."]],
-    origin: ["De dónde vienen", (h, name) => h.origins.map(([code, v]) => `${name(code)}: ${num(v)} casos.`)],
-    outlook: ["Pronóstico", h => Period.F.forecastMonths.slice(0, 3).map(ym => {
-      const v = Period.hospital(h, ym), r = Period.range(v, ym), info = Period.info(ym);
-      return `${Period.Name(ym)} (${info.status}): ${num(v)} casos esperados${r ? `, entre ${num(r[0])} y ${num(r[1])}` : ""}.`;
-    })],
+      ...(s.year >= "2026" && situation(h.town) ? [(b => `En ${b.b.year}, ${b.level === "district" ? "el distrito" : "su departamento"} lleva ${b.cases.toLocaleString("es-CO")} casos (boletín INS, semana ${b.b.week}; preliminar, no es del hospital).`)(situation(h.town))] : [])]; }],
+    severity: ["Gravedad", h => { const s = site(h); return s.profile ? [
+      ...(s.profileNote ? [s.profileNote] : []),
+      `Casos hospitalizados en ${s.profile}: ${pct(h.admitted)}.`,
+      `Casos de dengue grave en ${s.profile}: ${pct(h.severe)}.`,
+      `Confirmados por laboratorio en ${s.profile}: ${pct(h.lab)}.`,
+      `Días entre inicio de síntomas y notificación en ${s.profile} (mediana): ${h.delay == null ? "sin dato (pocos casos)" : h.delay}.`] :
+      [...(s.mode === "hosp" && s.history ? [`Hospitalizados con dengue grave en ${s.year}: ${num(s.history[1])} de ${num(s.history[0])}.`] : []), s.profileNote]; }],
+    people: ["Pacientes por edad y sexo", h => { const s = site(h); return !s.profile ? [s.profileNote] : [
+      ...(s.profileNote ? [s.profileNote] : []),
+      ...(h.ages ? [...h.ages.map((v, i) => `${AGES[i]} (${s.profile}): ${num(v)}.`), `Mujeres (${s.profile}): ${pct(h.female)}.`] : ["Sin detalle: pocos casos."])]; }],
+    origin: ["De dónde vienen", (h, name) => { const s = site(h);
+      return s.origins.length ? [`${s.originsTitle}:`, ...s.origins.map(([code, v]) => `${name(code)}: ${num(v)}.`)] : [s.mode === "none" ? s.profileNote : `Sin registros de origen para ${s.year}.`]; }],
+    outlook: ["Pronóstico", h => {
+      const s = site(h), all = Period.F.forecastMonths;
+      if (s.mode !== "fc") return [`${Period.Name(s.ym)} es un periodo pasado: no se incluye pronóstico.`];
+      return all.slice(all.indexOf(s.ym), all.indexOf(s.ym) + 3).map(ym => {
+        const v = Period.hospital(h, ym), r = Period.range(v, ym), info = Period.info(ym);
+        return `${Period.Name(ym)} (${info.status}): ${num(v)} casos esperados${r ? `, entre ${num(r[0])} y ${num(r[1])}` : ""}.`;
+      });
+    }],
     news: ["Noticias recientes", h => {
       const {items, scope} = newsFor(h.town), weather = climateFor(h.town);
       if (!items.length && !weather.length) return ["No se encontraron titulares recientes."];
@@ -72,16 +120,20 @@ const Report = (() => {
         ...(items.length ? [`Dengue en ${scope === "town" ? "su municipio" : "su departamento"}:`, ...items.slice(0, 3).map(line)] : []),
         ...(weather.length ? ["Clima que puede influir en el dengue (departamento o país):", ...weather.map(line)] : [])];
     }],
-    trust: ["Qué tan confiable es", () => Period.F.forecastMonths.slice(0, 3).map(ym => {
-      const i = Period.info(ym);
-      return `${Period.Name(ym)} (a ${i.h} ${i.h === 1 ? "mes" : "meses"}): error histórico de ${pct(i.wape_a)} en 2024-2025 y ${pct(i.wape_b)} en 2026; ${i.status}.`;
-    })]
+    trust: ["Qué tan confiable es", () => {
+      const ym = Period.get(), all = Period.F.forecastMonths;
+      if (Period.kind(ym) !== "fc") return [`${Period.Name(ym)} son datos observados: no llevan error de pronóstico.`];
+      return all.slice(all.indexOf(ym), all.indexOf(ym) + 3).map(m => {
+        const i = Period.info(m);
+        return `${Period.Name(m)} (a ${i.h} ${i.h === 1 ? "mes" : "meses"}): error histórico de ${pct(i.wape_a)} en 2024-2025 y ${pct(i.wape_b)} en 2026; ${i.status}.`;
+      });
+    }]
   };
   const NOTE = () => `Fuente: SIVIGILA (INS) hasta ${monthName(DATA.dataUntil)} y boletines del INS hasta ${monthName(Period.F.observedUntil)}. Las cifras corresponden a la institución que notificó cada caso, no necesariamente donde se atendió. ` +
     "Los pronósticos son estimaciones y no reemplazan el criterio del equipo de salud.";
 
   function build(h, chosen, name){
-    const parts = [`REPORTE DE DENGUE\n${h.n}\n${name(h.town)}`];
+    const parts = [`REPORTE DE DENGUE\n${h.n}\n${name(h.town)}\nPeriodo: ${Period.name(Period.get())}`];
     for (const key of chosen) parts.push(`${SECTIONS[key][0].toUpperCase()}\n` + SECTIONS[key][1](h, name).map(l => "- " + l).join("\n"));
     parts.push(NOTE());
     return parts.join("\n\n");
@@ -185,5 +237,5 @@ const Report = (() => {
     box.onclick = e => { if (pressedOutside && outside(e)) box.close(); };
     box.showModal();
   }
-  return {open, build, bounds80, range, monthName, num, pct, newsFor, climateFor, situation, signed, day, AGES, TREND};
+  return {open, build, site, bounds80, range, monthName, num, pct, newsFor, climateFor, situation, signed, day, AGES, TREND};
 })();

@@ -4,7 +4,8 @@
 
 Hackathon Loka × WIE ICESI 2026 · Reto "Innovando contra el dengue"
 
-**Demo en línea:** <https://juanrosero2.github.io/dengue-pipeline/>
+**Demo en línea:** <https://juanrosero2.github.io/dengue-pipeline/>  
+**Presentación y video:** [docs/presentacion/](docs/presentacion/)
 
 ## El problema
 

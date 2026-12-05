@@ -130,6 +130,7 @@ aside{display:grid;gap:var(--gap);align-content:start}
 .bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
 .bars span{width:100%;border-radius:4px 4px 0 0;background:var(--muted);opacity:.55}
 .bars .pred span{background:var(--accent);opacity:1}
+.bars .now span{background:#022143;opacity:1}
 section.offer{margin-top:22px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left}
@@ -780,10 +781,31 @@ function ranking(title, items, onPick, all = false){
   }
   return box;
 }
-function chart(h){
-  const labelsX = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-  const values = h.monthly, max = Math.max(...values, 1);
-  return `<div class="bars" role="img" aria-label="Casos notificados por mes">${values.map((v, i) => `<div title="${labelsX[i]}: ${v < 0 ? "menos de 5" : v}"><em>${v < 0 ? "<5" : v}</em><span style="height:${Math.max(v, 0) / max * 70}%"></span>${labelsX[i]}</div>`).join("")}</div>`;
+function chart(s){
+  const values = s.values, max = Math.max(...values.filter(v => v != null), 1);
+  const label = ym => s.mode === "fc" ? Period.short(ym) : Period.short(ym).split(" ")[0];
+  return `<div class="bars" role="img" aria-label="${esc(s.monthlyTitle)}">${values.map((v, i) => {
+    const text = v == null ? "–" : s.mode === "fc" ? Period.number(v).replace("menos de 5", "<5") : v < 0 ? "<5" : fmt(v);
+    return `<div title="${Period.name(s.months[i])}: ${v == null ? "sin registros" : Period.number(v)}"${s.months[i] === s.ym ? ' class="now"' : ""}><em>${text}</em><span style="height:${Math.max(v ?? 0, 0) / max * 70}%"></span>${label(s.months[i])}</div>`;
+  }).join("")}</div>`;
+}
+/* the site's detail for the selected date (Report.site) */
+function profileCard(h){
+  const s = Report.site(h);
+  const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
+  if (s.mode === "none") return `<div class="card"><h3>Detalle de la sede: ${s.when}</h3><p class="small muted">${s.profileNote}</p></div>`;
+  const parts = [`<h3>Detalle de la sede: ${s.mode === "fc" ? s.when : s.year}</h3>`];
+  if (s.mode === "hosp") parts.push(`<p class="small">Hospitalizados con dengue en ${s.year}: <b>${s.history ? few(s.history[0]) : "sin registros"}</b> · De ellos, con dengue grave: <b>${s.history ? few(s.history[1]) : "sin registros"}</b></p>`);
+  parts.push(`<p class="small"><b>${s.monthlyTitle}</b></p>${chart(s)}`);
+  parts.push(`<p class="small"><b>${s.originsTitle}</b><br>${s.origins.length ? s.origins.map(([c, v]) => `${esc(townName(c))}: ${Period.number(v)}`).join("<br>") : "Sin registros."}</p>`);
+  if (s.profileNote) parts.push(`<p class="small muted">${s.profileNote}</p>`);
+  if (s.profile){
+    const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
+    parts.push(`<p class="small">Casos notificados en ${s.profile}: <b>${few(h.cases)}</b> · Hospitalizados: <b>${percent(h.admitted)}</b> · Dengue grave: <b>${percent(h.severe)}</b></p>
+    <p class="small"><b>Edades, ${s.profile}</b><br>${ages}</p>
+    <p class="small">Confirmados por laboratorio (${s.profile}): <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación (${s.profile}): <b>${h.delay ?? "–"}</b></p>`);
+  }
+  return `<div class="card">${parts.join("")}</div>`;
 }
 function reachCard(h){
   const a = REACH.areas[h.id];
@@ -841,7 +863,6 @@ function periodTiles(h){
 }
 function hospitalPanel(h){
   const year = DATA.dataUntil.slice(0, 4);
-  const percent = v => v == null ? "–" : Math.round(v * 100) + " %";
   Panel.title(`<div class="card"><h2>${esc(h.n)}</h2><span class="badge">${h.beds} camas instaladas</span><span class="badge">${esc(h.at.n)}</span>${h.approx ? '<span class="pending">Ubicación exacta pendiente</span><p class="small muted">REPS solo la ubica en su municipio y OpenStreetMap no la encontró dentro de él: no se dibuja en el mapa para no ponerla en un punto falso.</p>' : ""}</div>`);
   Panel.wide(periodTiles(h));
   if (SHOW_NEARBY) Panel.wide(nearbyCard(h));
@@ -865,14 +886,7 @@ function hospitalPanel(h){
   const reach = reachButton(h);
   if (reach) actions.append(reach);
   Panel.wide(actions);
-  const ages = h.ages ? h.ages.map((v, i) => `${Report.AGES[i]}: <b>${few(v)}</b>`).join("<br>") : "Sin detalle: pocos casos.";
-  Panel.wide(`<div class="card"><h3>Perfil de referencia: casos que notificó en ${year}</h3>
-    <p class="small muted">Es el último año con detalle por sede; no cambia con la fecha elegida arriba.</p>
-    <p class="small">Casos: <b>${few(h.cases)}</b> · Hospitalizados: <b>${percent(h.admitted)}</b> · Dengue grave: <b>${percent(h.severe)}</b></p>
-    <p class="small"><b>Casos notificados por mes, ${year}</b></p>${chart(h)}
-    <p class="small"><b>Edades</b><br>${ages}</p>
-    <p class="small">Confirmados por laboratorio: <b>${percent(h.lab)}</b><br>Días entre síntomas y notificación: <b>${h.delay ?? "–"}</b></p>
-    <p class="small"><b>De dónde vienen sus casos</b><br>${h.origins.map(([c, v]) => `${esc(townName(c))}: ${v < 0 ? "menos de 5" : fmt(v)}`).join("<br>")}</p></div>`);
+  Panel.wide(profileCard(h));
 }
 /* headlines are context for the person reading: they never change a forecast */
 function newsCard(title, items, note, trend){
@@ -1101,15 +1115,22 @@ function drawSummary(){
     kpi(`<b>${fmt(sc.sites.length)} · ${fmt(beds)}</b>`, sc.kind === "hospital" ? "sede · camas instaladas (REPS)" : "sedes con camas · camas instaladas (REPS)") +
     `</div>`;
 }
+/* a site has notified cases only for the last year: for an older date its chart shows
+   hospitalizations, which exist since 2016 */
+function seriesOf(sc, h, ym){
+  const old = h && Period.kind(ym) === "obs" && ym.slice(0, 4) < DATA.dataUntil.slice(0, 4);
+  return old ? {get:m => Period.kind(m) === "obs" ? siteHistory(h, m)?.[0] ?? null : null, title:"Hospitalizados con dengue por mes (observado)", hosp:true}
+    : {get:sc.get, title:`Casos por mes, observados y pronosticados (${sc.kind})`, hosp:false};
+}
 function drawSeries(){
-  const sc = scope();
+  const sc = scope(), series = seriesOf(sc, state.h, Period.get());
   const town = state.h ? state.h.at : state.m, s26 = town && Period.F.muni[town.c]?.s26;
   const where = sc.kind === "municipio" || sc.kind === "hospital"
     ? (s26 ? `${esc(town.n)} aparece en la tabla municipal de los boletines del INS de 2026: su parte del departamento usa sus casos de 2026, no la historia. No hay serie mensual de 2026 por municipio.`
            : "Por municipio y hospital no hay datos de 2026: el pronóstico reparte la cifra del departamento o distrito según su parte de 2023-2025.")
     : "2016-2025: microdatos SIVIGILA por inicio de síntomas. 2026: boletines del INS (casos notificados).";
   $("seriesCard").innerHTML = `<h2>Predicciones: ${esc(sc.name)}</h2>` +
-    Period.chart(sc.get, {title:`Casos por mes, observados y pronosticados (${sc.kind})`, wide:innerWidth > 860}) + `<p class="small muted">${where}</p>`;
+    Period.chart(series.get, {title:series.title, wide:innerWidth > 860}) + `<p class="small muted">${series.hosp ? "Antes de 2025 solo hay hospitalizados por sede (SIVIGILA), no casos notificados." : where}</p>`;
   const rows = Period.F.forecastMonths.map(ym => {
     const i = Period.info(ym), base = i.baseline_wape_b == null ? "–" : Period.pct(i.baseline_wape_b);
     return `<tr${ym === Period.get() ? ' style="background:var(--warn-bg)"' : ""}><td>${Period.Name(ym)}</td><td>${i.h}</td><td title="${Period.modelName(i.model)}">${Period.modelShort(i.model)}</td>` +
@@ -1155,13 +1176,21 @@ function drawClimate(){
 const DISTRICTS = ["76109", "68081", "52835", "05837", "13468"];
 const isCity = t => (t.c.endsWith("001") && t.c !== "25001") || DISTRICTS.includes(t.c);
 const CITIES = ALL_TOWNS.filter(isCity).sort((a, b) => a.n.localeCompare(b.n, "es"));
+/* the 12 months with climate up to the date (the series ends with the microdata) */
+function climateMonths(ym){
+  const seen = Period.F.timeline.filter(x => x <= Period.F.microdataUntil);
+  const end = Math.max(12, seen.filter(x => x <= ym).length);
+  return seen.slice(end - 12, end);
+}
 /* target = {kind, d, m, h, ym}; extras = [{title, svg}] charts chosen in "Gráficas según etiqueta" */
 function openReport(target = {kind:state.h ? "hospital" : state.m ? "municipio" : state.d ? "departamento" : "país", d:state.d, m:state.m, h:state.h, ym:Period.get()}, extras = []){
   const {d, m, h, ym} = target, sc = scopeOf(d, m, h), fc = Period.kind(ym) === "fc", nn = fc ? "casos esperados" : "casos";
   const v = sc.get(ym), prev = sc.get(prevYear(ym));
   const c = change(v, prev), r = fc ? Period.range(v, ym) : null, info = Period.info(ym);
   const summary = [`${Period.Name(ym)}: ${Period.number(v)} ${nn} en ${sc.name}${r ? ` (rango del 80 %: ${Period.number(r[0])} a ${Period.number(r[1])})` : ""}.`];
-  if (v == null) summary.push(sc.kind === "hospital" || sc.kind === "municipio" ? "No hay dato por municipio ni por hospital para este mes: en 2026 solo hay boletines por departamento y distrito." : "No hay dato para este mes.");
+  const facts = h ? Report.site(h, ym) : null;
+  if (facts?.mode === "hosp") summary.splice(0, 1, `${Period.Name(ym)}: ${facts.month ? few(facts.month[0]) : "sin registros de"} hospitalizados con dengue en ${sc.name}; en todo ${facts.year}: ${facts.history ? few(facts.history[0]) : "sin registros"}.`);
+  else if (v == null) summary.push((sc.kind === "hospital" || sc.kind === "municipio") && ym > Period.F.microdataUntil ? "No hay dato por municipio ni por hospital para este mes: en 2026 solo hay boletines por departamento y distrito." : "No hay dato para este mes.");
   if (c != null) summary.push(`Frente a ${Period.name(prevYear(ym))} (${Period.number(prev)}): ${signed(c)}.`);
   if (fc) summary.push(`Pronóstico a ${info.h} ${info.h === 1 ? "mes" : "meses"} (${info.status}): error histórico de ${Period.pct(info.wape_a)} en 2024-2025 y ${Period.pct(info.wape_b)} en 2026.`);
   const tables = [], sections = [];
@@ -1211,8 +1240,8 @@ function openReport(target = {kind:state.h ? "hospital" : state.m ? "municipio" 
       note:"Parte de los pacientes hospitalizados del municipio que atendió cada sede en 2023-2025 (o estimada por distancia y camas). Los pesos suman 100 %."});
     const climate = Period.F.climate[m.c];
     if (climate){
-      const last = Period.F.timeline.filter(x => x <= Period.F.microdataUntil).slice(-12), i0 = Period.F.timeline.indexOf(last[0]);
-      tables.push({title:"Clima observado, últimos 12 meses con datos", header:["Mes", "Lluvia (mm)", "Temperatura media (°C)"],
+      const last = climateMonths(ym), i0 = Period.F.timeline.indexOf(last[0]);
+      tables.push({title:`Clima observado, 12 meses hasta ${Period.name(last[last.length - 1])}`, header:["Mes", "Lluvia (mm)", "Temperatura media (°C)"],
         rows:last.map((x, i) => [Period.Name(x), dec(climate.r[i0 + i]), dec(climate.t[i0 + i])])});
     } else sections.push({title:"Clima", lines:["No hay serie de clima para este municipio (solo para 106 municipios prioritarios)."]});
     if (fc) sections.push({title:"Planeación (orientación general)", lines:[
@@ -1223,6 +1252,11 @@ function openReport(target = {kind:state.h ? "hospital" : state.m ? "municipio" 
     level = "Institucional"; title = `Reporte institucional: ${h.n}`; fileName = "Institucion"; hosp = hospitalHospitalizations(h, ym);
     const a = REACH.areas[h.id];
     summary.push(`Sede con ${h.beds} camas instaladas en ${h.at.n} (${h.at.dept.n}). La capacidad disponible (camas libres) no está en las fuentes públicas.`);
+    if (facts.mode !== "none"){
+      tables.push({title:facts.monthlyTitle, header:["Mes", facts.mode === "hosp" ? "Hospitalizados" : facts.mode === "fc" ? "Casos esperados" : "Casos notificados"],
+        rows:facts.months.map((m, i) => [Period.Name(m), numOrNull(facts.values[i])])});
+      if (facts.origins.length) tables.push({title:facts.originsTitle, header:["Municipio", "Cantidad"], rows:facts.origins.map(([c, n]) => [townName(c), Period.number(n)])});
+    }
     sections.push({title:"Identificación y ubicación", lines:[
       `Código de habilitación (REPS): ${h.id}.`, `Municipio: ${h.at.n}, ${h.at.dept.n}.`,
       (hasPoint(h) ? `Coordenadas: ${h.p[1].toFixed(5)}, ${h.p[0].toFixed(5)}.` : "Ubicación exacta pendiente: solo se conoce su municipio.")]});
@@ -1235,7 +1269,7 @@ function openReport(target = {kind:state.h ? "hospital" : state.m ? "municipio" 
       "Asignación: casos esperados de cada municipio × la parte de sus pacientes que atendió esta sede. No es una predicción clínica validada para la institución."]});
   }
   return Period.report({ym, level, title, fileName, place:sc.place, value:v, population:pop, hospitalizations:hosp,
-    chartHtml:Period.chart(sc.get, {title:"Casos por mes, observados y pronosticados", at:ym}), extras, summary, tables, sections});
+    chartHtml:Period.chart(seriesOf(sc, h, ym).get, {title:seriesOf(sc, h, ym).title, at:ym}), extras, summary, tables, sections});
 }
 
 /* ---------- "Generar reporte": scope, place and period chosen apart from the map ---------- */
@@ -1267,18 +1301,22 @@ function reportTarget(){
 const targetName = t => t.m ? `${t.m.n} (${t.m.dept.n})` : t.d ? t.d.n : "Colombia";
 $("rGo").onclick = () => {
   const t = reportTarget();
-  const opened = openReport(t, labelFigs.map(f => ({title:f.title, svg:f.svg})));
+  const opened = openReport(t, labelFigs.map(drawLabel).map(f => ({title:f.title, svg:f.svg})));
   const extra = labelFigs.length ? ` con ${labelFigs.length} gráfica(s) agregada(s)` : "";
   $("rNote").textContent = opened ? `Reporte de ${targetName(t)}, ${Period.name(t.ym)}, abierto en una pestaña nueva${extra}.` :
     `El navegador bloqueó la pestaña nueva: el reporte de ${targetName(t)}${extra} se descargó como archivo HTML (ábralo y use Imprimir).`;
 };
-$("rUseMap").onclick = () => {
+/* the form starts with the page's place and date; the person can still change it */
+function followMap(){
   const {d, m} = state;
   RB.period.set(Period.get());
   if (m && isCity(m)){ $("rCity").value = CITIES.indexOf(m); setScope("ciudad"); }
   else if (m){ $("rDept").value = DEPTS.indexOf(d); fillTowns(); $("rTown").value = d.m.indexOf(m); setScope("municipio"); }
   else if (d){ $("rDept").value = DEPTS.indexOf(d); fillTowns(); setScope("departamento"); }
   else setScope("país");
+}
+$("rUseMap").onclick = () => {
+  followMap();
   $("rNote").textContent = `Listo: ${targetName(reportTarget())}, ${Period.name(RB.period.get())}.`;
 };
 
@@ -1349,34 +1387,55 @@ function labelRows(key, t){
       rows:s && v != null ? top(s.w.map(([id, w]) => row(siteName(id), v * w, num(v * w)))) : [],
       note:s ? "Casos del municipio × la parte de sus pacientes hospitalizados que atendió cada sede (2023-2025)." : "Sin reparto por hospital."};
   }
+  if (key === "hospitales" && Period.kind(ym) === "obs" && ym.slice(0, 4) < year){
+    const rows = top(sitesOf(t).map(x => { const s = siteHistory(x, ym); return row(x.n, s ? s[0] : null, s ? few(s[0]) : "sin dato"); }), 12);
+    return {title:`Hospitalizados con dengue por sede en ${place}, ${Period.name(ym)}`, rows, note:"Antes de 2025 solo hay hospitalizados por sede (SIVIGILA)."};
+  }
   if (key === "hospitales"){
     const rows = top(sitesOf(t).map(x => { const v = Period.hospital(x, ym); return row(x.n, v, num(v)); }), 12);
     return {title:`Hospitales y clínicas con camas en ${place}, ${Period.name(ym)}`, rows,
       note:rows.length ? "Las 12 sedes con más casos atribuidos en el periodo." : "No hay dato por hospital para este mes (en 2026 solo hay boletines por departamento)."};
   }
+  const chosenYear = ym.slice(0, 4);
+  if (chosenYear < year && (key === "sexo" || key === "edad"))
+    return {title:`${LABELS[key].name} en ${place}, ${chosenYear}`, rows:[], note:`Sexo y edad por sede solo existen para ${year}: no hay detalle de ${chosenYear}.`};
+  if (chosenYear < year && key === "gravedad"){
+    let admitted = 0, severe = 0, any = false;
+    for (const x of sitesOf(t)){
+      const s = siteHistory(x, chosenYear);
+      if (!s) continue;
+      any = true; admitted += Math.max(s[0], 0); severe += Math.max(s[1], 0);
+    }
+    return {title:`Hospitalizados y dengue grave en las sedes de ${place}, ${chosenYear}`,
+      rows:any ? [row("Hospitalizados", admitted), row("Con dengue grave", severe)] : [], note:"Los conteos de 1 a 4 de una sede no se suman."};
+  }
+  if (key === "clima") return climateRows(t, place, row);
+  const reference = chosenYear > year ? ` Es el último año con este detalle: referencia, no es de ${Period.name(ym)}.` : "";
   const sites = sitesOf(t).filter(x => x.cases > 0), base = `Casos ${year} notificados por las sedes con camas de ${place}`;
   if (key === "sexo"){
     const known = sites.filter(x => x.female != null), total = known.reduce((s, x) => s + x.cases, 0);
     const f = total ? known.reduce((s, x) => s + x.female * x.cases, 0) / total : null;
     return {title:`Casos por sexo en ${place}, ${year}`, rows:f == null ? [] : [row("Mujeres", f, `${Math.round(f * 100)} %`), row("Hombres", 1 - f, `${Math.round((1 - f) * 100)} %`)],
-      note:`${base}; excluye sedes con pocos casos.`, max:1};
+      note:`${base}; excluye sedes con pocos casos.${reference}`, max:1};
   }
   if (key === "edad"){
     const sums = [0, 0, 0, 0, 0];
     let hidden = 0;
     for (const x of sites) (x.ages || []).forEach((v, i) => { if (v >= 0) sums[i] += v; else hidden++; });
     return {title:`Casos por edad en ${place}, ${year}`, rows:sites.some(x => x.ages) ? sums.map((v, i) => row(AGE_LABELS[i], v, num(v))) : [],
-      note:`${base}. ${hidden ? `${hidden} grupos de edad con menos de 5 casos en una sede no se suman.` : ""}`};
+      note:`${base}. ${hidden ? `${hidden} grupos de edad con menos de 5 casos en una sede no se suman.` : ""}${reference}`};
   }
   if (key === "gravedad"){
     const share = field => { const k = sites.filter(x => x[field] != null), n = k.reduce((s, x) => s + x.cases, 0); return n ? k.reduce((s, x) => s + x[field] * x.cases, 0) / n : null; };
     const rows = [["Hospitalizados", share("admitted")], ["Dengue grave", share("severe")], ["Confirmados por laboratorio", share("lab")]]
       .filter(r => r[1] != null).map(([l, v]) => row(l, v, `${Math.round(v * 100)} %`));
-    return {title:`Gravedad en ${place}, ${year} (% de los casos)`, rows, note:`${base}.`, max:1};
+    return {title:`Gravedad en ${place}, ${year} (% de los casos)`, rows, note:`${base}.${reference}`, max:1};
   }
-  const c = Period.F.climate[t.m.c], last = Period.F.timeline.filter(x => x <= Period.F.microdataUntil).slice(-12), i0 = Period.F.timeline.indexOf(last[0]);
-  return {title:`Lluvia mensual en ${t.m.n}, últimos 12 meses con datos (mm)`, rows:last.map((x, i) => row(Period.short(x), c.r[i0 + i], dec(c.r[i0 + i]))).filter(r => r.raw != null),
-    note:"Fuente: Open-Meteo (106 municipios prioritarios)."};
+}
+function climateRows(t, place, row){
+  const c = Period.F.climate[t.m.c], last = climateMonths(t.ym), i0 = Period.F.timeline.indexOf(last[0]);
+  return {title:`Lluvia mensual en ${t.m.n}, 12 meses hasta ${Period.name(last[11])} (mm)`, rows:last.map((x, i) => row(Period.short(x), c.r[i0 + i], dec(c.r[i0 + i]))).filter(r => r.raw != null),
+    note:`Fuente: Open-Meteo (106 municipios prioritarios).${t.ym > Period.F.microdataUntil ? ` No hay clima observado de ${Period.name(t.ym)}.` : ""}`};
 }
 function refreshLabels(){
   const t = reportTarget(), box = $("lLabel"), keep = box.value;
@@ -1385,22 +1444,29 @@ function refreshLabels(){
   box.innerHTML = keys.map(k => `<option value="${k}">${LABELS[k].name}</option>`).join("");
   box.value = keys.includes(keep) ? keep : keys[0];
   fillTypes();
+  paintLabels();
 }
 function fillTypes(){
   const box = $("lType"), keep = box.value, types = LABELS[$("lLabel").value].types;
   box.innerHTML = types.map(k => `<option value="${k}">${Charts.TYPES[k].replace(/^./, c => c.toUpperCase())}</option>`).join("");
   box.value = types.includes(keep) ? keep : types[0];
 }
+function drawLabel({key, type}){
+  const t = reportTarget();
+  if (!labelOk(key, t)) return {...Charts.plot([], type, `${LABELS[key].name}: ${targetName(t)}`), note:"", empty:true};
+  const out = labelRows(key, t);
+  return {...Charts.plot(out.rows, type, out.title, out.max), note:out.note || "", empty:!out.rows.length};
+}
 function paintLabels(){
-  $("lFigs").innerHTML = labelFigs.map((f, i) => `<figure><figcaption><span>${esc(f.title)}</span><button class="btn" data-drop="${i}" aria-label="Quitar gráfica">✕</button></figcaption>${f.svg}${f.note ? `<p class="small muted">${esc(f.note)}</p>` : ""}</figure>`).join("");
+  $("lFigs").innerHTML = labelFigs.map(drawLabel).map((f, i) => `<figure><figcaption><span>${esc(f.title)}</span><button class="btn" data-drop="${i}" aria-label="Quitar gráfica">✕</button></figcaption>${f.svg}${f.note ? `<p class="small muted">${esc(f.note)}</p>` : ""}</figure>`).join("");
 }
 $("lLabel").onchange = fillTypes;
 $("lAdd").onclick = () => {
-  const t = reportTarget(), key = $("lLabel").value, out = labelRows(key, t);
-  const fig = Charts.plot(out.rows, $("lType").value, out.title, out.max);
-  labelFigs.push({...fig, note:out.note || ""});
+  const choice = {key:$("lLabel").value, type:$("lType").value};
+  labelFigs.push(choice);
   paintLabels();
-  $("lNote").textContent = out.rows.length ? `Gráfica agregada (${labelFigs.length} en total). Se incluirá en el reporte.` : "Sin datos suficientes para esa etiqueta en este lugar y periodo.";
+  $("lNote").textContent = drawLabel(choice).empty ? "Sin datos suficientes para esa etiqueta en este lugar y periodo." :
+    `Gráfica agregada (${labelFigs.length} en total). Se incluirá en el reporte.`;
 };
 $("lClear").onclick = () => { labelFigs = []; paintLabels(); $("lNote").textContent = ""; };
 $("lFigs").onclick = e => { const i = e.target.dataset.drop; if (i !== undefined){ labelFigs.splice(+i, 1); paintLabels(); } };
@@ -1421,7 +1487,7 @@ function go(d, m, h, remember = true){
   $("back").disabled = !past.length;
   $("up").disabled = !d;
   const focus = focusNext; focusNext = false;
-  drawCrumbs(); drawMap(false, focus); drawSide(); drawViews();
+  drawCrumbs(); drawMap(false, focus); drawSide(); drawViews(); followMap(); $("rNote").textContent = "";
   fitSide();
 }
 const goBack = () => { if (past.length) go(...past.pop(), false); };
@@ -1482,7 +1548,7 @@ function combo(input, list, source, label, pick){
 combo($("q1"), $("l1"), () => DEPTS, o => o.n, pickDept);
 combo($("q2"), $("l2"), () => state.d ? state.d.m : [], o => o.n, pickTown);
 combo($("q3"), $("l3"), () => state.m ? state.m.refer : [], o => o.n, pickHospital);
-Period.onChange(() => { refreshValues(); drawMap(true); drawSide(); drawViews(); });
+Period.onChange(() => { refreshValues(); drawMap(true); drawSide(); drawViews(); followMap(); $("rNote").textContent = ""; });
 Period.selector($("pyear"), $("pmonth"), $("pchip"), $("pnote"));
 go(null, null, null);
 /* ---------- questions in plain words (ask.js) ---------- */

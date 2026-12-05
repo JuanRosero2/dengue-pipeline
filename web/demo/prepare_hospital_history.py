@@ -13,6 +13,7 @@ import polars as pl
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "data" / "gold" / "facility_monthly_hospitalizations.parquet"
+ORIGINS = ROOT / "data" / "gold" / "facility_catchment.parquet"
 TARGET = Path(__file__).resolve().parent / "hospital_history.js"
 
 
@@ -33,10 +34,34 @@ def build(frame: pl.DataFrame) -> dict[str, dict[str, list[int]]]:
     return result
 
 
+def origins(frame: pl.DataFrame, top: int = 5) -> dict[str, dict[str, list[list[str | int]]]]:
+    """Site id -> year -> [[municipality, hospitalized]], the largest first."""
+    totals = (
+        frame.filter(pl.col("origin_basis") == "ocurrencia", pl.col("origin_in_catalog"))
+        .group_by("facility_id", "year", "origin_municipality_code")
+        .agg(pl.col("hospitalized").sum())
+        .sort(
+            ["facility_id", "year", "hospitalized", "origin_municipality_code"],
+            descending=[False, False, True, False],
+        )
+    )
+    result: dict[str, dict[str, list[list[str | int]]]] = {}
+    for site, year, town, count in totals.iter_rows():
+        rows = result.setdefault(site, {}).setdefault(str(year), [])
+        if len(rows) < top:
+            rows.append([town, hide(int(count))])
+    return result
+
+
 def main() -> None:
     data = build(pl.read_parquet(SOURCE))
     text = json.dumps(data, separators=(",", ":"))
-    TARGET.write_text(f"window.HOSPITAL_HISTORY={text};\n", encoding="utf-8", newline="\n")
+    where = json.dumps(origins(pl.read_parquet(ORIGINS)), separators=(",", ":"))
+    TARGET.write_text(
+        f"window.HOSPITAL_HISTORY={text};\nwindow.HOSPITAL_ORIGINS={where};\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     print(f"{TARGET.name}: {len(data)} sedes, {TARGET.stat().st_size / 1e6:.1f} MB")
 
 
