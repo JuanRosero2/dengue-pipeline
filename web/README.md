@@ -116,7 +116,7 @@ de departamento y los distritos de Buenaventura, Barrancabermeja, Tumaco, Turbo 
 lugar y periodo, sin mover el mapa; "Usar el lugar y periodo del mapa" los copia. El
 reporte es un informe técnico formal: membrete con el logo, código de documento (por
 ejemplo `DR-CIUD-CALI-202612`), tabla de identificación, secciones numeradas, bloque de
-firmas y pie con número de página. Se abre en una pestaña con "Guardar como PDF o imprimir"
+firmas y pie con número de página. Se abre en una pestaña con "Descargar PDF" (descarga directa; sus páginas son imágenes), "Imprimir" y "Volver"
 (si el navegador bloquea la pestaña, se descarga como HTML); la tabla principal también se
 descarga en CSV. El reporte de hospital sigue en su ficha, y el PDF del asistente con IA usa
 el mismo membrete.

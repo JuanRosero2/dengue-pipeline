@@ -248,7 +248,7 @@ dialog figcaption .btn{padding:0 8px;font-weight:400}
 <section class="wrap" id="reports">
   <div class="card rep">
     <h2>Generar reporte</h2>
-    <p class="small muted">Elige el alcance, el lugar y el periodo. El reporte sale como informe técnico formal (membrete, código de documento, secciones numeradas y bloque de firmas) listo para imprimir o guardar en PDF.</p>
+    <p class="small muted">Elige el alcance, el lugar y el periodo. El reporte sale como informe técnico formal (membrete, código de documento, secciones numeradas y bloque de firmas) para descargar en PDF o imprimir.</p>
     <div class="scopebar" role="radiogroup" aria-label="Alcance del reporte">
       <button class="btn on" role="radio" aria-checked="true" data-scope="país">Colombia</button>
       <button class="btn" role="radio" aria-checked="false" data-scope="departamento">Por departamento</button>
@@ -1166,7 +1166,7 @@ $("rGo").onclick = () => {
   const opened = openReport(t, labelFigs.map(f => ({title:f.title, svg:f.svg})));
   const extra = labelFigs.length ? ` con ${labelFigs.length} gráfica(s) agregada(s)` : "";
   $("rNote").textContent = opened ? `Reporte de ${targetName(t)}, ${Period.name(t.ym)}, abierto en una pestaña nueva${extra}.` :
-    `El navegador bloqueó la pestaña nueva: el reporte de ${targetName(t)}${extra} se descargó como archivo HTML (ábralo y use Imprimir para guardarlo en PDF).`;
+    `El navegador bloqueó la pestaña nueva: el reporte de ${targetName(t)}${extra} se descargó como archivo HTML (ábralo y use Imprimir).`;
 };
 $("rUseMap").onclick = () => {
   const {d, m} = state;
